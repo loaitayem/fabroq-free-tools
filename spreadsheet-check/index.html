@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="data:,">
-<title>What is inside this spreadsheet? A free check</title>
+<title>What is inside this spreadsheet? Check &amp; make a cleaned copy</title>
 <style>
   body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px 16px;color:#17201b;background:#fff}
   h1{font-size:1.6rem;line-height:1.2;margin:0 0 .5rem} .sub{color:#4b564f;margin:0 0 1.2rem}
@@ -12,35 +12,196 @@
   .drop:focus-within,.drop.over{background:#eef7f2;outline:3px solid #0c6b4b55}
   .drop input{position:absolute;opacity:0;width:1px;height:1px}
   .card{border-radius:12px;padding:14px 16px;margin:16px 0;border:1px solid #cbd5cf;overflow-wrap:anywhere}
-  .found{background:#fff6ec;border-color:#e0a35a}.calm{background:#f1f8f4}.care{background:#fffbe6;border-color:#d9c65a}
+  .found{background:#fff6ec;border-color:#e0a35a}.calm{background:#f1f8f4;border-color:#8ec4a6}.care{background:#fffbe6;border-color:#d9c65a}
   .card h2{font-size:1.1rem;margin:0 0 .4rem} li{margin:.35rem 0} code{font-size:.85em;color:#4b564f} .note{color:#4b564f;font-size:.92rem}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .btn{display:inline-block;padding:10px 16px;border-radius:10px;border:0;background:#0c6b4b;color:#fff;font:600 .96rem/1.2 system-ui,sans-serif;cursor:pointer;text-decoration:none}
+  .btn.sec{background:#eef7f2;color:#0c543b;border:1px solid #8ec4a6}
+  .btn:focus-visible{outline:3px solid #0c6b4b88;outline-offset:2px}
 </style>
 <h1>What is inside this spreadsheet?</h1>
-<p class="sub">Got an Excel file you did not expect? See what it carries before you open it: macros, links to other servers, formulas that call out. It is read in your browser and never leaves this computer.</p>
+<p class="sub">Got an Excel file you did not expect? See what it carries before you open it — and if it carries macros, outside links or formulas that call the web, save a cleaned copy with your numbers kept, and a short report of what was removed. Everything runs in your browser; the file never leaves this computer.</p>
 <label class="drop" id="drop"><input id="f" type="file" accept=".xlsx,.xlsm,.xltx,.xltm"><strong>Choose an Excel file</strong><br><span class="note">or drop one here</span></label>
 <div id="out" role="status" aria-live="polite"></div>
-<p class="note">This is not a virus scanner. It names what it finds, or says that these checks found nothing. It cannot promise that a file is safe. Files with a password and old .xls files stay closed to it.</p>
+<p class="note">This is not a virus scanner. It names what it finds, or says that these checks found nothing. A cleaned copy is offered only when every part of the file could be read, the cleaned workbook remains internally consistent, and the result passes the same check with zero remaining findings. A formula that used a removed name or shared a removed formula becomes its last value. Files with a password, old .xls files and binary .xlsb workbooks stay closed to it.</p>
 <p class="note"><a href="../">More small free tools</a></p>
 <script type="module">
 import { checkXlsx, TEXT } from './xlsx_check.js';
-const $ = id => document.getElementById(id), el = (t, s, c) => { const e = document.createElement(t); if (s) e.textContent = s; if (c) e.className = c; return e; };
-function show(cls, title, lines, list) {
-  const c = el('div', '', 'card ' + cls); c.append(el('h2', title));
-  if (list) { const u = el('ul'); for (const [k, v] of list) { const li = el('li', TEXT[k] + ' '); li.append(el('br'), el('code', v.slice(0, 3).join(', ').slice(0, 220) + (v.length > 3 ? ` and ${v.length - 3} more` : ''))); u.append(li); } c.append(u); }
-  for (const l of lines) c.append(el('p', l)); $('out').replaceChildren(c);
+import { makeSafeXlsx } from './xlsx_make_safe.js';
+
+const $ = id => document.getElementById(id);
+const el = (t, s, c) => { const e = document.createElement(t); if (s) e.textContent = s; if (c) e.className = c; return e; };
+let prevUrl = null, prevReportUrl = null;
+
+const K256 = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+function sha256Hex(data) {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  const bitLen = bytes.length * 8;
+  const padLen = ((bytes.length + 9 + 63) >> 6) << 6;
+  const buf = new Uint8Array(padLen);
+  buf.set(bytes);
+  buf[bytes.length] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+  dv.setUint32(padLen - 4, bitLen >>> 0, false);
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  const ror = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let i = 0; i < padLen; i += 64) {
+    for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+    for (let j = 16; j < 64; j++) {
+      const s0 = ror(w[j-15],7) ^ ror(w[j-15],18) ^ (w[j-15]>>>3);
+      const s1 = ror(w[j-2],17) ^ ror(w[j-2],19) ^ (w[j-2]>>>10);
+      w[j] = (w[j-16] + s0 + w[j-7] + s1) >>> 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let j = 0; j < 64; j++) {
+      const S1 = ror(e,6) ^ ror(e,11) ^ ror(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K256[j] + w[j]) >>> 0;
+      const S0 = ror(a,2) ^ ror(a,13) ^ ror(a,22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d + t1)>>>0; d=c; c=b; b=a; a=(t1 + t2)>>>0;
+    }
+    h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+  }
+  return [h0,h1,h2,h3,h4,h5,h6,h7].map(v => v.toString(16).padStart(8,'0')).join('');
 }
+
+function stemName(name) {
+  return name.replace(/\.(xlsx|xlsm|xltx|xltm)$/i, '') || 'workbook';
+}
+
+function formatStrippedReport(origName, origBytes, cleanedName, cleanedBytes, removed) {
+  const entries = Object.entries(removed || {});
+  const totalItems = entries.reduce((n, [, v]) => n + v.length, 0);
+  const lines = [
+    'Spreadsheet Make-Safe — Local Browser Sanitization Receipt',
+    '==========================================================',
+    'Processed locally in browser (CSP connect-src \'none\'; 0 bytes uploaded).',
+    '',
+    'Original file : ' + origName + ' (' + origBytes.length + ' bytes)',
+    'Original SHA256: ' + sha256Hex(origBytes),
+    'Cleaned file  : ' + cleanedName + ' (' + cleanedBytes.length + ' bytes)',
+    'Cleaned SHA256 : ' + sha256Hex(cleanedBytes),
+    'Post-clean check: clean (0 remaining findings; 0 unread parts)',
+    '',
+    'Stripped categories (' + entries.length + ' categories, ' + totalItems + ' items):',
+  ];
+  for (const [k, v] of entries) {
+    lines.push('- ' + (TEXT[k] || k) + ' [' + k + '] (' + v.length + '):');
+    for (const item of v) lines.push('    ' + item);
+  }
+  lines.push('');
+  lines.push('Notes:');
+  lines.push('- Ordinary numbers, text, styles, sheets and local formulas are preserved.');
+  lines.push('- A formula that called outside the workbook, used a removed name, or shared a removed formula becomes its last saved value.');
+  lines.push('- This tool is not a virus scanner and cannot promise that a file is safe.');
+  return lines.join('\n') + '\n';
+}
+
+function show(cls, title, lines, list, actionUpdater) {
+  const c = el('div', '', 'card ' + cls); c.append(el('h2', title));
+  if (list && list.length) {
+    const u = el('ul');
+    for (const [k, v] of list) {
+      const li = el('li', (TEXT[k] || k) + ' ');
+      li.append(el('br'), el('code', v.slice(0, 3).join(', ').slice(0, 220) + (v.length > 3 ? ` and ${v.length - 3} more` : '')));
+      u.append(li);
+    }
+    c.append(u);
+  }
+  for (const l of lines) c.append(el('p', l));
+  if (actionUpdater) actionUpdater(c);
+  $('out').replaceChildren(c);
+}
+
+async function offerMakeSafe(container, rawBytes, origName) {
+  const btn = el('button', 'Remove these items & prepare a cleaned .xlsx copy', 'btn');
+  btn.type = 'button';
+  const slot = el('div');
+  const row = el('div', '', 'actions');
+  row.append(btn);
+  slot.append(row);
+  container.append(slot);
+
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    btn.textContent = 'Cleaning & re-checking in browser…';
+    await new Promise(r => setTimeout(r, 20));
+    const res = await makeSafeXlsx(rawBytes);
+    if (!res.ok || !res.cleanedBytes) {
+      slot.replaceChildren(el('p', 'Cleaned copy withheld: ' + res.summary, 'note'));
+      return;
+    }
+    if (prevUrl) URL.revokeObjectURL(prevUrl);
+    if (prevReportUrl) URL.revokeObjectURL(prevReportUrl);
+    const stem = stemName(origName);
+    const dlName = stem + '-cleaned.xlsx';
+    const repName = stem + '-stripped-report.txt';
+    const repText = formatStrippedReport(origName, rawBytes, dlName, res.cleanedBytes, res.removed);
+    prevUrl = URL.createObjectURL(new Blob([res.cleanedBytes], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }));
+    prevReportUrl = URL.createObjectURL(new Blob([repText], { type: 'text/plain;charset=utf-8' }));
+    const link = el('a', 'Download ' + dlName + ' (re-checked: 0 findings)', 'btn');
+    link.href = prevUrl;
+    link.download = dlName;
+    const repLink = el('a', 'Download ' + repName, 'btn sec');
+    repLink.href = prevReportUrl;
+    repLink.download = repName;
+    const btnRow = el('div', '', 'actions');
+    btnRow.append(link, repLink);
+    const note = el('p', 'Stripped: ' + Object.entries(res.removed).map(([k, v]) => `${TEXT[k] || k} (${v.length})`).join('; ') + '. Re-checked in browser with zero remaining findings.', 'note');
+    slot.replaceChildren(btnRow, note);
+  });
+}
+
 async function run(file) {
   if (!file) return;
-  $('out').replaceChildren(el('p', 'Reading…')); await new Promise(r => setTimeout(r, 30));
-  let r; try { r = checkXlsx(new Uint8Array(await file.arrayBuffer())); } catch { return show('care', 'Could not read ' + file.name, ['Something in this file stopped the check. Treat it with caution.']); }
-  const part = r.unread_parts.length ? [`${r.unread_parts.length} part(s) of the file could not be fully read. Treat it with caution.`] : [];
-  if (r.only_links) show('calm', 'Only ordinary links found in ' + file.name, ['They open only when you click them. Look where they lead first.', ...part], Object.entries(r.risks));
-  else if (r.verdict === 'risks_found') show('found', 'Found in ' + file.name, ['Many good workbooks have some of these. Did you expect them from this sender? If not, ask by phone before you open it.', ...part], Object.entries(r.risks));
-  else if (r.verdict === 'clean') show('calm', 'Nothing found by these checks in ' + file.name, ['No macros, no calls to other servers, no links. This is not a promise that the file is safe.']);
-  else if (r.verdict === 'not_fully_read') show('care', 'Could not fully read ' + file.name, ['Nothing was found in the rest.', ...part]);
-  else show('care', file.name, [r.summary]);
+  $('out').replaceChildren(el('p', 'Reading…'));
+  await new Promise(r => setTimeout(r, 30));
+  let bytes, r;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+    r = checkXlsx(bytes);
+  } catch {
+    return show('care', 'Could not read ' + file.name, ['Something in this file stopped the check. Treat it with caution.']);
+  }
+  const part = r.unread_parts.length ? [`${r.unread_parts.length} part(s) of the file could not be fully read. Treat it with caution; no cleaned copy can be offered when parts are unreadable.`] : [];
+  const canClean = !r.unread_parts.length && r.verdict === 'risks_found';
+
+  if (r.only_links) {
+    show('calm', 'Only ordinary links found in ' + file.name, ['They open only when you click them. Look where they lead first, or strip them below if you want an offline copy.', ...part], Object.entries(r.risks), canClean ? c => offerMakeSafe(c, bytes, file.name) : null);
+  } else if (r.verdict === 'risks_found') {
+    show('found', 'Found in ' + file.name, ['Many good workbooks have some of these. Did you expect them from this sender? If you still need the numbers without the macros, external links or web calls, make a cleaned copy below.', ...part], Object.entries(r.risks), canClean ? c => offerMakeSafe(c, bytes, file.name) : null);
+  } else if (r.verdict === 'clean') {
+    show('calm', 'Nothing found by these checks in ' + file.name, ['No macros, no calls to other servers, no links. This is not a promise that the file is safe.']);
+  } else if (r.verdict === 'not_fully_read') {
+    show('care', 'Could not fully read ' + file.name, ['Nothing was found in the rest, so no cleaned copy is offered.', ...part]);
+  } else {
+    show('care', file.name, [r.summary]);
+  }
 }
+
 $('f').addEventListener('change', e => { run(e.target.files[0]); e.target.value = ''; });
-for (const t of ['dragover', 'dragleave', 'drop']) addEventListener(t, e => { e.preventDefault(); $('drop').classList.toggle('over', t === 'dragover'); if (t === 'drop') run(e.dataTransfer.files[0]); });
+for (const t of ['dragover', 'dragleave', 'drop']) {
+  addEventListener(t, e => {
+    e.preventDefault();
+    $('drop').classList.toggle('over', t === 'dragover');
+    if (t === 'drop') run(e.dataTransfer.files[0]);
+  });
+}
 </script>
 </html>
