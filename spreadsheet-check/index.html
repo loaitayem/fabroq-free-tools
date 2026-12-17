@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:,">
+<title>What is inside this spreadsheet? A free check</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px 16px;color:#17201b;background:#fff}
+  h1{font-size:1.6rem;line-height:1.2;margin:0 0 .5rem} .sub{color:#4b564f;margin:0 0 1.2rem}
+  .drop{display:block;border:2px dashed #0c6b4b;border-radius:14px;padding:28px 16px;text-align:center;cursor:pointer}
+  .drop:focus-within,.drop.over{background:#eef7f2;outline:3px solid #0c6b4b55}
+  .drop input{position:absolute;opacity:0;width:1px;height:1px}
+  .card{border-radius:12px;padding:14px 16px;margin:16px 0;border:1px solid #cbd5cf;overflow-wrap:anywhere}
+  .found{background:#fff6ec;border-color:#e0a35a}.calm{background:#f1f8f4}.care{background:#fffbe6;border-color:#d9c65a}
+  .card h2{font-size:1.1rem;margin:0 0 .4rem} li{margin:.35rem 0} code{font-size:.85em;color:#4b564f} .note{color:#4b564f;font-size:.92rem}
+</style>
+<h1>What is inside this spreadsheet?</h1>
+<p class="sub">Got an Excel file you did not expect? See what it carries before you open it: macros, links to other servers, formulas that call out. It is read in your browser and never leaves this computer.</p>
+<label class="drop" id="drop"><input id="f" type="file" accept=".xlsx,.xlsm,.xltx,.xltm"><strong>Choose an Excel file</strong><br><span class="note">or drop one here</span></label>
+<div id="out" role="status" aria-live="polite"></div>
+<p class="note">This is not a virus scanner. It names what it finds, or says that these checks found nothing. It cannot promise that a file is safe. Files with a password and old .xls files stay closed to it.</p>
+<p class="note"><a href="../">More small free tools</a></p>
+<script type="module">
+import { checkXlsx, TEXT } from './xlsx_check.js';
+const $ = id => document.getElementById(id), el = (t, s, c) => { const e = document.createElement(t); if (s) e.textContent = s; if (c) e.className = c; return e; };
+function show(cls, title, lines, list) {
+  const c = el('div', '', 'card ' + cls); c.append(el('h2', title));
+  if (list) { const u = el('ul'); for (const [k, v] of list) { const li = el('li', TEXT[k] + ' '); li.append(el('br'), el('code', v.slice(0, 3).join(', ').slice(0, 220) + (v.length > 3 ? ` and ${v.length - 3} more` : ''))); u.append(li); } c.append(u); }
+  for (const l of lines) c.append(el('p', l)); $('out').replaceChildren(c);
+}
+async function run(file) {
+  if (!file) return;
+  $('out').replaceChildren(el('p', 'Reading…')); await new Promise(r => setTimeout(r, 30));
+  let r; try { r = checkXlsx(new Uint8Array(await file.arrayBuffer())); } catch { return show('care', 'Could not read ' + file.name, ['Something in this file stopped the check. Treat it with caution.']); }
+  const part = r.unread_parts.length ? [`${r.unread_parts.length} part(s) of the file could not be fully read. Treat it with caution.`] : [];
+  if (r.only_links) show('calm', 'Only ordinary links found in ' + file.name, ['They open only when you click them. Look where they lead first.', ...part], Object.entries(r.risks));
+  else if (r.verdict === 'risks_found') show('found', 'Found in ' + file.name, ['Many good workbooks have some of these. Did you expect them from this sender? If not, ask by phone before you open it.', ...part], Object.entries(r.risks));
+  else if (r.verdict === 'clean') show('calm', 'Nothing found by these checks in ' + file.name, ['No macros, no calls to other servers, no links. This is not a promise that the file is safe.']);
+  else if (r.verdict === 'not_fully_read') show('care', 'Could not fully read ' + file.name, ['Nothing was found in the rest.', ...part]);
+  else show('care', file.name, [r.summary]);
+}
+$('f').addEventListener('change', e => { run(e.target.files[0]); e.target.value = ''; });
+for (const t of ['dragover', 'dragleave', 'drop']) addEventListener(t, e => { e.preventDefault(); $('drop').classList.toggle('over', t === 'dragover'); if (t === 'drop') run(e.dataTransfer.files[0]); });
+</script>
+</html>

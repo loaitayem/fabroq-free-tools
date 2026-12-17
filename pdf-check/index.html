@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:,">
+<title>What is inside this PDF? A free check</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+  h1{font-size:1.4rem;margin:0 0 .25rem}
+  .sub{color:#555;margin:0 0 1.5rem}
+  .drop{border:2px dashed #bbb;border-radius:12px;padding:2rem;text-align:center;cursor:pointer}
+  .drop:hover{border-color:#888;background:#fafafa}
+  .drop{display:block;position:relative}
+  .pick{position:absolute;width:1px;height:1px;opacity:0}
+  .drop:focus-within{outline:3px solid #1a5fb4;outline-offset:2px}
+  #out{margin-top:1.5rem}
+  .card{border-radius:10px;padding:1rem 1.25rem;margin-top:.75rem}
+  .found{background:#fff4f2;border:1px solid #e5b2a8}
+  .none{background:#f1f8f2;border:1px solid #b6d8bd}
+  .enc{background:#fff8ec;border:1px solid #e3cd93}
+  .bad{background:#f3f3f3;border:1px solid #ccc}
+  .verdict{font-weight:600;font-size:1.1rem}
+  ul{margin:.5rem 0 0;padding-left:1.2rem}
+  .note{color:#666;font-size:.85rem;margin-top:1.5rem}
+  code{background:#f0f0f0;padding:.05rem .3rem;border-radius:4px}
+</style>
+<h1>What is inside this PDF?</h1>
+<p class="sub">Pick a PDF. This page reads it <strong>in your browser</strong> and tells you what it carries — scripts, auto-run actions, launch actions, embedded files, links. The file never leaves your device: no upload, no server.</p>
+
+<label class="drop" for="f">
+  <input id="f" type="file" accept="application/pdf,.pdf" class="pick">
+  <strong>Choose a PDF</strong><br><span style="color:#777">or drop one here</span>
+</label>
+<div id="out" role="status"></div>
+
+<p class="note">This names the risky things a PDF can carry; it is not a virus scanner. It says <strong>found</strong> or <strong>nothing found by these checks</strong> — never "safe". If a packed part cannot be read, it tells you so. One limit we know: a web link that opens by itself can, in a specially built file, show up here as an ordinary link.</p>
+<p class="note"><a href="../">More small free tools</a></p>
+
+<script type="module">
+import { checkPdf } from './pdf_check.js';
+const out = document.getElementById('out'), f = document.getElementById('f'), drop = document.querySelector('.drop');
+async function run(file){
+  if(!file) return;
+  out.innerHTML = '<p>Reading…</p>';
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let r; try { r = await checkPdf(bytes); } catch(e){ out.innerHTML = '<div class="card bad">Could not read that file.</div>'; return; }
+  const name = file.name.replace(/[<>&]/g,'');
+  if(r.only_links){
+    out.innerHTML = `<div class="card none"><div class="verdict">Only web links found in ${name}</div><p style="margin:.4rem 0 0;color:#444">Nothing else was found by these checks. Most invoices have links. Links normally open only when you click them: look where they lead first.</p></div>`;
+  } else if(r.verdict === 'not_fully_read'){
+    out.innerHTML = `<div class="card enc"><div class="verdict">Could not fully read ${name}</div><p style="margin:.4rem 0 0;color:#444">Nothing was found in the rest, but ${r.unread_parts} packed part(s) stayed closed to this check. Treat with caution.</p></div>`;
+  } else if(r.verdict === 'risks_found'){
+    const items = Object.entries(r.risks).map(([k,v])=>`<li>${label(k)} <span style="color:#999">(${v})</span></li>`).join('');
+    out.innerHTML = `<div class="card found"><div class="verdict">⚠︎ Risks found in ${name}</div><ul>${items}</ul><p style="margin:.6rem 0 0;color:#444">Some of these can act when the file opens. Do not open it unless you trust where it came from.</p>${r.unread_parts ? `<p style="margin:.4rem 0 0;color:#444">${r.unread_parts} packed part(s) stayed closed to this check, so there may be more.</p>` : ''}${r.encrypted ? '<p style="margin:.4rem 0 0;color:#444">The file is encrypted, so there may be more.</p>' : ''}</div>`;
+  } else if(r.verdict === 'encrypted_unverified'){
+    out.innerHTML = `<div class="card enc"><div class="verdict">🔒 Encrypted — could not fully check ${name}</div><p style="margin:.4rem 0 0;color:#444">An encrypted PDF hides its contents from this check. Treat with caution.</p></div>`;
+  } else if(r.verdict === 'clean'){
+    out.innerHTML = `<div class="card none"><div class="verdict">✓ Nothing found by these checks in ${name}</div><p style="margin:.4rem 0 0;color:#444">No scripts, auto-run actions, launch actions, embedded files or links were found. This is not a promise the file is safe.</p></div>`;
+  } else {
+    out.innerHTML = `<div class="card bad"><div class="verdict">That is not a readable PDF.</div></div>`;
+  }
+}
+const LBL = {javascript:'Embedded JavaScript that can run on open',auto_actions:'An action set to run automatically on open',launch:'A launch action that can start another program',embedded_files:'A file embedded inside the PDF',submit_form:'A form that can submit data to a server',uri_links:'A link that reaches a web address',rich_media:'Embedded media that can run',go_to_remote:'A jump into another (possibly remote) document',import_data:'An action that loads data from another file',xfa_form:'An older type of form (XFA) that can carry scripts'};
+function label(k){ return LBL[k] || k; }
+f.addEventListener('change', e => run(e.target.files[0]));
+drop.addEventListener('dragover', e => {e.preventDefault();});
+drop.addEventListener('drop', e => {e.preventDefault(); run(e.dataTransfer.files[0]);});
+</script>
