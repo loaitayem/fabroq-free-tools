@@ -131,6 +131,17 @@ function splitDelimitedLine(line, delimiter) {
   return fields;
 }
 
+// "Rent, 1,200.50, 31": the comma inside the amount is not a separator.
+// "Phone, 9,99, 10" could mean 9.99 or 99, so the line is skipped, never guessed.
+function splitCommaLine(line) {
+  if (!line.includes('"')) {
+    const grouped = line.match(/^(.*?),\s*(\$?\s*\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)\s*,\s*([^,]+)$/);
+    if (grouped) return [grouped[1].trim(), grouped[2], grouped[3].trim()];
+    if (/,\s*\$?\s*\d+,\d[\d.]*\s*,[^,]+$/.test(line)) return null;
+  }
+  return splitDelimitedLine(line, ',');
+}
+
 function isHeaderLine(fields) {
   if (!fields || fields.length < 3) return false;
   const joined = fields.map(f => f.toLowerCase()).join(' ');
@@ -171,7 +182,7 @@ function parsePaste(text) {
     let fields = null;
     if (line.includes('\t')) fields = splitDelimitedLine(line, '\t');
     else if (line.includes('|')) fields = splitDelimitedLine(line, '|');
-    else if (line.includes(',')) fields = splitDelimitedLine(line, ',');
+    else if (line.includes(',')) fields = splitCommaLine(line);
     else if (line.includes(';')) fields = splitDelimitedLine(line, ';');
 
     if (idx === 0 && isHeaderLine(fields)) continue;
