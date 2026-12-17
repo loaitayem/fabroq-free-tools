@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="description" content="Find likely subscriptions and explore monthly spending from a bank or card CSV. Free and private, even offline.">
+  <title>Spend Scanner · Fabroq</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <path fill="#008267" d="M2 10 10 2h21l-8 8H12v13L2 31Z"/><path fill="#49ba90" d="M15 13h12l-8 8h-4Z"/>
+  </svg>Fabroq</div>
+  <button class="text-button" data-open="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1-1.5 2m0 3v.1"/></svg>How it works</button>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><h1>Spend Scanner</h1>
+      <p class="promise"><svg viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/><path d="m8.5 11.5 2.5 2.6 4.5-5"/></svg>Runs in your browser. Your file never leaves your device.</p>
+    </div>
+    <div class="actions">
+      <button data-open="paste"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 5H5a1 1 0 0 0-1 1v14q0 1 1 1h14q1 0 1-1V6q0-1-1-1h-3M9 12h6m-6 4h4"/></svg>Paste CSV</button>
+      <button id="choose" class="primary"><svg viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>Open CSV</button>
+      <input type="file" id="file" accept=".csv,text/csv" hidden>
+    </div>
+  </div>
+  <div class="source">
+    <strong id="sourceName"></strong><span id="summary" aria-live="polite"></span>
+    <a id="download" href="sample.csv" download>Sample CSV ↓</a>
+    <button class="text-button" id="settings" hidden>Import settings</button>
+    <button class="text-button" id="reset" hidden>Clear &amp; show sample</button>
+  </div>
+  <p id="notice" role="alert" hidden></p>
+  <div class="overview">
+    <section class="hero">
+      <svg class="art" viewBox="0 0 226 238" aria-hidden="true">
+        <g fill="none" stroke="#77e0af" opacity=".22">
+          <circle cx="211" cy="176" r="150"/><circle cx="211" cy="176" r="136"/><circle cx="211" cy="176" r="122"/><circle cx="211" cy="176" r="108"/><circle cx="211" cy="176" r="94"/><circle cx="211" cy="176" r="80"/>
+        </g>
+        <g transform="translate(98 39) rotate(12 50 77)">
+          <path fill="#102f2c" opacity=".56" transform="translate(5 8)" d="M0 0h101v150H0Z"/>
+          <path fill="#d6ffe5" d="M0 0l10 7 10-7 10 7 10-7 10 7 10-7 10 7 10-7 10 7 10-7v155l-10-7-10 7-10-7-10 7-10-7-10 7-10-7-10 7-10-7-10 7Z"/>
+          <path stroke="#155848" stroke-width="6" d="M14 27h41m-41 85h32"/>
+          <path stroke="#73b299" stroke-width="5" d="M14 49h37m16 0h19M14 65h29m24 0h19M14 81h34m19 0h19"/>
+          <path stroke="#45997b" stroke-width="2" stroke-dasharray="4 4" d="M12 97h76"/>
+        </g>
+        <circle cx="167" cy="174" r="36" fill="#c4f683" stroke="#10493f" stroke-width="5"/>
+        <path fill="none" stroke="#10493f" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" d="m153 174 10 10 18-20"/>
+        <path fill="#c4f683" d="M78 42q0 14 12 14-12 0-12 14 0-14-12-14 12 0 12-14M207 112q0 9 8 9-8 0-8 9 0-9-8-9 8 0 8-9"/>
+      </svg>
+      <h2>Estimated recurring spend</h2>
+      <div class="figure"><strong id="monthly"></strong> / month</div>
+      <p id="annual"></p>
+      <div class="hero-foot"><span id="matches"></span><button data-open="help" aria-label="About recurring estimates">ⓘ</button></div>
+    </section>
+    <section class="card chart">
+      <div class="row"><h2>Monthly spend</h2><span id="range"></span></div>
+      <div id="bars" aria-label="Open a month to review its charges"></div>
+    </section>
+  </div>
+  <section class="card results">
+    <div class="row heading"><h2>Likely subscriptions <span id="count"></span></h2><span id="confirmed" aria-live="polite"></span></div>
+    <div class="grid labels"><span>Merchant</span><span>Frequency</span><span>Last charge</span><span>Amount</span><span>Review</span></div>
+    <div id="list"></div>
+    <p class="note">Estimates use the latest charge for each match. Open a merchant to check its history. Confirm the ones you recognize.</p>
+  </section>
+  <section class="kits">
+    <h2>Want the full kit?</h2>
+    <p>Both paid tools below run locally with Python from the command line.</p>
+    <div class="products">
+      <a href="https://payhip.com/b/x6Qqh" target="_blank" rel="noopener noreferrer">CSV Tidy Kit ↗<small>Clean messy exports and catch duplicate rows.</small></a>
+      <a href="https://payhip.com/b/DxPfZ" target="_blank" rel="noopener noreferrer">Budget Report ↗<small>Compare spending by category with your budget.</small></a>
+      <div>Subscription Finder Kit<small>Coming soon · Review recurring costs in a spreadsheet.</small></div>
+    </div>
+  </section>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <button class="close" aria-label="Close">×</button>
+  <h2 id="helpTitle">How it works</h2>
+  <h3>Open a statement</h3>
+  <p>Choose or paste a CSV with a header and at least three months of transactions for monthly matches. Use one currency per file. Check which sign your bank uses for purchases in Import settings.</p>
+  <h3>Check the pattern</h3>
+  <p>The scanner groups similar merchant names and looks for at least three charges of similar size on a weekly, fortnightly, monthly, quarterly or yearly schedule. Regular shopping can look like a subscription. Missing payments and big price changes can hide one.</p>
+  <p>The estimate uses the latest amount, with 52 weekly, 26 fortnightly, 12 monthly, 4 quarterly or 1 yearly payment per year. A past subscription may have ended. Confirmations track your review separately.</p>
+  <h3>Explore a month</h3>
+  <p>Select a bar to see the purchases behind it. The chart shows gross spending in the file, excluding credits. The first and last months may be incomplete.</p>
+  <p>Files and confirmations stay in this tab until you replace the data or reload. Only the two store links open online.</p>
+</dialog>
+<dialog id="paste" aria-labelledby="pasteTitle">
+  <button class="close" aria-label="Close">×</button>
+  <h2 id="pasteTitle">Paste CSV</h2>
+  <label for="csv">Include the column names in the first row.</label>
+  <textarea id="csv" rows="8" autocomplete="off" spellcheck="false" autocorrect="off" placeholder="Date,Description,Amount&#10;2026-01-02,Music Club,-9.99"></textarea>
+  <p role="alert" id="pasteError"></p>
+  <button class="primary" id="scan">Scan CSV</button>
+</dialog>
+<dialog id="options" aria-labelledby="optionTitle">
+  <button class="close" aria-label="Close">×</button>
+  <h2 id="optionTitle">Import settings</h2>
+  <p>Changes start a new review. Use one currency per statement.</p>
+  <label>Date order<select id="order"><option value="mdy">Month / day / year</option><option value="dmy">Day / month / year</option></select></label>
+  <label>Purchases<select id="sign"><option value="-1">Negative amounts</option><option value="1">Positive amounts</option></select></label>
+  <label>Currency label<select id="currency"><option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>AUD</option><option>INR</option><option>NZD</option><option>CHF</option></select></label>
+  <p role="alert" id="optionError"></p>
+  <button class="primary" id="apply">Apply settings</button>
+</dialog>
+<dialog id="detail" aria-labelledby="detailTitle">
+  <button class="close" aria-label="Close">×</button>
+  <h2 id="detailTitle"></h2><p id="detailText"></p><div id="transactions"></div>
+</dialog>
+</body>
+</html>

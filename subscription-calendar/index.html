@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="description" content="Put your recurring charges on a real month calendar so you see what hits when, and what it adds up to. Offline and private.">
+  <title>Subscription Calendar · Fabroq</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="#008267" d="M2 10 10 2h21l-8 8H12v13L2 31Z"/>
+        <path fill="#49ba90" d="M15 13h12l-8 8h-4Z"/>
+      </svg>
+      <span>Fabroq</span>
+      <span class="lab-tag">Lab</span>
+    </div>
+    <p class="privacy">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/>
+        <path d="m8.5 11.5 2.5 2.6 4.5-5"/>
+      </svg>
+      Runs offline in your browser. Nothing leaves this device.
+    </p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <h1>Subscription Calendar</h1>
+      <p class="tagline">Lay your recurring charges onto the month so you see which days sting before they hit.</p>
+    </div>
+    <div class="actions">
+      <button type="button" id="openPaste" class="primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="8" y="2" width="8" height="5" rx="2"/>
+          <path d="M8 5H5a1 1 0 0 0-1 1v14q0 1 1 1h14q1 0 1-1V6q0-1-1-1h-3M9 12h6m-6 4h4"/>
+        </svg>
+        Paste list
+      </button>
+      <button type="button" id="loadSample">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/>
+        </svg>
+        Load sample
+      </button>
+      <button type="button" id="clearAll" class="danger-ghost" aria-pressed="false">Clear all</button>
+    </div>
+  </div>
+
+  <div class="source">
+    <strong id="sourceBadge">Sample data</strong>
+    <span id="sourceSummary" aria-live="polite"></span>
+    <span id="clearHint" class="clear-hint" hidden></span>
+  </div>
+
+  <p id="notice" role="alert" hidden></p>
+
+  <div class="overview">
+    <section class="hero" aria-label="Monthly recurring summary">
+      <svg class="art" viewBox="0 0 220 220" aria-hidden="true">
+        <g fill="none" stroke="#77e0af" opacity=".2">
+          <circle cx="195" cy="170" r="138"/>
+          <circle cx="195" cy="170" r="118"/>
+          <circle cx="195" cy="170" r="98"/>
+        </g>
+        <g transform="translate(88 30) rotate(8 55 70)">
+          <rect x="6" y="8" width="110" height="132" rx="14" fill="#092722" opacity=".5"/>
+          <rect x="0" y="0" width="110" height="132" rx="14" fill="#edf9ee"/>
+          <rect x="0" y="0" width="110" height="30" rx="14" fill="#18604f"/>
+          <rect x="0" y="16" width="110" height="14" fill="#18604f"/>
+          <circle cx="28" cy="14" r="4" fill="#c4f683"/>
+          <circle cx="82" cy="14" r="4" fill="#c4f683"/>
+          <g fill="#b9d7c9">
+            <rect x="14" y="44" width="16" height="14" rx="3"/>
+            <rect x="36" y="44" width="16" height="14" rx="3"/>
+            <rect x="58" y="44" width="16" height="14" rx="3"/>
+            <rect x="80" y="44" width="16" height="14" rx="3"/>
+            <rect x="14" y="66" width="16" height="14" rx="3"/>
+            <rect x="36" y="66" width="16" height="14" rx="3" fill="#c4f683"/>
+            <rect x="58" y="66" width="16" height="14" rx="3" fill="#c4f683"/>
+            <rect x="80" y="66" width="16" height="14" rx="3"/>
+            <rect x="14" y="88" width="16" height="14" rx="3"/>
+            <rect x="36" y="88" width="16" height="14" rx="3"/>
+            <rect x="58" y="88" width="16" height="14" rx="3" fill="#0d5c4c"/>
+            <rect x="80" y="88" width="16" height="14" rx="3"/>
+          </g>
+        </g>
+      </svg>
+      <h2>Monthly recurring total</h2>
+      <div class="figure">
+        <strong id="monthlyTotal">$0.00</strong>
+        <span class="per">/ month</span>
+      </div>
+      <p id="yearlyTotal">$0.00 a year</p>
+      <div class="hero-foot" id="heroFoot"></div>
+    </section>
+
+    <section class="card upcoming" aria-labelledby="upcomingTitle">
+      <div class="row">
+        <div>
+          <h2 id="upcomingTitle">Next 7 days</h2>
+          <p id="upcomingWindow" class="subline"></p>
+        </div>
+        <strong id="upcomingTotal" class="lime-pill">$0.00 due</strong>
+      </div>
+      <div id="upcomingList" class="upcoming-list" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <section class="card add-bar" aria-labelledby="addTitle">
+    <div class="add-head">
+      <h2 id="addTitle">Add a recurring charge</h2>
+      <span class="subline">Saved automatically in this browser.</span>
+    </div>
+    <form id="addForm" class="add-form" novalidate>
+      <label class="field name-field">
+        <span>Name</span>
+        <input id="chargeName" type="text" placeholder="e.g. Music Box" maxlength="80" autocomplete="off">
+      </label>
+      <label class="field amount-field">
+        <span>Amount ($)</span>
+        <input id="chargeAmount" type="text" inputmode="decimal" placeholder="14.99" maxlength="20" autocomplete="off">
+      </label>
+      <label class="field day-field">
+        <span>Day (1–31)</span>
+        <input id="chargeDay" type="number" min="1" max="31" step="1" placeholder="15" autocomplete="off">
+      </label>
+      <button type="submit" class="primary add-submit">Add charge</button>
+    </form>
+    <p id="addError" class="field-error" role="alert" hidden></p>
+  </section>
+
+  <section class="card calendar-card" aria-labelledby="monthTitle">
+    <div class="cal-head">
+      <div class="cal-nav">
+        <button type="button" id="prevMonth" aria-label="Previous month">← Prev</button>
+        <h2 id="monthTitle"></h2>
+        <button type="button" id="nextMonth" aria-label="Next month">Next →</button>
+        <button type="button" id="goToday" class="text-button">Today</button>
+      </div>
+      <div class="cal-controls">
+        <div class="legend" aria-label="Calendar key">
+          <span class="key-item"><i class="swatch today"></i>Today</span>
+          <span class="key-item"><i class="swatch soon"></i>Next 7 days</span>
+          <span class="key-item" id="clampedLegend" hidden><i class="swatch moved"></i>Moved to last day</span>
+        </div>
+        <div class="view-switch" role="group" aria-label="View mode">
+          <button type="button" id="viewGrid" aria-pressed="true">Grid</button>
+          <button type="button" id="viewList" aria-pressed="false">List</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="calendarWrap" class="calendar-wrap">
+      <div class="weekdays" aria-hidden="true">
+        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+      </div>
+      <div id="calendarGrid" class="calendar-grid" role="grid" aria-labelledby="monthTitle"></div>
+    </div>
+
+    <div id="listWrap" class="list-wrap" aria-label="Monthly charges list"></div>
+
+    <p id="clampNote" class="clamp-note" hidden></p>
+  </section>
+
+  <footer class="kits">
+    <h2>Still hunting for charges you forgot about?</h2>
+    <p>Start with the free browser scanner, or grab one of the local Python kits if you want spreadsheet-level cleanup.</p>
+    <div class="products">
+      <a href="../spend-scanner/">
+        Spend Scanner →
+        <small>Free, offline. Drop in a bank CSV to spot quiet recurring charges.</small>
+      </a>
+      <a href="https://payhip.com/b/x6Qqh" target="_blank" rel="noopener noreferrer">
+        CSV Tidy Kit ↗
+        <small>Paid local Python tool. Cleans messy exports and flags duplicate rows.</small>
+      </a>
+      <a href="https://payhip.com/b/DxPfZ" target="_blank" rel="noopener noreferrer">
+        Budget Report ↗
+        <small>Paid local Python tool. Compares monthly spending against your budget.</small>
+      </a>
+    </div>
+  </footer>
+</main>
+
+<dialog id="pasteDialog" aria-labelledby="pasteTitle">
+  <button type="button" class="close" aria-label="Close">×</button>
+  <h2 id="pasteTitle">Paste recurring charges</h2>
+  <p class="dialog-sub">One charge per line: <code>Name, Amount, Day</code>. Commas, tabs or pipes all work, and header rows are fine.</p>
+  <label class="sr-only" for="pasteInput">Recurring charges text</label>
+  <textarea id="pasteInput" rows="8" spellcheck="false" autocomplete="off" placeholder="Name, Amount, Day&#10;Music Box, 11.99, 2&#10;Gym Membership, 24.99, 16&#10;Backup Drive, 12.50, 31"></textarea>
+  <p id="pasteError" class="field-error" role="alert" hidden></p>
+  <div class="dialog-actions">
+    <button type="button" id="pasteReplace" class="primary">Replace list</button>
+    <button type="button" id="pasteAppend">Add to current list</button>
+  </div>
+</dialog>
+
+<dialog id="dayDialog" aria-labelledby="dayDialogTitle">
+  <button type="button" class="close" aria-label="Close">×</button>
+  <h2 id="dayDialogTitle"></h2>
+  <p id="dayDialogSub" class="dialog-sub"></p>
+  <div id="dayDialogList" class="day-dialog-list"></div>
+</dialog>
+</body>
+</html>
