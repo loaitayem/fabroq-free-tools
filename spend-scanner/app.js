@@ -181,7 +181,7 @@ function chooseOrder(input) {
     for (let i=1; i<dates.length; i++) { if (dates[i] > dates[i-1]) up++; if (dates[i] < dates[i-1]) down++; }
     let found = 0;
     try {
-      const {matches,count} = analyze({...input,order});
+      const {matches,count} = analyze({...input,order},false); // names joined on a guess must not settle the date order
       found = matches.length;
       // A few days of one month, read the wrong way, all land on one day of many months and daily coffee looks like a
       // subscription. Believe such a reading only when every purchase belongs to a repeating charge.
@@ -242,7 +242,47 @@ function findMatches(group) {
   }
   return matches.sort((a,b) => b.last.date - a.last.date)[0];
 }
-function analyze(input) {
+// An unlisted merchant can be written several ways: a store number, a company ending, a word cut short by the bank.
+const ruled = new Set(rules.map(([,value]) => value));
+function nameWords(name) {
+  const all = clean(name).split(' '), words = all.filter(word => !/\d/.test(word)), tag = all.filter(word => /\d/.test(word));
+  while (words.length > 1 && /^(INC|LLC|LTD|CORP|GMBH|COM|[A-Z]{2})$/.test(words.at(-1))) {
+    const end = words.pop();
+    if (end.length === 2) tag.push(end);
+  }
+  // Two names that each carry a number or a state, and not the same one, are two places or two plans.
+  return Object.assign(words,{tag:tag.join(' ')});
+}
+function sameName(a, b) {
+  return !(a.tag && b.tag && a.tag !== b.tag) && a.length === b.length && a.join('').length >= 6 && b.join('').length >= 6 && a.every((word,i) => word === b[i] ||
+    i === a.length-1 && Math.min(word.length,b[i].length) >= 3 && (word.startsWith(b[i]) || b[i].startsWith(word)));
+}
+// Join such names only when every charge under all of them then fits one steady rhythm, so two real services stay apart.
+function joinNames(groups) {
+  const sets = [], shelf = new Map();
+  for (const [name, group] of groups) {
+    const words = nameWords(name);
+    // Names that can be the same share every word but the last, and its first three letters. Compare only those,
+    // and no more than 50: a shop that writes a new code on every purchase would freeze the page.
+    const key = [...words.slice(0,-1),(words.at(-1) || '').slice(0,3)].join(' ');
+    const near = ruled.has(name) ? [] : shelf.get(key) || [];
+    const set = near.find(s => s.names.every(other => sameName(words,other)));
+    if (set) { set.names.push(words); set.groups.push(group); continue; }
+    const fresh = {names:[words], groups:[group]};
+    sets.push(fresh);
+    if (!ruled.has(name) && near.length < 50) shelf.set(key,[...near,fresh]);
+  }
+  return sets.flatMap(s => {
+    if (s.groups.length === 1) return s.groups;
+    const all = s.groups.flat().sort((a,b) => a.date - b.date);
+    const match = findMatches(all);
+    // Two monthly plans half a month apart look like one every 2 weeks, so join only to a month or longer.
+    // Visits vary in price; a plan keeps its price, with one change at most.
+    const changes = all.filter((t,i) => i && t.cost !== all[i-1].cost).length;
+    return match?.history.length === all.length && match.perYear <= 12 && changes < 2 ? [all] : s.groups;
+  });
+}
+function analyze(input, join = true) {
   const purchases = [], months = new Map(), groups = new Map();
   let skipped = 0, ignored = 0;
   for (const item of input.items) {
@@ -264,7 +304,7 @@ function analyze(input) {
     if (!groups.has(t.merchant)) groups.set(t.merchant,[]);
     groups.get(t.merchant).push(t);
   }
-  const matches = Array.from(groups.values(),findMatches).filter(Boolean).sort((a,b) => b.yearly - a.yearly);
+  const matches = (join ? joinNames(groups) : [...groups.values()]).map(findMatches).filter(Boolean).sort((a,b) => b.yearly - a.yearly);
   return {months:[...months.values()], matches, skipped, ignored, count:purchases.length};
 }
 let current, format;
