@@ -1,4 +1,4 @@
-# Fourteen small free tools
+# Fifteen small free tools
 
 They run in your browser, with no account. Nothing you paste or open is sent anywhere.
 
@@ -8,6 +8,7 @@ They run in your browser, with no account. Nothing you paste or open is sent any
 - [Is it really blacked out?](https://loaitayem.github.io/fabroq-free-tools/under-the-bar/): which black bars on a PDF still have words under them, and a copy that has none.
 - [Which invoices did they pay?](https://loaitayem.github.io/fabroq-free-tools/which-invoices/): every set of open invoices that adds up to one payment, and the question that rules out the most.
 - [Is the overtime on your W-2 right?](https://loaitayem.github.io/fabroq-free-tools/overtime-box/): checks box 12, code TT, against the last pay stub and writes the note to payroll.
+- [Who gets a 1099 from you?](https://loaitayem.github.io/fabroq-free-tools/who-gets-a-1099/): adds up a year of bank payments by payee and shows who looks due for a form.
 - [Is the interest right?](https://loaitayem.github.io/fabroq-free-tools/loan-interest/): how a lender counts the interest on a loan, and the charges that don’t follow it.
 - [Did Excel swap your dates?](https://loaitayem.github.io/fabroq-free-tools/swapped-dates/): which dates had day and month exchanged, with a repaired copy to save.
 - [Subscription Calendar](https://loaitayem.github.io/fabroq-free-tools/subscription-calendar/): each charge on its day, with the month and the year added up.
