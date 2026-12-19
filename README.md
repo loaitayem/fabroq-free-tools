@@ -24,6 +24,6 @@ What did the total miss? reads SUM, AVERAGE and SUBTOTAL, and totals typed by ha
 
 Is it really blacked out? cannot judge what is left in plain sight, and it does not check the part of a photo outside its crop. It reads PDFs with Mozilla's pdf.js (Apache 2.0 licence, in `under-the-bar/pdf/LICENSE`).
 
-Which invoices did they pay? finds invoices paid in full, not discounts or part payments. Is the interest right? follows loans where interest is worked out on what is still owed, not credit cards. A charge that does not fit is a question for the lender, not proof of a mistake.
+Which invoices did they pay? finds invoices paid in full. If none fit, it tries one discount on all of them and half of one invoice; other part payments it can’t see. Is the interest right? follows loans where interest is worked out on what is still owed, not credit cards. A charge that does not fit is a question for the lender, not proof of a mistake.
 
 Did Excel swap your dates? needs a trace to go by: dates that stayed text, none past the 12th, or a list out of order. If every date moved and no trace is left, it finds nothing.
