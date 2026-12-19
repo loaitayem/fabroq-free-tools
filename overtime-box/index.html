@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Check the overtime number in box 12 of your W-2, code TT, against your last pay stub. If it's off, the page names the likely mistake and writes the note to payroll.">
+<title>Is the overtime on your W-2 right? Check box 12, code TT</title>
+<!-- share -->
+<link rel="canonical" href="https://loaitayem.github.io/fabroq-free-tools/overtime-box/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fabroq">
+<meta property="og:url" content="https://loaitayem.github.io/fabroq-free-tools/overtime-box/">
+<meta property="og:title" content="Is the overtime on your W-2 right? Check box 12, code TT">
+<meta property="og:description" content="Check the overtime number in box 12 of your W-2, code TT, against your last pay stub. If it&#x27;s off, the page names the likely mistake and writes the note to payroll.">
+<meta property="og:image" content="https://loaitayem.github.io/fabroq-free-tools/share/overtime-box.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1.5' y='5.5' width='29' height='21' fill='%23fffdf8' stroke='%23b8402a' stroke-width='3'/%3E%3Ctext x='16' y='21' font-family='Courier New,monospace' font-weight='700' font-size='15' text-anchor='middle' fill='%231d2433'%3ETT%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<h1>Is the overtime on your W-2 right?</h1>
+<p>Box 12 now has a number next to the letters TT. For 2026 it’s the only overtime you can take off your taxes. If your employer printed it too low, you lose the rest until they correct it. For most hourly jobs, your last pay stub is enough to check.</p>
+</header>
+<main>
+<form id="ask" autocomplete="off">
+<fieldset class="stub"><legend>From the last pay stub of 2026, the year-to-date column</legend>
+<div class="boxes">
+<p class="box"><label for="a15">Overtime paid at time and a half</label><span><i>$</i><input id="a15" inputmode="decimal" placeholder="0.00"></span></p>
+<p class="box"><label for="a20">Double time, if you have any</label><span><i>$</i><input id="a20" inputmode="decimal" placeholder="0.00"></span></p>
+<p class="box"><label for="half">Lines with only the extra half (“OT premium”, “half-time”)</label><span><i>$</i><input id="half" inputmode="decimal" placeholder="0.00"></span></p>
+<p class="box tt"><label for="box"><b>12</b> Number next to TT on your W-2</label><span><i>TT</i><input id="box" inputmode="decimal" placeholder="no W-2 yet"></span></p>
+</div>
+<p class="note" id="bad" role="alert"></p>
+</fieldset>
+<fieldset class="start"><legend>When does your overtime start?</legend>
+<label><input type="radio" name="start" value="forty" checked> After 40 hours in a week</label>
+<label><input type="radio" name="start" value="eighty"> After 8 hours a day or 80 in two weeks, at a hospital or care home that agreed to that count with you</label>
+<label><input type="radio" name="start" value="other"> Sooner: after 8 hours a day, on weekends or holidays, or by union contract</label>
+<label><input type="radio" name="start" value="unsure"> I don’t know</label>
+</fieldset>
+<label class="all"><input type="checkbox" id="tips"> I get tips, and my employer pays me less than the minimum wage because of them</label>
+<div id="weekly" hidden>
+<label for="weeks">Your weeks, one on each line</label>
+<p class="note">Hours you really worked that week, then your hourly rate, then any shift pay or bonus for that week. Leave out vacation, sick and holiday hours. Only hours past 40 in a week count for this number, so weeks are the only way to get it exactly.</p>
+<textarea id="weeks" rows="6" spellcheck="false" placeholder="46 24.00&#10;38.5 24.00&#10;52 24.00 60.00"></textarea>
+<p class="note" id="badweeks" role="alert"></p>
+<label class="all"><input type="checkbox" id="all"> These are all my weeks with overtime pay in 2026</label>
+</div>
+<p class="act"><button type="button" id="try">Show me an example</button> <button type="button" id="clear" hidden>Clear</button></p>
+</form>
+<section id="out" aria-live="polite"></section>
+<section class="plain">
+<h2>Why the number looks so small</h2>
+<p>It isn’t your overtime pay. It’s only the extra half. Say you make $24 and get $36 for an overtime hour: $24 of that is ordinary pay and $12 is the extra, so a third of the line counts. Double time pays $48, but federal law only asks for $36, so it’s still $12, a quarter of the line.</p>
+<h2>When this doesn’t fit</h2>
+<ul>
+<li>You’re exempt from federal overtime: most salaried managers and professionals, teachers, many truck, rail and airline jobs, some farm and seasonal work. Then nothing belongs next to TT, even if you were paid extra.</li>
+<li>You work for the federal government, or as police or fire crew with your own overtime rules. The count is different there.</li>
+<li>You had two rates in one week, piece work, commission or a bonus. A third of the line is only close then, or much too low.</li>
+<li>Your stub has triple time. A sixth of it counts. Or it splits double time into ordinary pay and a premium. Half of that premium counts.</li>
+<li>You’re paid a salary for changing hours, or took time off instead of overtime pay. Ask payroll how they counted it.</li>
+</ul>
+<h2>Where this comes from</h2>
+<p>The IRS fact sheet <a href="https://www.irs.gov/pub/taxpros/fs-2026-13.pdf" rel="noreferrer">FS-2026-13</a> of August 2026, and for tips the Labor Department’s <a href="https://www.dol.gov/agencies/whd/fact-sheets/15-tipped-employees-flsa" rel="noreferrer">Fact Sheet 15</a>. The IRS can still change its answers. The most you can take off is $12,500 for all your jobs together, or $25,000 on a joint return. Above an income of $150,000, or $300,000 on a joint return, it gets smaller. If you’re married you have to file together to take it at all. This page isn’t from the IRS and isn’t tax advice.</p>
+<p>Your numbers stay in this page. Nothing is sent or saved.</p>
+</section>
+</main>
+<footer><a href="../">More small free tools</a><p><a href="https://fabroq.com" rel="noopener"><img src="data:image/png;base64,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" alt="Fabroq" width="28" height="28"></a> Made by Fabroq</p><p class="fabroq-offer">Fabroq is an AI assistant that argues before it agrees. It is in private beta, by invitation: free with 50 chats a day, or <a href="https://fabroq.com/#plans" rel="noopener" referrerpolicy="origin">Pro at $20 a month</a>. <a href="https://fabroq.com/#contact" rel="noopener" referrerpolicy="origin">How to ask for an invitation</a></p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
