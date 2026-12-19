@@ -28,3 +28,4 @@ table{border-collapse:collapse;margin:12px 0 0;font-variant-numeric:tabular-nums
 a{color:#1f2f6b}footer{color:#5f6780;font-size:15px;padding-top:30px;padding-bottom:56px}footer img{vertical-align:middle}
 @media(prefers-reduced-motion:no-preference){.move{stroke-dasharray:1400;animation:pull .9s .2s ease-out backwards}@keyframes pull{from{stroke-dashoffset:1400}}}
 @media(max-width:760px){h1{margin-top:36px}.drop{padding:20px}td,th{padding-right:16px}}
+.hand ol{margin:0 0 12px;padding-left:24px;max-width:66ch}.hand li{margin:0 0 10px}.hand code{font:.88em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(0,0,0,.07);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}

@@ -33,3 +33,4 @@ a{color:inherit}footer{color:var(--soft);font-size:15px;padding-top:26px;padding
 @media(max-width:480px){main,footer{padding:0 16px}.sheet{padding:24px 18px;font-size:17px}.drop{padding:24px 20px}}
 @media(prefers-reduced-motion:reduce){.cover::after,.bar::after{animation-duration:.01s;animation-delay:0s}.ink{transition:none}}
 .copy .miss{border-left:4px solid var(--ink);padding-left:12px}
+.hand ol{margin:0 0 12px;padding-left:24px;max-width:66ch}.hand li{margin:0 0 10px}.hand code{font:.88em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(0,0,0,.07);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}

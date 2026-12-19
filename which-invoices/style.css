@@ -43,3 +43,4 @@ table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-colum
 @media(prefers-reduced-motion:reduce){#hook .slip{animation:none}}
 @media(max-width:700px){textarea{tab-size:11;font-size:16px}}
 #hook .rows{overflow-x:clip}
+.hand ol{margin:0 0 12px;padding-left:24px;max-width:66ch}.hand li{margin:0 0 10px}.hand code{font:.88em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(0,0,0,.07);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}

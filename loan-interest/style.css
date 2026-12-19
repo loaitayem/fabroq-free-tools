@@ -35,3 +35,4 @@ table{border-collapse:collapse;width:100%;max-width:720px;margin:8px 0 0}th{font
 @media(max-width:860px){.in{grid-template-columns:minmax(0,1fr);gap:0}.top{padding:38px 0 30px}#hook .chart{height:210px;gap:3px;margin-top:40px}.misses li{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.in,main,footer{padding-left:16px;padding-right:16px}main{padding-top:30px}.chart{height:190px;gap:1px}.letter{padding:18px 16px}th,td{padding-right:8px;font-size:16px}.legend{order:3;flex-basis:100%}.legend .k2,.legend .k3{margin-left:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.hand ol{margin:0 0 12px;padding-left:24px;max-width:66ch}.hand li{margin:0 0 10px}.hand code{font:.88em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(0,0,0,.07);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
