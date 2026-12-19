@@ -1,4 +1,4 @@
-# Eleven small free tools
+# Thirteen small free tools
 
 They run in your browser, with no account. Nothing you paste or open is sent anywhere.
 
@@ -6,6 +6,8 @@ They run in your browser, with no account. Nothing you paste or open is sent any
 - [What did the total miss?](https://loaitayem.github.io/fabroq-free-tools/total-check/): which amounts an Excel total left out, and how far off it is.
 - [Why can’t VLOOKUP find it?](https://loaitayem.github.io/fabroq-free-tools/lookup/): the character that stops a match, and a formula that finds the row.
 - [Is it really blacked out?](https://loaitayem.github.io/fabroq-free-tools/under-the-bar/): which black bars on a PDF still have words under them, and a copy that has none.
+- [Which invoices did they pay?](https://loaitayem.github.io/fabroq-free-tools/which-invoices/): every set of open invoices that adds up to one payment, and the question that rules out the most.
+- [Is the interest right?](https://loaitayem.github.io/fabroq-free-tools/loan-interest/): how a lender counts the interest on a loan, and the charges that don’t follow it.
 - [Did Excel swap your dates?](https://loaitayem.github.io/fabroq-free-tools/swapped-dates/): which dates had day and month exchanged, with a repaired copy to save.
 - [Subscription Calendar](https://loaitayem.github.io/fabroq-free-tools/subscription-calendar/): each charge on its day, with the month and the year added up.
 - [Cash Runway](https://loaitayem.github.io/fabroq-free-tools/cash-runway/): which month cash gets tight in the next twelve, and how far sales could fall first.
@@ -21,5 +23,7 @@ The two file checks are not virus scanners. They say what they found, or that th
 What did the total miss? reads SUM, AVERAGE and SUBTOTAL, and totals typed by hand. It does not check SUMIF or pivot tables, and it cannot know which rows you left out on purpose.
 
 Is it really blacked out? cannot judge what is left in plain sight, and it does not check the part of a photo outside its crop. It reads PDFs with Mozilla's pdf.js (Apache 2.0 licence, in `under-the-bar/pdf/LICENSE`).
+
+Which invoices did they pay? finds invoices paid in full, not discounts or part payments. Is the interest right? follows loans where interest is worked out on what is still owed, not credit cards. A charge that does not fit is a question for the lender, not proof of a mistake.
 
 Did Excel swap your dates? needs a trace to go by: dates that stayed text, none past the 12th, or a list out of order. If every date moved and no trace is left, it finds nothing.
