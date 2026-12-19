@@ -10,7 +10,7 @@ const sampleText = () => 'Invoice\tDate\tAmount\n' + SAMPLE.rows.map(r => `${r[0
 // A set of invoices as slips laid end to end. The strip is as long as the payment.
 function strip(list, every) {
   const s = el('div', 'strip');
-  list.filter(x => x.amount > 0).forEach(x => { const p = el('div', 'slip' + (every(x) ? ' all' : ''), el('span', '', String(x.id || ''))); p.style.flex = `${x.amount} ${x.amount} 0`; s.append(p) });
+  list.filter(x => x.amount > 0).forEach(x => { const p = el('div', 'slip' + (every(x) ? ' all' : '') + (x.half ? ' half' : ''), el('span', '', String(x.id || ''))); p.style.flex = `${x.amount} ${x.amount} 0`; s.append(p) });
   s.setAttribute('aria-hidden', 'true'); return s;
 }
 // Numbers that don't fit on their slip are left off; the line under the strip names them all.
@@ -27,7 +27,7 @@ function ask(q) {
   return new Promise((yes, no) => {
     if (worker) worker.terminate();
     worker = new Worker('work.js', { type: 'module' });
-    const n = ++turn; worker.onmessage = e => { if (n === turn && e.data.n === n) yes(e.data.r) };
+    const n = ++turn; worker.onmessage = e => { if (n !== turn || e.data.n !== n) return; 'more' in e.data ? further(e.data.more, q) : yes(e.data.r) };
     worker.onerror = e => { e.preventDefault(); no(e) };
     worker.postMessage({ n, q });
   });
@@ -85,10 +85,10 @@ async function go(delay = 350) {
 }
 
 const within = () => last && last.q.fee ? `, again with up to ${money$(last.q.fee)} kept by the bank` : '';
-function chance(near, than) {
+function chance(near, than, also = within()) {
   if (!near) return '';
   const r = near.hit / near.of, which = near.step === 1 ? '' : ` in steps of ${money$(near.step)}`, n = near.hit === 0 ? 'none' : near.hit === near.of ? 'every one' : near.hit;
-  return `Of the ${near.of} amounts closest to it${which}${within()}, ${n} can be made ${than}.`;
+  return `Of the ${near.of} amounts closest to it${which}${also}, ${n} can be made ${than}.`;
 }
 function draw(r, q) {
   const { amounts, target, fee: kept, yes, no } = q, L = read.list, n = L.length, pinned = yes.length + no.length, X = money$(target), range = kept ? `between ${X} and ${money$(target + kept)}` : X, adds = kept ? 'come out' : 'add up to';
@@ -178,8 +178,32 @@ function none(r, q, put, range) {
   for (const x of L) { if (x.amount < 0) { left -= x.amount; full.push(x); continue } if (x.amount <= left) { left -= x.amount; full.push(x) } else { part = x; break } }
   if (part && !full.length && left > 0) items.push(el('li', '', `It could be a part of ${label(part)}, the ${older() === 'older' ? 'oldest' : 'first'} one: ${money$(left)} of ${money$(part.amount)}.`));
   if (part && full.length && left > 0) items.push(el('li', '', `Put against the ${older() === 'older' ? 'oldest' : 'first'} invoices one after the other, it covers ${full.length > 8 ? `the first ${full.length}, up to ${label(full[full.length - 1])},` : list(full.map(label))} in full and pays ${money$(left)} of the ${money$(part.amount)} on ${label(part)}.`));
-  items.push(el('li', '', 'A discount for paying early, or an invoice typed with two digits swapped, also ends here. This page doesn’t look for either.'));
+  items.push(el('li', '', 'An invoice typed with two digits swapped also ends here. This page doesn’t look for that.'));
+  if (target <= plus) put(el('div', 'further', el('p', '', 'Looking for a discount, or for half of one invoice…')));
   put(el('ul', 'try-this', ...items)); rows(r, q, put);
+}
+// The same discount on every invoice in the set, or half of one invoice on top of others in full.
+function further(m, q) {
+  const box = out.querySelector('.further'); if (!box) return; box.textContent = '';
+  const L = read.list, X = money$(read.paid), hello = `Hello,\n\nThank you for your payment of ${X}. `, kept = q.fee ? ' if the bank kept nothing' : '', rates = '1, 1.5, 2, 2.5, 3, 4, 5 or 10 percent';
+  if (!m) { box.append(el('p', '', 'The list is too long, or the sum too large, to look for a discount or half an invoice as well.')); return }
+  const luck = (near, how) => near.hit / near.of <= .05 ? `Few sums near this one come out like that. ${chance(near, how, '')}` : near.hit / near.of <= .5 ? `It can be a coincidence. ${chance(near, how, '')}` : `Be careful with it. ${chance(near, how, '')}`;
+  const block = (title, inside, note, ask) => { const copy = btn('Copy the question as a message', 'plain', () => toClip(hello + ask, copy)); return el('div', 'set', el('p', '', el('b', '', title), copy), strip(inside, () => false), el('p', '', el('span', '', note))) };
+  const words = l => list(l.map(label)), ids = l => list(l.map(called));
+  let shown = 0;
+  if (m.off.sets && m.off.count) {
+    shown++; box.append(el('h2', '', `With a discount ${m.off.count === 1 ? 'one set does' : m.off.count + ' sets do'}${kept}`), el('p', '', luck(m.off.near, 'with a discount from these invoices too') + (m.off.count > 1 ? ' The sum can’t tell you which of them is right.' : '')));
+    for (const s of m.off.sets) { const inside = s.in.map(i => L[i]), p = s.off / 10 + ' percent'; box.append(block(`${inside.length} ${thing(inside.length)} with ${p} off`, inside, `${words(inside)}. In full ${inside.length > 1 ? 'they come' : 'it comes'} to ${money$(s.sum)}, so ${money$(s.sum - read.paid)} was taken off. Look whether you offered that.`, `Is it for ${ids(inside)}, with ${p} taken off?`)) }
+  }
+  if (m.part && m.part.sets && m.part.count) {
+    shown++; box.append(el('h2', '', `${shown > 1 ? 'Or with' : 'With'} half of one invoice ${m.part.count === 1 ? 'one set does' : m.part.count + ' sets do'}${kept}`), el('p', '', luck(m.part.near, 'with half of one of these invoices too') + (m.part.count > 1 ? ' The sum can’t tell you which of them is right.' : '')));
+    for (const s of m.part.sets) { const h = L[s.part], full = s.in.map(i => L[i]); box.append(block(full.length ? `${full.length} in full and half of ${called(h)}` : `Half of ${called(h)}`, [...full, { ...h, amount: s.pay, half: true }], `${full.length ? words(full) + ' in full, and ' : ''}${money$(s.pay)} of the ${money$(h.amount)} on ${name(h)}. That leaves ${money$(h.amount - s.pay)} open.`, `Is it for ${full.length ? ids(full) + ' in full and ' : ''}half of ${called(h)}?`)) }
+  }
+  const lots = []; if (!m.off.sets) lots.push('a discount'); if (!m.part || !m.part.sets) lots.push('half of one invoice');
+  if (lots.length) box.append(el('p', '', `With ${lots.join(', or with ')}, so many sets come out at this sum that none of them means anything. They aren’t shown.`));
+  const nothing = []; if (m.off.sets && !m.off.count) nothing.push(`${rates} off every invoice in it`); if (m.part && m.part.sets && !m.part.count) nothing.push('half of one invoice');
+  if (nothing.length) box.append(el('p', '', `No set comes out with ${nothing.join(', or with ')}${kept}.`));
+  trim(box);
 }
 
 paid.oninput = () => go(); fee.oninput = () => go();

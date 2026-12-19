@@ -1,4 +1,5 @@
 import { solve, inOrder, skipped } from './sums.js';
+import { others } from './other.js';
 // The same question for the orderly sets: how many amounts close by can be made that way?
 function orderly(q, near) {
   const { sets, sums } = inOrder(q); if (!sets.length) return null;
@@ -15,4 +16,5 @@ onmessage = ({ data }) => {
   r.sets = r.sets.map(s => ({ ...s, skipped: skipped(s.in, q.amounts).filter(i => !(q.no || []).includes(i)) })).sort((a, b) => a.skipped.length - b.skipped.length || a.in.length - b.in.length);
   r.orderly = r.count === 0 ? null : orderly(q, r.near);
   postMessage({ n, r });
+  if (r.count === 0 && !(q.yes || []).length && !(q.no || []).length) { let more = null; try { more = others(q) } catch {} postMessage({ n, more }) }
 };

@@ -8,7 +8,7 @@ h1{font-size:clamp(42px,6.4vw,72px);line-height:1;letter-spacing:-.03em;font-wei
 h2{font-size:26px;line-height:1.2;letter-spacing:-.015em;margin:0 0 8px}p{margin:0 0 12px}
 .strip{display:flex;gap:3px;height:46px}.strip+.strip{margin-top:8px}
 .slip{display:flex;align-items:center;min-width:0;background:#fff;border:2px solid var(--ink);padding:0 8px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden}.slip span{overflow:hidden}
-.slip.all{background:var(--slip)}.slip.tiny{padding:0}.slip.tiny span{visibility:hidden}
+.slip.half{border-right-style:dashed;background:linear-gradient(90deg,#fff 55%,var(--line))}.slip.all{background:var(--slip)}.slip.tiny{padding:0}.slip.tiny span{visibility:hidden}
 #hook{margin:0 0 40px}#hook .ruler{display:flex;justify-content:space-between;border-right:2px solid var(--ink);padding:0 10px 8px 0;font-size:17px}#hook .ruler b{font-size:20px}#hook .rows{border-right:2px solid var(--ink)}
 #hook .slip{animation:lay .45s cubic-bezier(.2,.7,.2,1) both}
 @keyframes lay{from{opacity:0;transform:translateX(60px)}}
@@ -34,6 +34,7 @@ table{border-collapse:collapse;width:100%}th{text-align:left;font-weight:500;col
 .bar{display:inline-block;width:90px;height:12px;border:2px solid var(--ink);background:#fff;margin-right:10px;vertical-align:-1px}.bar i{display:block;height:100%;background:var(--ink)}.bar.every i{background:var(--slip)}
 .pin{display:inline-flex;gap:6px}.pin button{background:none;color:var(--ink);border-width:1px;padding:3px 11px;font-size:16px;font-weight:500}.pin button:hover{background:#fff}.pin button[aria-pressed=true]{background:var(--ink);color:#fff}
 tr.off td{color:var(--soft)}
+.further{margin:30px 0 0;max-width:none}.further h2{margin-top:34px}.further>p{max-width:66ch}.further .strip{margin:0 0 8px}
 .try-this{margin:18px 0 0;padding:0;list-style:none}.try-this li{border-top:1px solid var(--line);padding:12px 0;max-width:66ch}
 .know{border-top:2px solid var(--ink);margin-top:64px;padding-top:26px}.know p{max-width:66ch}
 a{color:inherit}footer{color:var(--soft);font-size:16px;padding-top:26px;padding-bottom:56px}footer img{vertical-align:middle}footer p{margin:10px 0 0}
