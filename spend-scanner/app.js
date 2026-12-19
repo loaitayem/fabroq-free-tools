@@ -166,7 +166,33 @@ function columns(text) {
   const dmy = items.some(t => /^(1[3-9]|2\d|3[01])[-/.]\d{1,2}[-/.]/.test(t.rawDate));
   const currency = text.includes('€') ? 'EUR' : text.includes('£') ? 'GBP' : text.includes('₹') ? 'INR'
     : header.match(/\b(USD|CAD|EUR|GBP|AUD|INR|NZD|CHF)\b/i)?.[1].toUpperCase() || 'USD';
-  return {items, split, sign: votes > 0 ? 1 : -1, order: dmy ? 'dmy' : 'mdy', currency};
+  const input = {items, split, sign: votes > 0 ? 1 : -1, order: dmy ? 'dmy' : 'mdy', currency};
+  return dmy ? input : chooseOrder(input);
+}
+// 01/07 can be January 7 or July 1. When no date in the file settles it, read the file both ways: the right
+// order finds more repeating charges and keeps the rows in date order. The reader is told which one was used.
+function chooseOrder(input) {
+  const numeric = input.items.map(t => t.rawDate.match(/^(\d{1,2})[-/.](\d{1,2})[-/.]\d{1,4}/)).filter(Boolean);
+  const open = numeric.find(d => d[1] !== d[2]);
+  if (!open || numeric.some(d => Number(d[2]) > 12)) return input;
+  const score = order => {
+    const dates = input.items.map(t => readDate(t.rawDate,order)).filter(Boolean).map(Number);
+    let up = 0, down = 0;
+    for (let i=1; i<dates.length; i++) { if (dates[i] > dates[i-1]) up++; if (dates[i] < dates[i-1]) down++; }
+    let found = 0;
+    try {
+      const {matches,count} = analyze({...input,order});
+      found = matches.length;
+      // A few days of one month, read the wrong way, all land on one day of many months and daily coffee looks like a
+      // subscription. Believe such a reading only when every purchase belongs to a repeating charge.
+      if (new Set(dates.map(d => new Date(d).getUTCDate())).size === 1 &&
+          matches.reduce((sum,m) => sum + m.history.length,0) < count) found = -1;
+    } catch { /* the caller reports unreadable files */ }
+    return [found, -Math.min(up,down)];
+  };
+  const a = score('mdy'), b = score('dmy');
+  const order = b[0] > a[0] || b[0] === a[0] && b[1] > a[1] ? 'dmy' : 'mdy';
+  return {...input, order, unsure: open[0]};
 }
 function cents(input) {
   let s = input.replace(/[−–]/g,'-').replace(/[$€£₹\s]/g,'').replace(/^(USD|CAD|EUR|GBP|AUD|INR|NZD|CHF)/i,'');
@@ -363,8 +389,12 @@ function render(input) {
       ' · '+input.currency+' · '+(input.order==='mdy'?'M/D/Y':'D/M/Y'));
   $('download').hidden = !input.demo;
   $('reset').hidden = $('settings').hidden = input.demo;
-  $('notice').hidden = !skipped;
-  $('notice').textContent = skipped+(skipped===1?' row':' rows')+' skipped. Check dates, descriptions and amounts.';
+  $('notice').hidden = !skipped && !input.unsure;
+  $('notice').textContent = [
+    input.unsure && 'The dates in this file can be read two ways. '+input.unsure+' was read as '+
+      dateLabel(readDate(input.unsure,input.order))+'. If that is wrong, change the date order in Import settings.',
+    skipped && skipped+(skipped===1?' row':' rows')+' skipped. Check dates, descriptions and amounts.'
+  ].filter(Boolean).join(' ');
   const yearly = matches.reduce((sum,m) => sum + m.yearly,0);
   $('monthly').textContent = money(yearly/12);
   $('monthly').closest('.hero').classList.toggle('wide',money(yearly/12).length>7);
@@ -424,7 +454,7 @@ $('settings').onclick = () => {
 };
 $('apply').onclick = () => {
   try {
-    render({...current,sign:Number($('sign').value),order:$('order').value,currency:$('currency').value});
+    render({...current,unsure:null,sign:Number($('sign').value),order:$('order').value,currency:$('currency').value});
     $('options').close();
   } catch (e) { $('optionError').textContent = e.message; }
 };
