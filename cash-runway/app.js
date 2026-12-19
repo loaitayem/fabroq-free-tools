@@ -17,7 +17,7 @@ if (!plan) { plan = example(); isExample = true; }
 function save() { if (isExample) return; try { localStorage.setItem(KEY, JSON.stringify(plan)); saved = true; } catch { saved = false; } }
 function el(tag, props, ...kids) { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids); return e; }
 const svg = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
-const say = (c) => C.money(c, plan.sign);
+const say = (c) => C.money(c, plan.sign).replace('\u2212', '\u2212\u2060'); // the joiner keeps a minus on the same line as its amount
 const change = () => ({ sales: Number($('sales').value), costs: Number($('costs').value) });
 
 function monthOptions(select, first, count, chosen, none) {
@@ -137,5 +137,5 @@ $('fresh').onclick = () => {
 // Offered only while the plan has no lines, so the example can never replace someone's own plan.
 $('sample').onclick = () => { plan = example(); isExample = true; editing = -1; all(); };
 $('csv').onclick = () => { const url = URL.createObjectURL(new Blob([C.toCsv(C.forecast(plan, change()))], { type: 'text/csv' })), a = el('a', { href: url, download: 'cash-runway.csv' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
-let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(results, 120); });
+let t = 0, wide = innerWidth; addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; clearTimeout(t); t = setTimeout(results, 120); }); // a phone's address bar changes only the height
 all();
