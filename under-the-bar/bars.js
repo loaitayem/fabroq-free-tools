@@ -161,12 +161,26 @@ export function darkBlocks(T) {
   const c = cells(T), on = new Uint8Array(c.w * c.h); for (let k = 0; k < on.length; k++) on[k] = c.mean[k] < 60 && c.vary[k] < 50 ? 1 : 0;
   return groups(c.w, c.h, on).filter(g => { const w = g.box[2] - g.box[0], h = g.box[3] - g.box[1]; return g.n >= 6 && w >= 18 && h >= 10 && w * h < 0.4 * T.width * T.height && g.n * CELL * CELL > 0.6 * w * h; }).map(g => g.box);
 }
+/** A scan can be black already where a bar was drawn on it later. What sticks out around that older bar is its own edge, not a word: these squares are left out. `p`: the squares of the picture, `t`: the squares of the page with its bars. */
+function oldEdges(p, t) {
+  const { w, h } = p, edge = new Uint8Array(w * h), black = c => Uint8Array.from(c.mean, (m, k) => m < 60 && c.vary[k] < 50 ? 1 : 0), dark = black(p);
+  for (const g of groups(w, h, black(t))) {
+    if (g.n < 6 || g.all.reduce((s, k) => s + 1 - p.mean[k] / 255, 0) < 0.6 * g.n) continue; // letters, however heavy, leave more paper than this
+    const row = new Map(), col = new Map(), wide = (m, k, v) => { const q = m.get(k); q ? (q[0] = Math.min(q[0], v), q[1] = Math.max(q[1], v)) : m.set(k, [v, v]); }, within = (q, v) => q && v > q[0] && v < q[1];
+    for (const k of g.all) if (dark[k]) { const x = k % w, y = (k - x) / w; wide(row, y, x); wide(col, x, y); }
+    for (const c of g.all) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const x = c % w + i, y = Math.floor(c / w) + j, k = y * w + x; if (x < 0 || y < 0 || x >= w || y >= h || dark[k] || edge[k] || within(row.get(y), x) && within(col.get(x), y)) continue; // light words on a dark panel have dark on every side, and they stay
+      for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) if (dark[v * w + u]) edge[k] = 1;
+    }
+  }
+  return edge;
+}
 /** Places where a picture in the file shows something and the page shows one plain colour. */
 // Letters far apart under one bar are still one bar.
 const onePerBlock = (pics, blocks) => { const out = [], by = new Map(); for (const p of pics) { const x = (p.box[0] + p.box[2]) / 2, y = (p.box[1] + p.box[3]) / 2, b = p.dark && blocks.find(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), q = b && by.get(b); if (!q) { if (b) by.set(b, p); out.push(p); } else q.box = [0, 1, 2, 3].map(i => (i < 2 ? Math.min : Math.max)(q.box[i], p.box[i])); } return out; };
 export function coveredPictures(F, T, P, images) {
-  const f = cells(T), p = cells(P), on = new Uint8Array(f.w * f.h), paper = lum(paperOf(T)); let light = 0, all = 0;
-  for (let k = 0; k < on.length; k++) { if (p.mean[k] > 200) light++; all++; on[k] = f.vary[k] < 24 && p.vary[k] > 50 && Math.abs(f.mean[k] - p.mean[k]) > 12 ? 1 : 0; }
+  const f = cells(T), p = cells(P), on = new Uint8Array(f.w * f.h), paper = lum(paperOf(T)), edge = oldEdges(p, f); let light = 0, all = 0;
+  for (let k = 0; k < on.length; k++) { if (p.mean[k] > 200) light++; all++; on[k] = !edge[k] && f.vary[k] < 24 && p.vary[k] > 50 && Math.abs(f.mean[k] - p.mean[k]) > 12 ? 1 : 0; }
   const big = images.some(i => (i.box[2] - i.box[0]) * (i.box[3] - i.box[1]) > 0.6 * T.width * T.height), scan = big && light / all > 0.6;
   return groups(f.w, f.h, on).filter(g => g.n >= 4).map(g => { const colour = g.all.reduce((s, k) => s + f.mean[k], 0) / g.n, pad = 4; return { on: colour, box: [Math.max(0, g.box[0] - pad), Math.max(0, g.box[1] - pad), Math.min(T.width, g.box[2] + pad), Math.min(T.height, g.box[3] + pad)], dark: colour < 90, sure: colour < 90 || scan, white: Math.abs(colour - paper) < 20 }; });
 }
@@ -179,6 +193,21 @@ async function fieldWords(page, view, read, T, finds) {
     const in_ = (l, e) => l.a[0] >= box[0] - e && l.a[0] <= box[2] + e && l.a[1] >= box[1] - e && l.a[1] <= box[3] + e; if (read.filter(l => in_(l, 3)).length >= Math.min(need, 3) || finds.some(o => meets(o.box, box) && o.text.replace(/\s/g, '').includes(text.replace(/\s/g, '').slice(0, 12)))) continue;
     const dark = blocks.some(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), size = Math.min(24, 0.7 * (box[3] - box[1])), low = box[3] - Math.max(4, (box[3] - box[1] - size) / 2); finds.push({ why: dark ? 'bar' : 'field', field: true, text: text.slice(0, 400), box, line: [[box[0] + 4, low], [Math.min(box[2] - 4, box[0] + 4 + size * 0.55 * text.length), low]], size, ink: 'field', on: dark ? [0, 0, 0] : [255, 255, 255], trace: 0, i: 1e9 });
   }
+}
+/** Places that somebody marked to be blacked out, where the last step was never taken: the words are still in plain sight. */
+async function openMarks(page, view, letters, read, full, finds) {
+  const out = [], seen = new Set(read);
+  for (const f of await page.getAnnotations()) if (f.subtype === 'Redact' && f.rect) {
+    const p = at(view.transform, f.rect[0], f.rect[1]), q = at(view.transform, f.rect[2], f.rect[3]), box = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])];
+    const mid = l => [(l.a[0] + l.b[0] + 2 * l.t[0]) / 4, (l.a[1] + l.b[1] + 2 * l.t[1]) / 4], lines = []; let last = null, gone = 0, left = 0;
+    for (const l of letters) { const [x, y] = mid(l); if (x < box[0] || x > box[2] || y < box[1] || y > box[3] ) continue; if (LETTER.test(l.c)) { if (!seen.has(l)) { gone++; continue; } left++; } if (!last || Math.hypot(l.a[0] - last.b[0], l.a[1] - last.b[1]) > 2 * l.size) lines.push([]); lines.at(-1).push(l); last = l; }
+    const text = lines.map(said).join(' ').replace(/\s+/g, ' ').trim(); if (left > gone) { out.push({ box, text }); continue; }
+    if (finds.some(o => meets(o.box, box))) continue; // it is told already, as a bar with words under it
+    const x0 = Math.max(0, Math.round(box[0]) + 5), y0 = Math.max(0, Math.round(box[1]) + 5), x1 = Math.min(full.width, box[2] - 5), y1 = Math.min(full.height, box[3] - 5); let lo = 255, hi = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = 4 * (y * full.width + x), v = lum([full.data[k], full.data[k + 1], full.data[k + 2]]); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (hi - lo > 90) out.push({ box, text: '' });
+  }
+  return out;
 }
 /** Reads one page. `draw(filter)` gives back the pixels of the page, and the list of steps. */
 /** Letters that were turned into drawn shapes, or a signature, under a dark bar: what shows when the bar's own shape is left out. `lifted` is the page without words and without those bars. */
@@ -202,12 +231,12 @@ const lostPictures = (OPS, page, list) => list.fnArray.reduce((n, op, i) => { co
 export async function readPage(pdfjs, page, canvasOf, width = 1400) {
   const one = page.getViewport({ scale: 1 }), scale = Math.min(4, width / one.width, 2200 / one.height), view = page.getViewport({ scale }), W = Math.max(1, Math.round(view.width)), H = Math.max(1, Math.round(view.height));
   let list = null; const draw = async keep => { const c = canvasOf(W, H), x = c.getContext('2d', { willReadFrequently: true, alpha: false }); await page.render({ canvas: null, canvasContext: x, viewport: view, background: '#fff', operationsFilter: (i, l) => { list = l; return keep ? keep(i) : true; } }).promise; return { canvas: c, data: x.getImageData(0, 0, W, H) }; };
-  const full = await draw(null); if (!list) return { W, H, finds: [], pictures: [], blocks: [], letters: 0, full, bare: full, images: 0, lost: 0 };
+  const full = await draw(null); if (!list) return { W, H, finds: [], marks: [], pictures: [], blocks: [], letters: 0, full, bare: full, images: 0, lost: 0 };
   const fontOf = ref => { try { return page.commonObjs.get(ref); } catch { return null; } }, seen = walk(pdfjs.OPS, list, view.transform, fontOf);
   const bare = seen.textOps.size ? await draw(i => !seen.textOps.has(i)) : full;
   const over = [...seen.shapes, ...seen.images.map(i => ({ ...i, picture: true, plain: () => plain(pictureOf(page, i.what), canvasOf) }))];
   const { finds, seen: read } = await hiddenWords(full.data, bare.data, seen.letters, async skip => (await draw(i => !skip.has(i))).data, over, seen.textOps);
-  await fieldWords(page, view, read, bare.data, finds);
+  await fieldWords(page, view, read, bare.data, finds); const marks = await openMarks(page, view, seen.letters, read, full.data, finds);
   let pictures = [], alone = null; const imgs = seen.images.filter(i => !i.mask);
   if (imgs.length && (seen.paths.size || imgs.length > 1 || seen.images.length > imgs.length)) {
     const area = b => (b[2] - b[0]) * (b[3] - b[1]), on = (a, b) => a[0] >= b[0] - 2 && a[1] >= b[1] - 2 && a[2] <= b[2] + 2 && a[3] <= b[3] + 2;
@@ -219,7 +248,7 @@ export async function readPage(pdfjs, page, canvasOf, width = 1400) {
   }
   const blocks = darkBlocks(bare.data), hit = b => [...pictures, ...finds.filter(f => f.why === 'bar')].some(p => p.box[0] < b[2] && p.box[2] > b[0] && p.box[1] < b[3] && p.box[3] > b[1]), { bars, over: doubled } = barShapes(seen.shapes, blocks.filter(b => !hit(b)));
   if (doubled.length) { const lifted = await draw(i => !seen.textOps.has(i) && !bars.has(i)); for (const b of doubled) if (drawnUnder(lifted.data, b)) pictures.push({ on: 0, box: b, dark: true, sure: true, drawn: true, from: lifted.canvas }); }
-  return { W, H, scale, finds, pictures, blocks, letters: seen.letters.filter(l => !l.space).length, full, bare, alone, images: imgs.length, lost: lostPictures(pdfjs.OPS, page, list) };
+  return { W, H, scale, finds, marks, pictures, blocks, letters: seen.letters.filter(l => !l.space).length, full, bare, alone, images: imgs.length, lost: lostPictures(pdfjs.OPS, page, list) };
 }
 
 /** The page as one picture, with the faint remains under see-through bars taken out. */
@@ -281,7 +310,7 @@ export async function olderPictures(pdfjs, open, bytes, doc, canvasOf, pairs) {
         await page.render({ canvas: null, canvasContext: x, viewport: view, background: '#fff', operationsFilter: (i, l) => { if (known !== l.fnArray.length) { known = l.fnArray.length; const w = walk(pdfjs.OPS, l, view.transform, () => null), on = new Set(w.images.map(o => o.i)), text = new Set(l.fnArray.flatMap((f, k) => [pdfjs.OPS.showText, pdfjs.OPS.showSpacedText, pdfjs.OPS.nextLineShowText, pdfjs.OPS.nextLineSetSpacingShowText].includes(f) ? [k] : [])); some = on.size > 0; keep = k => !w.paths.has(k) && !text.has(k); } return keep(i); } }).promise; page.cleanup(); return some ? { canvas: c, data: x.getImageData(0, 0, W, H) } : null; };
       for (let n = 1; n <= old.numPages; n++) {
         const was = await pics(old, n), to = pair?.get(n) ?? (moved ? 0 : n); if (was && !to) unsure = true; const now = was && to && await pics(doc, to); if (!now || was.data.width !== now.data.width || was.data.height !== now.data.height) continue;
-        const a = cells(was.data), b = cells(now.data), on = new Uint8Array(a.w * a.h); for (let k = 0; k < on.length; k++) on[k] = b.vary[k] < 24 && a.vary[k] > 50 && Math.abs(a.mean[k] - b.mean[k]) > 12 ? 1 : 0;
+        const a = cells(was.data), b = cells(now.data), edge = oldEdges(a, b), on = new Uint8Array(a.w * a.h); for (let k = 0; k < on.length; k++) on[k] = !edge[k] && b.vary[k] < 24 && a.vary[k] > 50 && Math.abs(a.mean[k] - b.mean[k]) > 12 ? 1 : 0;
         for (const g of onePerBlock(groups(a.w, a.h, on).filter(g => g.n >= 4).map(g => ({ box: g.box, dark: true })), darkBlocks(now.data))) { const box = [Math.max(0, g.box[0] - 4), Math.max(0, g.box[1] - 4), Math.min(was.data.width, g.box[2] + 4), Math.min(was.data.height, g.box[3] + 4)]; if (!found.some(f => f.page === to && meets(f.box, box))) found.push({ page: to, box, from: was.canvas }); }
       }
     } finally { await old.loadingTask.destroy(); }

@@ -25,7 +25,7 @@ button{font:inherit;font-weight:700;background:var(--ink);color:#fff;border:0;pa
 .plain{background:none;color:var(--ink);padding:4px 0;text-align:left;text-decoration:underline;text-underline-offset:3px;font-weight:500}.plain:hover{background:none;text-decoration-thickness:2px}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--under);outline-offset:3px}
 .copy{margin:44px 0 0;padding:26px 0 0;border-top:2px solid var(--ink)}.copy h2,.more h2,.know h2{font-size:25px;letter-spacing:-.02em;line-height:1.2;margin:0 0 8px}.copy p,.more p,.know p{max-width:64ch;margin:0 0 14px}
-.more{margin:38px 0 0;padding:24px 0 0;border-top:1px solid var(--line)}.more ul{margin:0;padding:0;list-style:none}.more li{padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.more li span{color:var(--soft);display:inline-block;min-width:76px;margin-right:8px}.more q{font:700 16px/1.4 var(--type);color:var(--under);quotes:none}
+.more{margin:38px 0 0;padding:24px 0 0;border-top:1px solid var(--line)}.marks{margin:20px 0;max-width:760px}.more ul,.marks ul{margin:0;padding:0;list-style:none}.more li,.marks li{padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.more li span,.marks li span{color:var(--soft);display:inline-block;min-width:76px;margin-right:8px}.more q,.marks q{font:700 16px/1.4 var(--type);color:var(--under);quotes:none}
 summary{cursor:pointer;font-weight:700;margin:8px 0}
 .know{border-top:2px solid var(--ink);margin-top:56px;padding-top:26px}
 a{color:inherit}footer{color:var(--soft);font-size:15px;padding-top:26px;padding-bottom:56px}footer img{vertical-align:middle}
