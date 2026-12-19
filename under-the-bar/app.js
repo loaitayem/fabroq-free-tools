@@ -41,7 +41,7 @@ async function read(file) {
       const page = await doc.getPage(n), r = await readPage(pdfjs, page, canvas); let same = false; // a strict reader stops at the first thing it cannot read; the forgiving one skips it in silence
       try { const q = await strict.getPage(n), [a, b] = await Promise.all([q.getOperatorList(), page.getOperatorList()]); same = a.fnArray.length === b.fnArray.length; q.cleanup(); } catch { /* in doubt */ }
       if (r.lost || !same) partly.push(n); const sure = r.pictures.filter(p => p.sure);
-      const words = r.finds.filter(f => f.why === 'bar'), p = { n, W: r.W, H: r.H, bars: words, pics: sure.length, quiet: r.finds.filter(f => f.why !== 'bar'), panels: r.pictures.filter(p => !p.sure).map(p => crop(r.alone.canvas, p.box)), marks: r.marks.map(m => m.text ? m : { ...m, crop: crop(r.full.canvas, m.box) }) };
+      const words = r.finds.filter(f => f.why === 'bar'), p = { n, W: r.W, H: r.H, bars: words, pics: sure.length, quiet: r.finds.filter(f => f.why !== 'bar'), panels: r.pictures.filter(p => !p.sure).map(p => crop(p.from || r.alone.canvas, p.box)), marks: r.marks.map(m => m.text ? m : { ...m, crop: crop(r.full.canvas, m.box) }) };
       for (const q of sure) if (!words.some(f => f.box[0] < q.box[2] && f.box[2] > q.box[0] && f.box[1] < q.box[3] && f.box[3] > q.box[1])) p.bars.push({ box: q.box, on: [q.on, q.on, q.on], crop: crop(q.from || r.alone.canvas, q.box), drawn: !!q.drawn });
       p.bars.sort((a, b) => a.box[1] - b.box[1] || a.box[0] - b.box[0]);
       if (r.blocks.length) { blocks += r.blocks.length; onPages.push(n); }

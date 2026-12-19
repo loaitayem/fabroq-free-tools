@@ -80,7 +80,7 @@ function inkOf(F, T, l) { // how much this letter shows, and what it stands on (
   const at = []; let diff = 0; const mid = [0, 0, 0]; let m = 0;
   zone(l, F.width, F.height, (k, u) => { at.push(k); if (u > 0.3 && u < 0.7) { m++; for (let c = 0; c < 3; c++) mid[c] += T.data[k + c]; } for (let c = 0; c < 3; c++) diff = Math.max(diff, Math.abs(F.data[k + c] - T.data[k + c])); });
   const colour = mid.map(v => v / (m || 1)); let off = 0, dark = 0; for (const k of at) { if (lum([T.data[k], T.data[k + 1], T.data[k + 2]]) < 90) dark++; if (Math.max(Math.abs(T.data[k] - colour[0]), Math.abs(T.data[k + 1] - colour[1]), Math.abs(T.data[k + 2] - colour[2])) > 32) off++; }
-  return { n: at.length, diff, flat: m > 0 && off <= 0.13 * at.length, solid: at.length > 0 && dark > 0.93 * at.length, colour };
+  return { n: at.length, diff, flat: m > 0 && off <= 0.13 * at.length, solid: at.length > 0 && dark > 0.93 * at.length, share: dark / (at.length || 1), colour };
 }
 export function paperOf(T) { // the colour most of the page has
   const seen = new Map(); for (let k = 0; k < T.data.length; k += 4 * 97) { const q = (T.data[k] >> 4) << 8 | (T.data[k + 1] >> 4) << 4 | T.data[k + 2] >> 4; seen.set(q, (seen.get(q) || 0) + 1); }
@@ -127,6 +127,12 @@ export async function hiddenWords(F, T, letters, again, over = [], textOps = new
     const bare = later.get(l) || 0, dark = lum(u.colour) < 90, covered = bare >= 24 && (dark ? u.diff < 0.35 * bare : u.diff < 40 && u.diff < 0.2 * bare);
     look.set(l, covered ? (onPaper(u.colour) && u.flat && !l.photo ? 'paper' : 'bar') : l.ghost ? (u.flat ? (onPaper(u.colour) ? (l.clip ? 'seen' : 'paper') : 'bar') : u.solid ? 'bar' : 'seen') : u.diff >= 24 ? 'seen' : !u.flat ? 'edge' : onPaper(u.colour) ? 'paper' : 'bar');
   }
+  // A bar burned into a scan may carry its own label. Where some of the scanner's letters lie on plain black, the others on that line of the same bar lie under it too.
+  const dark = (l, lo, hi) => { let n = 0, k = 0; for (let i = 0; i <= 12; i++) for (let j = 0; j < 3; j++) { const u = i / 12, v = lo + (hi - lo) * j / 2, x = Math.round(l.a[0] + (l.b[0] - l.a[0]) * u + (l.t[0] - l.a[0]) * v), y = Math.round(l.a[1] + (l.b[1] - l.a[1]) * u + (l.t[1] - l.a[1]) * v), q = 4 * (y * W + x); if (x < 0 || y < 0 || x >= W || y >= H) continue; n++; if (lum([T.data[q], T.data[q + 1], T.data[q + 2]]) < 90) k++; } return n > 0 && k >= 0.9 * n; };
+  let row = [], prev = null; const shut = () => { const hid = row.filter(o => look.get(o) === 'bar').length, ends = row.length >= 5 && look.get(row[0]) === 'bar' && look.get(row.at(-1)) === 'bar'; if (hid < row.length && (ends || hid >= 3 && hid >= 0.25 * row.length)) row.forEach(o => look.set(o, 'bar')); row = []; };
+  for (const l of words.flat()) { if (!shows.has(l)) continue; const on = l.ghost && ['bar', 'seen'].includes(look.get(l)) && (look.get(l) === 'bar' || dark(l, -0.14, -0.06) || dark(l, 0.78, 0.86)); if (!on || prev && (Math.abs(l.a[1] - prev.a[1]) > 0.5 * l.size || Math.abs(l.a[0] - prev.b[0]) > 3 * l.size)) shut(); if (on) row.push(l); prev = l; } shut();
+  // Letters drawn in the file, not seen on the page, and mostly on black: a bar a little shorter than the word.
+  for (const w of words) { const real = w.filter(l => shows.has(l)); if (real.length && real.every(l => !l.ghost && ['edge', 'bar'].includes(look.get(l)) && shows.get(l).share > 0.6)) real.forEach(l => look.set(l, 'bar')); }
   for (const w of words) {
     const real = w.filter(l => LETTER.test(l.c)); if (!real.length) continue;
     for (const why of ['bar', 'paper', 'outside']) {
@@ -147,9 +153,9 @@ export async function hiddenWords(F, T, letters, again, over = [], textOps = new
 
 const CELL = 6;
 function cells(D) { // for each small square of the page: its middle colour and how much it varies
-  const w = Math.floor(D.width / CELL), h = Math.floor(D.height / CELL), mean = new Float32Array(w * h), vary = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let lo = 255, hi = 0, s = 0; for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) { const k = ((y * CELL + j) * D.width + x * CELL + i) * 4, v = (D.data[k] * 77 + D.data[k + 1] * 150 + D.data[k + 2] * 29) >> 8; if (v < lo) lo = v; if (v > hi) hi = v; s += v; } mean[y * w + x] = s / (CELL * CELL); vary[y * w + x] = hi - lo; }
-  return { w, h, mean, vary };
+  const w = Math.floor(D.width / CELL), h = Math.floor(D.height / CELL), mean = new Float32Array(w * h), vary = new Float32Array(w * h), least = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let lo = 255, hi = 0, s = 0; for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) { const k = ((y * CELL + j) * D.width + x * CELL + i) * 4, v = (D.data[k] * 77 + D.data[k + 1] * 150 + D.data[k + 2] * 29) >> 8; if (v < lo) lo = v; if (v > hi) hi = v; s += v; } mean[y * w + x] = s / (CELL * CELL); vary[y * w + x] = hi - lo; least[y * w + x] = lo; }
+  return { w, h, mean, vary, least };
 }
 function groups(w, h, on) { // joined squares, with gaps of one square bridged
   const seen = new Uint8Array(w * h), out = [];
@@ -163,17 +169,39 @@ export function darkBlocks(T) {
 }
 /** A scan can be black already where a bar was drawn on it later. What sticks out around that older bar is its own edge, not a word: these squares are left out. `p`: the squares of the picture, `t`: the squares of the page with its bars. */
 function oldEdges(p, t) {
-  const { w, h } = p, edge = new Uint8Array(w * h), black = c => Uint8Array.from(c.mean, (m, k) => m < 60 && c.vary[k] < 50 ? 1 : 0), dark = black(p);
-  for (const g of groups(w, h, black(t))) {
-    if (g.n < 6 || g.all.reduce((s, k) => s + 1 - p.mean[k] / 255, 0) < 0.6 * g.n) continue; // letters, however heavy, leave more paper than this
+  const { w, h } = p, edge = new Uint8Array(w * h), black = (c, top) => Uint8Array.from(c.mean, (m, k) => m < top && c.vary[k] < 50 ? 1 : 0), dark = black(p, 130); // a copier turns a black bar grey
+  for (const g of groups(w, h, black(t, 60))) {
+    if (g.n < 6 || g.all.reduce((s, k) => s + (dark[k] ? 1 : 1 - p.mean[k] / 255), 0) < 0.6 * g.n) continue; // letters, however heavy, leave more paper than this
     const row = new Map(), col = new Map(), wide = (m, k, v) => { const q = m.get(k); q ? (q[0] = Math.min(q[0], v), q[1] = Math.max(q[1], v)) : m.set(k, [v, v]); }, within = (q, v) => q && v > q[0] && v < q[1];
     for (const k of g.all) if (dark[k]) { const x = k % w, y = (k - x) / w; wide(row, y, x); wide(col, x, y); }
     for (const c of g.all) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       const x = c % w + i, y = Math.floor(c / w) + j, k = y * w + x; if (x < 0 || y < 0 || x >= w || y >= h || dark[k] || edge[k] || within(row.get(y), x) && within(col.get(x), y)) continue; // light words on a dark panel have dark on every side, and they stay
-      for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) if (dark[v * w + u]) edge[k] = 1;
+      for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) if (dark[v * w + u] && p.least[k] > p.mean[v * w + u] - 30) edge[k] = 1; // darker than the bar: ink, not its edge
     }
   }
   return edge;
+}
+/** Is there more than straight lines in this part of the page? Table rules, dotted lines and the line of a chart run on under a bar and tell nothing. */
+function inkUnder(L, b, short = 0) {
+  const x0 = Math.ceil(b[0]) + 4, y0 = Math.ceil(b[1]) + 4, w = Math.floor(b[2]) - 4 - x0, h = Math.floor(b[3]) - 4 - y0; if (w < 8 || h < 6) return short > 0;
+  const v = new Float32Array(w * h), n = new Uint32Array(256); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = 4 * ((y + y0) * L.width + x + x0), g = v[y * w + x] = lum([L.data[k], L.data[k + 1], L.data[k + 2]]); n[Math.round(g)]++; }
+  if (short) { n.fill(0); for (let y = Math.max(0, y0 - 12); y < Math.min(L.height, y0 + h + 12); y++) for (let x = Math.max(0, x0 - 12); x < Math.min(L.width, x0 + w + 12); x++) { const k = 4 * (y * L.width + x); n[Math.round(lum([L.data[k], L.data[k + 1], L.data[k + 2]])) & 240 | 8]++; } } // a thin line fills its own box: look a little around it
+  const paper = n.indexOf(Math.max(...n)); let ink = []; for (let k = 0; k < w * h; k++) if (Math.abs(v[k] - paper) > 60) ink.push(k);
+  // Lines right across, and lines a little crooked as in a scan. `far`: along the line, `wide`: across it.
+  const strip = (far, wide, along, across, need, steps) => { if (far < short) return; const pad = Math.ceil(0.03 * far) + 2, size = wide + 2 * pad;
+    for (let turn = 0; turn < 12 && ink.length; turn++) { let best = 0, out = null, of = null; // the fullest line goes first, at the slope that fits it
+      for (let s = -steps; s <= steps; s++) { const t = s * 1.5 / far; if (Math.abs(t) > 0.03) continue; const row = new Uint32Array(size), first = new Int32Array(size).fill(far), last = new Int32Array(size), at = k => Math.round(across(k) - t * along(k)) + pad;
+        for (const k of ink) { const r = at(k), u = along(k); row[r]++; if (u < first[r]) first[r] = u; if (u > last[r]) last[r] = u; }
+        let r = 0; for (let q = 1; q < size; q++) if (row[q] > row[r]) r = q; const full = row[r] >= need * far; if (row[r] <= best) continue;
+        let a = r, z = r; if (full) { if (s || short) { a--; z++; } } else { if (far < 40 || row[r] < 0.3 * far || last[r] - first[r] <= 0.8 * far) continue; while (a > 0 && row[a - 1] >= 0.05 * far) a--; while (z + 1 < size && row[z + 1] >= 0.05 * far) z++; if (z - a >= 6) continue; a--; z++; } // dashes: thin, and nothing above or below them
+        best = row[r]; out = [a, z]; of = at; }
+      if (!out) return; ink = ink.filter(k => of(k) < out[0] || of(k) > out[1]); } };
+  strip(w, h, k => k % w, k => Math.floor(k / w), 0.7, short || w >= 40 ? Math.ceil(0.02 * w) : 0); strip(h, w, k => Math.floor(k / w), k => k % w, 0.85, short || h >= 40 ? Math.ceil(0.02 * h) : 0);
+  let a = w, z = 0, c = h, d = 0, X = 0, Y = 0; for (const k of ink) { const x = k % w, y = (k - x) / w; a = Math.min(a, x); z = Math.max(z, x); c = Math.min(c, y); d = Math.max(d, y); X += x; Y += y; }
+  if (ink.length <= 24 || (z - a < 8 && !short)) return false;
+  X /= ink.length; Y /= ink.length; let p = 0, q = 0, m = 0; for (const k of ink) { const x = k % w - X, y = Math.floor(k / w) - Y; p += x * x; q += y * y; m += x * y; }
+  const t = Math.atan2(2 * m, p - q) / 2, ux = Math.cos(t), uy = Math.sin(t), ends = (a <= 3) + (z >= w - 4) + (c <= 3) + (d >= h - 4); // one slanting line from side to side
+  return !(ends >= 2 && Math.hypot(z - a, d - c) >= 40 && ink.every(k => Math.abs((Math.floor(k / w) - Y) * ux - (k % w - X) * uy) < 4));
 }
 /** Places where a picture in the file shows something and the page shows one plain colour. */
 // Letters far apart under one bar are still one bar.
@@ -182,7 +210,7 @@ export function coveredPictures(F, T, P, images) {
   const f = cells(T), p = cells(P), on = new Uint8Array(f.w * f.h), paper = lum(paperOf(T)), edge = oldEdges(p, f); let light = 0, all = 0;
   for (let k = 0; k < on.length; k++) { if (p.mean[k] > 200) light++; all++; on[k] = !edge[k] && f.vary[k] < 24 && p.vary[k] > 50 && Math.abs(f.mean[k] - p.mean[k]) > 12 ? 1 : 0; }
   const big = images.some(i => (i.box[2] - i.box[0]) * (i.box[3] - i.box[1]) > 0.6 * T.width * T.height), scan = big && light / all > 0.6;
-  return groups(f.w, f.h, on).filter(g => g.n >= 4).map(g => { const colour = g.all.reduce((s, k) => s + f.mean[k], 0) / g.n, pad = 4; return { on: colour, box: [Math.max(0, g.box[0] - pad), Math.max(0, g.box[1] - pad), Math.min(T.width, g.box[2] + pad), Math.min(T.height, g.box[3] + pad)], dark: colour < 90, sure: colour < 90 || scan, white: Math.abs(colour - paper) < 20 }; });
+  return groups(f.w, f.h, on).filter(g => g.n >= 4 && inkUnder(P, [g.box[0] - 4, g.box[1] - 4, g.box[2] + 4, g.box[3] + 4], 60)).map(g => { const colour = g.all.reduce((s, k) => s + f.mean[k], 0) / g.n, pad = 4; return { on: colour, box: [Math.max(0, g.box[0] - pad), Math.max(0, g.box[1] - pad), Math.min(T.width, g.box[2] + pad), Math.min(T.height, g.box[3] + pad)], dark: colour < 90, sure: colour < 90 || scan, white: Math.abs(colour - paper) < 20 }; });
 }
 
 /** A box in a form keeps its answer apart from what it shows: an answer that the page does not show is a find. */
@@ -211,14 +239,8 @@ async function openMarks(page, view, letters, read, full, finds) {
 }
 /** Reads one page. `draw(filter)` gives back the pixels of the page, and the list of steps. */
 /** Letters that were turned into drawn shapes, or a signature, under a dark bar: what shows when the bar's own shape is left out. `lifted` is the page without words and without those bars. */
-const barShapes = (shapes, blocks) => { const bars = new Set(), over = []; for (const b of blocks) { const on = shapes.filter(s => s.fill && s.box[0] <= b[0] + CELL && s.box[1] <= b[1] + CELL && s.box[2] >= b[2] - CELL && s.box[3] >= b[3] - CELL); if (!on.length) continue; const last = on.at(-1).i, before = shapes.some(s => s.i < last && !on.includes(s) && s.box[0] < b[2] && s.box[2] > b[0] && s.box[1] < b[3] && s.box[3] > b[1]); if (before) { over.push(b); on.forEach(s => bars.add(s.i)); } } return { bars, over }; };
-function drawnUnder(L, b) { // ink that is left once straight lines right across are taken away
-  const x0 = Math.ceil(b[0]) + 4, y0 = Math.ceil(b[1]) + 4, w = Math.floor(b[2]) - 4 - x0, h = Math.floor(b[3]) - 4 - y0; if (w < 8 || h < 6) return false;
-  const v = new Float32Array(w * h), n = new Uint32Array(256); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = 4 * ((y + y0) * L.width + x + x0), g = v[y * w + x] = lum([L.data[k], L.data[k + 1], L.data[k + 2]]); n[Math.round(g)]++; }
-  const paper = n.indexOf(Math.max(...n)), ink = k => Math.abs(v[k] - paper) > 60, row = new Uint32Array(h), col = new Uint32Array(w); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (ink(y * w + x)) { row[y]++; col[x]++; }
-  let left = 0, a = w, z = 0; for (let y = 0; y < h; y++) if (row[y] < 0.7 * w) for (let x = 0; x < w; x++) if (col[x] < 0.85 * h && ink(y * w + x)) { left++; a = Math.min(a, x); z = Math.max(z, x); }
-  return left > 24 && z - a >= 8;
-}
+const within = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])) / ((a[2] - a[0]) * (a[3] - a[1]) || 1); // how much of `a` lies in `b`
+const barShapes = (shapes, blocks) => { const bars = new Set(), over = []; for (const b of blocks) { const on = shapes.filter(s => s.fill && s.box[0] <= b[0] + CELL && s.box[1] <= b[1] + CELL && s.box[2] >= b[2] - CELL && s.box[3] >= b[3] - CELL); if (!on.length) continue; const last = on.at(-1).i, before = shapes.some(s => s.i < last && !on.includes(s) && s.box[0] < b[2] && s.box[2] > b[0] && s.box[1] < b[3] && s.box[3] > b[1]); if (before) { over.push({ b, sure: shapes.some(s => s.i < last && !on.includes(s) && s.box[2] - s.box[0] > 1 && (within(s.box, b) >= 0.5 || s.box[3] - s.box[1] > 6 && s.box[1] >= b[1] - CELL && s.box[3] <= b[3] + CELL)) }); on.forEach(s => bars.add(s.i)); } } return { bars, over }; };
 /** The picture behind a drawing step, and whether it is one plain colour: such a picture can serve as a bar. */
 const pictureOf = (page, w) => { if (typeof w !== 'string') return w; const at = w.startsWith('g_') ? page.commonObjs : page.objs; return at.has(w) ? at.get(w) : null; };
 function plain(o, canvasOf) {
@@ -244,10 +266,11 @@ export async function readPage(pdfjs, page, canvasOf, width = 1400) {
     alone = await draw(i => !seen.textOps.has(i) && !seen.paths.has(i) && !top.has(i)); pictures = onePerBlock(coveredPictures(full.data, bare.data, alone.data, imgs), darkBlocks(bare.data));
     // A panel with a line or more of its own words on it is a caption or a card, not a bar with a label: the covered part is shown, and the reader decides.
     for (const p of pictures) if (p.sure) { const x = (p.box[0] + p.box[2]) / 2, y = (p.box[1] + p.box[3]) / 2, has = b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3], own = over.filter(o => has(o.box) && !imgs.some(i => i.i > o.i && has(i.box))).sort((a, b) => a.i - b.i).at(-1); if (own && area(own.box) < 0.8 * W * H && read.filter(l => l.i > own.i && l.a[0] >= own.box[0] && l.a[0] <= own.box[2] && l.a[1] >= own.box[1] && l.a[1] <= own.box[3]).length > 16) { p.sure = false; p.card = own.i; p.whole = own.box; } }
+    const boxes = new Map(); pictures = pictures.filter(p => { if (!p.sure || p.dark) return true; const x = (p.box[0] + p.box[2]) / 2, y = (p.box[1] + p.box[3]) / 2, own = over.filter(o => x >= o.box[0] && x <= o.box[2] && y >= o.box[1] && y <= o.box[3] && o.box[3] - o.box[1] < 120).sort((a, b) => a.i - b.i).at(-1), q = own && boxes.get(own.i); if (!q) { if (own) boxes.set(own.i, p); return true; } q.box = [0, 1, 2, 3].map(i => (i < 2 ? Math.min : Math.max)(q.box[i], p.box[i])); return false; });
     const cards = new Map(); pictures = pictures.filter(p => { if (p.card === undefined) return true; const q = cards.get(p.card); if (!q) { cards.set(p.card, p); return true; } q.box = [0, 1, 2, 3].map(i => (i < 2 ? Math.min : Math.max)(q.box[i], p.box[i])); return false; });
   }
   const blocks = darkBlocks(bare.data), hit = b => [...pictures, ...finds.filter(f => f.why === 'bar')].some(p => p.box[0] < b[2] && p.box[2] > b[0] && p.box[1] < b[3] && p.box[3] > b[1]), { bars, over: doubled } = barShapes(seen.shapes, blocks.filter(b => !hit(b)));
-  if (doubled.length) { const lifted = await draw(i => !seen.textOps.has(i) && !bars.has(i)); for (const b of doubled) if (drawnUnder(lifted.data, b)) pictures.push({ on: 0, box: b, dark: true, sure: true, drawn: true, from: lifted.canvas }); }
+  if (doubled.length) { const lifted = await draw(i => !seen.textOps.has(i) && !bars.has(i)); for (const { b, sure } of doubled) if (inkUnder(lifted.data, b)) pictures.push({ on: 0, box: b, dark: true, sure, drawn: true, from: lifted.canvas }); }
   return { W, H, scale, finds, marks, pictures, blocks, letters: seen.letters.filter(l => !l.space).length, full, bare, alone, images: imgs.length, lost: lostPictures(pdfjs.OPS, page, list) };
 }
 
