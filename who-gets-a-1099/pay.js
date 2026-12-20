@@ -89,7 +89,10 @@ export function read(text, flip = null, title = '', first = false) {
   const dated = cols.filter(k => some(full(k), x => day(x)) > .6), moneyed = cols.filter(k => !dated.includes(k) && some(full(k), x => cents(x) !== null) > .6);
   const at = { date: named('date').find(k => dated.includes(k)) ?? dated[0] ?? -1 };
   at.out = named('out').find(k => moneyed.includes(k)) ?? -1; at.back = named('back').find(k => moneyed.includes(k)) ?? -1;
-  at.amount = named('amount').find(k => moneyed.includes(k)) ?? -1;
+  // "Amount billed" next to "Amount": what was asked for isn't what was paid, also when the paid column is hard to read.
+  // What was paid comes before a plain amount, and a plain amount before what was billed.
+  const paid = named('amount'), rank = k => /\bpaid\b|\bpayments?\b(?! due)/i.test(names[k]) ? 0 : /bill|\bdue\b|owed|invoice|open|original/i.test(names[k]) ? 2 : 1, filled = paid.filter(k => full(k).some(x => /\d/.test(x))).sort((a, b) => rank(a) - rank(b) || a - b), plainly = filled.filter(k => rank(k) < 2);
+  at.amount = (plainly.length ? plainly : paid).find(k => moneyed.includes(k)) ?? (plainly.length < paid.length ? plainly[0] : -1) ?? -1;
   if (at.out < 0 && at.amount < 0) at.amount = moneyed.filter(k => !/balance|check|number|^no|id$/i.test(names[k] || '')).sort((a, b) => some(full(b), x => /\.\d\d\D*$/.test(x)) - some(full(a), x => /\.\d\d\D*$/.test(x)))[0] ?? -1;
   // The header names the column, but most of it is written oddly: better to read what's readable and show the rest.
   if (at.out < 0 && at.amount < 0) at.amount = named('amount').find(k => full(k).some(x => cents(x) !== null)) ?? -1;
@@ -117,6 +120,10 @@ export function read(text, flip = null, title = '', first = false) {
     const a = at.out >= 0 ? [r[at.out], r[at.back]] : [r[at.amount]]; if (a.some(x => /\d/.test(x || '') && cents(x) === null)) return true;
     return !a.some(Boolean) && r.some((x, k) => !dated.includes(k) && !(moneyed.includes(k) || /balance|\bbal\b/i.test(names[k] || '')) && (sums(x).length || typed && day((x || '').split(' ')[0]) && /\d{3}/.test(x.replace(/^\S+/, ''))));
   };
+  // One cell more than the header has, and only on the lines that look cut: the comma inside the sum made it.
+  const cut2 = r => [at.amount, at.out].some(k => halves(r, k, BARE, REST)), longer = body.filter(r => r.length > names.length), extra = head >= 0 && longer.every(cut2);
+  // A fee or a tax larger than the payment itself isn't one, and a total isn't half as much again.
+  const bare = c => Number(c.replace(/[^\d.]/g, '')), huge = (r, k) => /total|fee|tax/i.test(names[k + 1] || '') && bare(r[k + 1]) > bare(r[k]) * 1.5;
   for (const r of body) {
     if (papers && paper(r)) continue;
     const cell = k => k >= 0 ? r[k] || '' : '', label = [cell(at.who), cell(at.what)].join(' ');
@@ -129,7 +136,7 @@ export function read(text, flip = null, title = '', first = false) {
     // More cells than columns: a comma inside a sum or a name has pushed everything along.
     // Under one, a lone number in the money column with the rest of a sum after it is the same thing. Never joined: the number can be an invoice or hours.
     // Without a header nothing tells "check 104, 500.00" from "104,500.00", so such a line is shown and not counted.
-    const severed = !typed && (head < 0 ? torn(r) : [at.amount, at.out].some(k => halves(r, k, BARE, REST) && (/\./.test(r[k + 1]) ? !/bal|total|fee|tax/i.test(names[k + 1] || '') || !r.slice(k + 2).some(Boolean) && r.length < names.length : !/bal|total|credit|debit|check|num|\bno\b|ref|fee|tax|#/i.test(names[k + 1] || '')))), pushed = severed || r.slice(size).some(Boolean) && r.length > size, unread = at.out >= 0 && /\d/.test(cell(at.out)) && cents(cell(at.out)) === null;
+    const severed = !typed && (head < 0 ? torn(r) : [at.amount, at.out].some(k => halves(r, k, BARE, REST) && (extra && r.length > names.length || (/\./.test(r[k + 1]) ? huge(r, k) || !/bal|total|fee|tax/i.test(names[k + 1] || '') || !r.slice(k + 2).some(Boolean) && r.length < names.length : !/bal|total|credit|debit|check|num|\bno\b|ref|fee|tax|#/i.test(names[k + 1] || ''))))), pushed = severed || r.slice(size).some(Boolean) && r.length > size, unread = at.out >= 0 && /\d/.test(cell(at.out)) && cents(cell(at.out)) === null;
     if (!v || pushed || unread) { if (pushed || unread || lost(r)) minus ||= r.some(c => /^[-(] ?\$?\d/.test(c) && !day(c)), skipped.push({ text: severed ? r.join(',').slice(0, 200) : text, two: !!r.two }); continue }
     rows.push({ when, v, who: cell(at.who), what: cell(at.what), how: at.how.map(cell).join(' | '), check: cell(at.check), account: cell(at.account), plus: /^\s*\+/.test(cell(at.amount)), from: cell(at.from), status: cell(at.status) });
   }
@@ -314,6 +321,8 @@ export const corp = n => /^(inc|pc)$/.test(key(n).kind) ? 'name' : '';
 
 // ---------- counting ----------
 // lists: results of read(); edits: { year, given: {lineId: name}, join: [[idA, idB]], apart: [...], kind: {id: ..}, corp: {id: ..}, friends: {id: true} }
+const REFUND = /\b(refund(ed|s)?|rtr?n|revers(al|ed)|return(ed)?|reimburse(d|ment)|chargeback|overpa(id|yment))\b/i;
+const AHEAD = /^(?:(?:ach|rtr?n|credit|debit|wire|zelle|payment|deposit|partial|refund(?:ed|s)?|return(?:ed)?|reversal|reversed|reimburse(?:d|ment)|from|of|for|to)\b[\s:#-]*)+/i, AFTER = /[\s:,-]+(?:(?:credit|partial|payment|refund(?:ed|s)?|return(?:ed)?|reversal|reversed|reimburse(?:d|ment)|overpayment)\b\s*)+$/i;
 export function count(lists, e = {}) {
   const seen = new Map(), lines = []; let twice = 0;
   lists.forEach((l, s) => l.rows.forEach((r, i) => {
@@ -328,16 +337,24 @@ export function count(lists, e = {}) {
   const groups = new Map(), nameless = [], joins = new Map(); const root = id => { while (joins.has(id)) id = joins.get(id); return id };
   for (const [a, b] of e.join || []) if (root(a) !== root(b)) joins.set(root(b), root(a));
   const byCore = new Map();
+  // Money going out first: what came back is then matched to the people who were paid.
+  const back = [], place = k => { const kinds = byCore.get(k.id); let id = k.id; if (/^(inc|pc)$/.test(k.kind)) id += ' ~' + k.kind; else if (k.kind && kinds?.indexOf(k.kind) > 0) id += ' ~' + k.kind; return groups.get(root(id)) };
   for (const r of lines) {
-    if (!of(r)) continue; const n = r.rest || r.batch ? '' : e.given?.[r.id] || r.name;
+    if (!of(r)) continue; if (!r.out) { if (!/^(card|app)$/.test(r.how)) back.push(r); continue } const n = r.rest || r.batch ? '' : e.given?.[r.id] || r.name;
     if (!n) { if (r.out && r.how !== 'card' && r.account !== 'app') nameless.push(r); continue }
     const k = key(n); let id = k.id;
     // "Smith Inc" and "Smith LLC" are two firms until someone says otherwise.
     // A plain name and the same name with Inc can be two payees too, and only one of them is let off.
     const kinds = byCore.get(k.id) || byCore.set(k.id, []).get(k.id); if (/^(inc|pc)$/.test(k.kind)) id += ' ~' + k.kind; else if (k.kind) { if (!kinds.includes(k.kind)) kinds.push(k.kind); if (kinds.indexOf(k.kind) > 0) id += ' ~' + k.kind }
     id = root(id); if (!groups.has(id)) groups.set(id, { id, names: new Map(), rows: [], back: 0 });
-    const g = groups.get(id); if (!r.out) { if (r.how !== 'card' && r.how !== 'app') g.back += r.cents; continue }
+    const g = groups.get(id);
     g.names.set(n, (g.names.get(n) || 0) + 1); g.rows.push({ ...r, name: n });
+  }
+  // "ACH CREDIT REFUND REDWOOD LLC" is Redwood's. A refund that fits nobody is named on the page.
+  const refunds = [];
+  for (const r of back) {
+    const n = e.given?.[r.id] || r.name, less = n.replace(AHEAD, '').replace(AFTER, ''), g = [n, n.replace(AFTER, ''), n.replace(REFUND, ' ').replace(/^\s*(?:for|from|of|to)\b/i, '').trim(), less].filter(x => /[a-z]{2}/i.test(x)).map(x => place(key(x))).find(Boolean);
+    if (g) g.back += r.cents; else if (REFUND.test(`${r.who} ${r.what} ${r.how}`) && !OUTSIDE.has(guess(less || 'x'))) refunds.push(r);
   }
   const payees = [...groups.values()].filter(g => g.rows.length).map(g => {
     const names = [...g.names].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).map(x => x[0]), friends = !!e.friends?.[g.id];
@@ -352,7 +369,7 @@ export function count(lists, e = {}) {
   // The biggest come first, so the rest of a row can be skipped once two together stay under the line.
   scan: for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = live[i], b = live[j]; if (a.counts + b.counts < limit) break; if (++tried > 250000) { more = 'long'; break scan } if (apart.size && apart.has([a.id, b.id].sort().join('|'))) continue; if ([a.name, ...a.also].some(x => [b.name, ...b.also].some(y => alike(x, y)))) { if (ask.length >= 30) { more = 'next'; break scan } ask.push({ a, b, sum: a.counts + b.counts }) } }
   const known = lines.filter(r => r.out && of(r));
-  return { year, years, limit, payees, more, waiting: known.filter(r => doubt(r.status || '')), ask: ask.sort((x, y) => y.sum - x.sum), nameless: nameless.sort((a, b) => b.cents - a.cents), twice, lines: known.length, paid: known.reduce((n, r) => n + r.cents, 0), other: lines.filter(r => r.out && r.when && r.when.y !== year).length, undated: known.filter(r => !r.when).length, unsaid: known.filter(r => r.how === 'unknown').length };
+  return { year, years, limit, payees, refunds, more, waiting: known.filter(r => doubt(r.status || '')), ask: ask.sort((x, y) => y.sum - x.sum), nameless: nameless.sort((a, b) => b.cents - a.cents), twice, lines: known.length, paid: known.reduce((n, r) => n + r.cents, 0), other: lines.filter(r => r.out && r.when && r.when.y !== year).length, undated: known.filter(r => !r.when).length, unsaid: known.filter(r => r.how === 'unknown').length };
 }
 export const OUTSIDE = new Set(['goods', 'bill', 'tax', 'pay', 'loan', 'own', 'agent', 'none']);
 // say: send (gets one), ask (gets one unless the W-9 says corporation), no, under
