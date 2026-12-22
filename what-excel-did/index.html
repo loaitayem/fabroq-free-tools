@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:">
-<meta name="description" content="Open a CSV or Excel file to check for short ZIP codes, rounded barcodes, odd sizes and garbled names. See the suggested fixes and which entries to check against your records. Your file stays on your computer.">
+<meta name="description" content="Open a CSV or Excel file to check for short ZIP codes, rounded barcodes, phone numbers that lost a 0 or a plus sign, odd sizes and garbled names. See the suggested fixes and which entries to check against your records. Your file stays on your computer.">
 <title>What did Excel do to this file? Repair barcodes, ZIP codes and sizes</title>
 <!-- share -->
 <link rel="canonical" href="https://loaitayem.github.io/fabroq-free-tools/what-excel-did/">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="Fabroq">
 <meta property="og:url" content="https://loaitayem.github.io/fabroq-free-tools/what-excel-did/">
 <meta property="og:title" content="What did Excel do to this file? Repair barcodes, ZIP codes and sizes">
-<meta property="og:description" content="Open a CSV or Excel file to check for short ZIP codes, rounded barcodes, odd sizes and garbled names. See the suggested fixes and which entries to check against your records. Your file stays on your computer.">
+<meta property="og:description" content="Open a CSV or Excel file to check for short ZIP codes, rounded barcodes, phone numbers that lost a 0 or a plus sign, odd sizes and garbled names. See the suggested fixes and which entries to check against your records. Your file stays on your computer.">
 <meta property="og:image" content="https://loaitayem.github.io/fabroq-free-tools/share/what-excel-did.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -24,13 +24,13 @@
 <body>
 <main>
 <h1>What did Excel do to this file?</h1>
-<p class="lead">For anyone who keeps a price list, an order export or a mailing list in a spreadsheet. If Excel turned a barcode into 7.20579E+11, dropped the first zero of a ZIP code or made a size into a date, open the file here. Review the suggested fixes, see what to check against your list and save a copy.</p>
+<p class="lead">For anyone who keeps a price list, an order export or a mailing list in a spreadsheet. If Excel turned a barcode into 7.20579E+11, dropped the first zero of a ZIP code or a phone number, or made a size into a date, open the file here. Review the suggested fixes, see what to check against your list and save a copy.</p>
 <label class="drop" for="f"><input id="f" class="pick" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm"><b>Open a CSV or Excel file</b><span>You can also drop a file here or paste cells. Your file stays on your computer.</span></label>
 <noscript><p>This page needs JavaScript to read your file.</p></noscript>
 <section id="out" role="status" tabindex="-1"></section>
 <section class="know">
 <h2>How the page decides</h2>
-<p>Some values can be checked against the rest of the row or column. For example, when the state in a row is MA, the page writes 2116 as 02116, because Massachusetts ZIP codes start with 0. When the page finds that a formula or rule uses a cell, it leaves that cell unchanged. It might miss some of those cells, so check the totals in the saved copy before you use it. Before it adds zeros to a short barcode on its own, the page looks for at least two complete UPC, EAN or GTIN codes of the same length in that column. The short code must also pass the check digit test, and its row can’t name a different length. If the page finds several possible lengths, it asks you to choose. For other values, the page may ask you to choose a spelling or to check a code against your own list. The page also lists entries to check against your own records. It can also miss changes, so check the copy against your own list before you use it.</p>
+<p>Some values can be checked against the rest of the row or column. For example, when the state in a row is MA, the page writes 2116 as 02116, because Massachusetts ZIP codes start with 0. When the page finds that a formula or rule uses a cell, it leaves that cell unchanged. It might miss some of those cells, so check the totals in the saved copy before you use it. Before it adds zeros to a short barcode on its own, the page looks for at least two complete UPC, EAN or GTIN codes of the same length in that column. The short code must also pass the check digit test, and its row can’t name a different length. If the page finds several possible lengths, it asks you to choose. The page never changes a phone number without asking. It asks about a 0 in front when the same row names one of 33 countries that dial their numbers with a 0 in front, or when at least two numbers in the column kept their 0 and have one more digit. It asks about a plus sign when another number in the column kept its plus sign and has the same country code and length. For other values, the page may ask you to choose a spelling or to check a code against your own list. The page also lists entries to check against your own records. It can also miss changes, so check the copy against your own list before you use it.</p>
 <p>When Excel saves a CSV, it can write a barcode as a rounded number like 7.20579E+11. Many different barcodes round to that same number, so the full code can’t be worked out from it. If the workbook is still open in Excel, it may still have the complete barcode. Save the open workbook as an .xlsx file and open that copy here.</p>
 <p>The page can miss changes. If most prices in a column have two decimal places, the copy may write 2.5 as 2.50. A part number that lost a zero can look like any other part number. A size written as 01-02 or 1/2 may come back as 1-2 when other sizes in the column look like that. If you open an older copy and the page finds matching rows, compare the old and current rows before copying anything from the older copy. The page can mix up items that share a name or differ only in price or stock. The page assumes Excel is in English and your region is set to the United States.</p>
 <h2>How to stop Excel from changing your codes</h2>

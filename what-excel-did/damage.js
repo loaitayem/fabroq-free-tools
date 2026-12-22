@@ -83,6 +83,14 @@ function gene(v) { // Excel ate SEPT2, MARCH1, MARCH4, DEC1, OCT4. In test/truth
 // Excel rounds the last digit it keeps, so 681974999998 shows as 6.81975E+11: only the digits before it are sure
 export const lost = v => { const m = /^-?(\d)(?:\.(\d+))?E\+(\d+)$/i.exec(v); if (!m) return null; const shown = m[1] + (m[2] || ''), all = +m[3] + 1, keep = shown.slice(0, -1); return all > shown.length ? { keep, gone: all - keep.length } : null };
 
+// Countries where a number is dialed with a 0 in front inside the country, and what such a number looks like once that 0 is gone: [names in a Country column, the number without its 0, the name in a sentence]
+// A length or a first digit is left out wherever a number of that shape is also dialed with no 0: a service number, as 1300 88 1234 in Malaysia, 1588 1234 in South Korea and 800 12345 in the Emirates, or a number given without its area code, as 2712 3456 in Taipei and 8123 4567 in Manila
+export const TRUNK = [['uk|u\\.k\\.|gb|gbr|great britain|united kingdom|england|scotland|wales|northern ireland', /^([1-35789]\d{9}|[18]\d{8})$/, 'the United Kingdom'], ['au|aus|australia', /^[23478]\d{8}$/, 'Australia'], ['nz|nzl|new zealand', /^([34679]\d{7}|2\d{7,9})$/, 'New Zealand'], ['fr|fra|france', /^[1-9]\d{8}$/, 'France'], ['de|deu|germany|deutschland', /^[1-9]\d{8,10}$/, 'Germany'], ['nl|nld|netherlands|the netherlands|holland|nederland', /^[1-8]\d{8}$/, 'the Netherlands'], ['be|bel|belgium', /^([1-9]\d{7}|4\d{8})$/, 'Belgium'], ['ie|irl|ireland|republic of ireland', /^[1-9]\d{7,8}$/, 'Ireland'], ['za|zaf|south africa|rsa', /^[1-8]\d{8}$/, 'South Africa'], ['jp|jpn|japan', /^[1-9]\d{8,9}$/, 'Japan'],
+  ['ph|phl|philippines|the philippines', /^([89]\d{9}|[2-8]\d{8})$/, 'the Philippines'], ['pk|pak|pakistan', /^[2-9]\d{8,9}$/, 'Pakistan'], ['ng|nga|nigeria', /^[789]\d{9}$/, 'Nigeria'], ['eg|egy|egypt', /^(1[0125]\d{8}|[24-9]\d{8})$/, 'Egypt'], ['sau|ksa|saudi arabia|kingdom of saudi arabia', /^[15]\d{8}$/, 'Saudi Arabia'], ['ae|are|uae|u\\.a\\.e\\.|united arab emirates', /^(5\d{8}|[2-4679]\d{7})$/, 'the United Arab Emirates'], ['tr|tur|turkey|türkiye|turkiye', /^[2-5]\d{9}$/, 'Turkey'], ['il|isr|israel', /^([2-489]\d{7}|[57]\d{8})$/, 'Israel'], ['se|swe|sweden', /^[1-9]\d{8}$/, 'Sweden'], ['ch|che|switzerland', /^[2-9]\d{8}$/, 'Switzerland'], ['at|aut|austria', /^[1-9]\d{8,10}$/, 'Austria'],
+  ['id|idn|indonesia', /^(8\d{8,10}|[2-7]\d{8,9})$/, 'Indonesia'], ['my|mys|malaysia', /^(11\d{8}|1[02-9]\d{7}|3\d{8})$/, 'Malaysia'], ['th|tha|thailand', /^([2-57]\d{7}|[689]\d{8})$/, 'Thailand'], ['vn|vnm|vietnam|viet nam', /^([35789]\d{8}|2\d{9})$/, 'Vietnam'], ['kr|kor|korea|south korea|republic of korea', /^(1\d{8,9}|2\d{8}|[3-6]\d{8,9})$/, 'South Korea'], ['tw|twn|taiwan', /^[2-9]\d{8}$/, 'Taiwan'], ['bd|bgd|bangladesh', /^(1[3-9]\d{8}|[2-9]\d{8,9})$/, 'Bangladesh'], ['ke|ken|kenya', /^[124-7]\d{8}$/, 'Kenya'], ['gh|gha|ghana', /^[235]\d{8}$/, 'Ghana'], ['lk|lka|sri lanka', /^[1-9]\d{8}$/, 'Sri Lanka'], ['ro|rou|romania', /^[237]\d{8}$/, 'Romania'], ['ua|ukr|ukraine', /^[3-9]\d{8}$/, 'Ukraine']];
+// a column of phone numbers by its heading. Phone Model, Mobile Price and Phone ID are not
+export const phones = head => { const h = words(head); return (has(h, 'phone|telephone|tel|mobile|fax|whatsapp|whats app|cell no|cell number|cellphone|landline|contact no|contact number') || / cell $/.test(h)) && !has(h, 'ext|extension|model|brand|type|plan|os|imei|serial|sku|price|cost|fee|amount|case|count|code|id') };
+const PHONEWORD = /^(\d+|phone|phones|telephone|tel|mobile|cell|cellphone|fax|whatsapp|landline|number|no|num|nr|contact|home|work|office|daytime|evening|main|primary|secondary|alt|alternate|other|business|direct|customer|client)$/;
 // cells: [{ r, v, whole? }] without the heading. others(name) finds another column. guess: nobody has said yet which alphabet the file uses.
 function column(head, cells, others, guess, twin, tied) {
   const h = words(head), out = [], done = new Set(), n = cells.length;
@@ -150,6 +158,7 @@ function column(head, cells, others, guess, twin, tied) {
   }
   // zeros that stood in front
   const num = open().filter(x => /^\d+$/.test(x.v)), kept = cells.some(x => /^0\d+$/.test(x.v)), L = new Map(); for (const x of num) L.set(x.v.length, (L.get(x.v.length) || 0) + 1);
+  const tel = phones(head);
   const max = Math.max(0, ...L.keys()), most = [...L].sort((a, b) => b[1] - a[1])[0]?.[0], to = (list, w, why) => add('zeros', list.map(x => ({ ...x, to: x.v.padStart(w, '0') })), { why, width: w });
   const ask = (list, ws, why, each) => add('zeros', list.map(x => ({ ...x, by: Object.fromEntries([...new Set(x.wants || ws)].filter(w => w > x.v.length).map(w => [w, x.v.padStart(w, '0')])) })), { why, ask: ws.map(String), ...(each ? { each } : {}) });
   // a check digit fits one number in ten by chance, so a column where few of the short ones fit holds the shop's own numbers
@@ -189,6 +198,19 @@ function column(head, cells, others, guess, twin, tied) {
     const county = has(h, 'county'), state = has(h, 'state') && !county, w = max < 4 ? (state ? max < 3 && 2 : county || max === 3 ? 3 : 0) : { 4: 5, 5: 5, 10: 11, 11: 11, 12: 12 }[max], s = num.filter(x => w > 3 ? x.v.length === w - 1 : x.v.length < w);
     if (w) max === w && (w < 4 ? state || county : w === 5 || has(h, w === 11 ? 'tract' : 'block group')) ? to(s, w, 'fips') : ask(s, [w], 'fips'); else if (max < 3 && !state) ask(num, [2, 3], 'fips');
   }
+  // third release: a phone number that lost the 0 or the plus sign in front. Always a question: a list may hold numbers written without them on purpose.
+  // Asked only where the file shows it: the country in the same row dials such a number with a 0 in front, or at least two other numbers in the column kept their 0 and have exactly one more digit, or other numbers kept a plus sign, the same country code and the same length.
+  // In a CSV where a plain run of digits kept its 0 or its plus sign, Excel did not read this column as numbers, so nothing is asked there; a number cell of a workbook is asked about all the same
+  else if (tel) {
+    const digits = v => v.replace(/\D/g, ''), cc = d => /^[17]/.test(d) ? 1 : /^(2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58])/.test(d) ? 2 : 3, lone = x => /^[1-9]\d{6,10}$/.test(x.v);
+    const signed = cells.filter(x => /^\+[1-9][\d ().-]{6,}$/.test(x.v) && digits(x.v).length > 6), bare = cells.some(x => /^\+\d+$/.test(x.v)), plus = num.filter(x => lone(x) && (x.number || !bare)).map(x => [x, signed.find(p => { const d = digits(p.v); return d.length === x.v.length && d.slice(0, cc(d)) === x.v.slice(0, cc(d)) })]).filter(y => y[1]);
+    add('phone', plus.map(([x]) => ({ ...x, by: { plus: '+' + x.v } })), { ask: ['plus'], why: 'plus', like: plus[0]?.[1].v, signed: signed.length });
+    const land = others('country|nation', false, PHONEWORD), zeroed = cells.filter(x => /^\(?0[1-9][\d ().\/-]{5,}$/.test(x.v) && digits(x.v).length > 7 && digits(x.v).length < 13), rest = open().filter(x => /^\d+$/.test(x.v) && lone(x) && (x.number || !kept)), byLand = new Map(), beside = [];
+    for (const x of rest) { const c = land?.(x.r)?.trim(); if (c) { const t = TRUNK.find(t => new RegExp(`^(${t[0]})$`, 'i').test(c)); if (t && t[1].test(x.v)) byLand.set(t[2], [...(byLand.get(t[2]) || []), x]) } else { const k = zeroed.filter(z => digits(z.v).length === x.v.length + 1); if (k.length > 1) beside.push([x, k[0]]) } }
+    for (const [name, list] of byLand) add('phone', list.map(x => ({ ...x, by: { zero: '0' + x.v } })), { ask: ['zero'], why: 'land', land: name });
+    // one question for each length, so the number shown beside them really has one more digit than every number asked about
+    for (const g of Map.groupBy(beside, y => y[0].v.length).values()) add('phone', g.map(([x]) => ({ ...x, by: { zero: '0' + x.v } })), { ask: ['zero'], why: 'beside', like: g[0][1].v });
+  }
   else if (codes(head) && !has(h, NOTCODE) && !kept && num.length >= 4 && most === max && max >= 3 && L.size > 1 && L.get(max) >= .6 * num.length) add('short', num.filter(x => x.v.length < max), { width: max });
   return out;
 }
@@ -199,8 +221,8 @@ export function look(table) {
   // The state or country of the same address. A bill to Boston says nothing about a parcel to Sydney.
   const whose = h => { const w = words(h || '').trim().split(' ').map(x => /^(bill(ing|ed)?|invoiced?|payer)$/.test(x) ? 'bill' : /^(ship(ping|ped)?|deliver(y|ed)?|recipient|receiver|consignee)$/.test(x) ? 'ship' : x).filter(x => x && !/^(zip|zipcode|code|postal|postcode|state|province|region|st|country|nation|name|abbreviation|abbr|address|addr|iso|us|usa|the|of|or|and|s)$/.test(x)); return new Set(w.length > 1 ? w.filter(x => x !== 'to') : w) };
   const within = (a, b) => [...a].every(x => b.has(x)), zips = head.map((h, i) => has(words(h || ''), 'zip|zipcode|postal|postcode') ? i : -1).filter(i => i >= 0);
-  const others = c => (re, row) => {
-    const mine = whose(head[c]), all = head.map((h, i) => i).filter(i => i !== c && !zips.includes(i) && has(words(head[i] || ''), re) && !has(words(head[i]), 'origin|birth|citizenship|nationality|registration|incorporation|manufacture|issue|issued|issuing|license|licence|made'));
+  const others = c => (re, row, drop) => {
+    const mine = drop ? new Set([...whose(head[c])].filter(x => !drop.test(x))) : whose(head[c]), all = head.map((h, i) => i).filter(i => i !== c && !zips.includes(i) && has(words(head[i] || ''), re) && !has(words(head[i]), 'origin|birth|citizenship|nationality|registration|incorporation|manufacture|issue|issued|issuing|license|licence|made'));
     const same = all.filter(i => { const w = whose(head[i]); return w.size === mine.size && within(w, mine) }), twins = zips.filter(i => { const w = whose(head[i]); return w.size === mine.size && within(w, mine) });
     // a column that measures the goods, as Package Length (in) or Width cm, says nothing about how long the barcode is
     if (row) { const said = all.filter(i => !has(words(head[i]), 'in|inch|inches|cm|mm|ft|feet|foot|meter|metre|lb|lbs|kg|oz') && !(has(words(head[i]), 'length') && has(words(head[i]), 'package|box|carton|case|pack|parcel|shipping|ship|item|product|unit|cable|cord|shelf'))); return said.length ? r => said.map(k => table.byRow.get(r)?.[k]?.v?.trim()).filter(Boolean).join(', ') : null }
