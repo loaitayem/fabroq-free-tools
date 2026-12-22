@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="description" content="For employees: compare your W-2 with your last pay stub of the year before you file. Type a few year-to-date amounts, and the page shows what boxes 1, 3 and 5 should be close to, line by line.">
+<title>Why doesn’t my W-2 match my pay stub?</title>
+<!-- share -->
+<link rel="canonical" href="https://loaitayem.github.io/fabroq-free-tools/w2-vs-pay-stub/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fabroq">
+<meta property="og:url" content="https://loaitayem.github.io/fabroq-free-tools/w2-vs-pay-stub/">
+<meta property="og:title" content="Why doesn’t my W-2 match my pay stub?">
+<meta property="og:description" content="For employees: compare your W-2 with your last pay stub of the year before you file. Type a few year-to-date amounts, and the page shows what boxes 1, 3 and 5 should be close to, line by line.">
+<meta property="og:image" content="https://loaitayem.github.io/fabroq-free-tools/share/w2-vs-pay-stub.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fcfdf9'/%3E%3Cpath fill='%23cfe6d2' d='M0 5h32v7H0zM0 19h32v7H0z'/%3E%3Cg fill='%2323312a'%3E%3Ccircle cx='4' cy='4' r='2'/%3E%3Ccircle cx='4' cy='16' r='2'/%3E%3Ccircle cx='4' cy='28' r='2'/%3E%3Cpath d='M11 8h17v3H11zM11 15h11v3H11zM11 22h17v3H11z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<h1>Why doesn’t my W-2 match my pay stub?</h1>
+<p>For employees: compare your W-2 with your last pay stub of the year before you file. Type a few year-to-date amounts, and the page shows what boxes 1, 3 and 5 should be close to, line by line.</p>
+<p>Box 1 is usually lower than your gross pay, because health premiums and retirement savings taken out before tax don’t count in it.</p>
+</header>
+<main>
+<form id="ask" autocomplete="off">
+<fieldset class="side"><legend>Your last pay stub of the year</legend>
+<p class="note">Use the year-to-date column. Leave a field blank if your stub doesn’t show it.</p>
+<div class="stub">
+<p class="row"><label for="gross">Gross pay<small id="gross-n">The total before taxes and deductions</small></label><input id="gross" inputmode="decimal" aria-describedby="gross-n"></p>
+<p class="row"><label for="ret">Retirement savings before tax<small id="ret-n">401(k), 403(b), 457(b), TSP or SIMPLE IRA. Leave out Roth.</small></label><input id="ret" inputmode="decimal" aria-describedby="ret-n"></p>
+<p class="row"><label for="health">Health, dental and vision premiums before tax</label><input id="health" inputmode="decimal"></p>
+<p class="row"><label for="hsa">HSA deductions before tax<small id="hsa-n">Only what came out of your pay, not what your employer added</small></label><input id="hsa" inputmode="decimal" aria-describedby="hsa-n"></p>
+<p class="row"><label for="fsa">Health FSA deductions</label><input id="fsa" inputmode="decimal"></p>
+<p class="row"><label for="care">Dependent care FSA deductions</label><input id="care" inputmode="decimal"></p>
+<p class="row"><label for="ride">Parking or transit deductions before tax</label><input id="ride" inputmode="decimal"></p>
+<p class="row"><label for="untaxed">Other untaxed pay included in your gross pay<small id="untaxed-n">For example, expense reimbursements</small></label><input id="untaxed" inputmode="decimal" aria-describedby="untaxed-n"></p>
+<p class="row"><label for="life">Employer-paid taxable life insurance (W-2 box 12, code C)<small id="life-n">Often called GTL or imputed income</small></label><input id="life" inputmode="decimal" aria-describedby="life-n"></p>
+<p class="row" id="lifebox" hidden><label for="lifein">Is the life insurance amount part of the gross pay you entered?</label><select id="lifein"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></p>
+</div>
+</fieldset>
+<fieldset class="side w2"><legend>Your W-2</legend>
+<p class="note">Fill in the boxes you want to compare.</p>
+<div class="boxes">
+<p class="box wide"><label for="year">Tax year on the W-2</label><select id="year"><option value="">Choose a year</option></select></p>
+<p class="box main"><label for="one"><b>1</b> Wages, tips, other compensation</label><input id="one" inputmode="decimal"></p>
+<p class="box"><label for="three"><b>3</b> Social security wages</label><input id="three" inputmode="decimal"></p>
+<p class="box"><label for="five"><b>5</b> Medicare wages and tips</label><input id="five" inputmode="decimal"></p>
+<p class="box"><label for="tips"><b>7</b> Social security tips</label><input id="tips" inputmode="decimal"></p>
+</div>
+<p class="note" id="bad" role="alert"></p>
+</fieldset>
+<p class="act"><button type="button" id="try">Show me an example</button> <button type="button" id="clear" hidden>Clear</button></p>
+</form>
+<p class="note" id="eg" hidden>This is an example with made-up amounts. Choose “Clear” to enter your own.</p>
+<section id="out" aria-live="polite"></section>
+<section class="plain">
+<h2>What lowers each box</h2>
+<ul>
+<li>Health, dental and vision premiums, HSA and FSA deductions, and parking or transit deductions lower boxes 1, 3 and 5 when they are taken out before tax.</li>
+<li>Retirement savings before tax lower box 1 only. Boxes 3 and 5 still include them.</li>
+<li>Roth savings, union dues, loan payments and anything marked “after tax” don’t lower any of these boxes, so there is no field for them.</li>
+<li>Boxes 3 and 7 together stop at the Social Security limit: $184,500 for 2026, $176,100 for 2025, $168,600 for 2024 and $160,200 for 2023. Box 5 has no limit.</li>
+<li>Up to $7,500 of dependent care money stays untaxed for 2026, and up to $5,000 for 2023 to 2025.</li>
+</ul>
+<h2>Why a difference can be fine</h2>
+<ul>
+<li>A W-2 counts pay by the date you were paid. A paycheck dated in January goes on the next year’s W-2, even if you did the work in December.</li>
+<li>Your employer may have made a correction after your last pay stub.</li>
+<li>Your stub may not say whether a deduction was taken before or after tax. If you’re not sure, ask payroll before you rely on the estimate.</li>
+</ul>
+<h2>What this page doesn’t check</h2>
+<ul>
+<li>It checks one W-2 from one job at a time. If you got two W-2s, compare each with the last stub for the pay it covers.</li>
+<li>It doesn’t check box 12, state wages or the taxes that were withheld.</li>
+<li>It uses the full dependent care limit. If you’re married and file separately, your limit is half as much.</li>
+<li>It doesn’t cover the special rules for church employees, household employees, owners of an S corporation, people who work abroad, or government and railroad employees who don’t pay Social Security tax.</li>
+</ul>
+<h2>Where the rules come from</h2>
+<p>The rules are in the IRS <a href="https://www.irs.gov/pub/irs-pdf/iw2w3.pdf" rel="noreferrer">instructions for Forms W-2 and W-3</a> and <a href="https://www.irs.gov/pub/irs-pdf/p15b.pdf" rel="noreferrer">Publication 15-B</a>. This page isn’t from the IRS and isn’t tax advice.</p>
+<p>The page does its math in your browser. It doesn’t send or save anything you type.</p>
+</section>
+</main>
+<footer><a href="../">More small free tools</a><p><a href="https://fabroq.com" rel="noopener"><img src="data:image/png;base64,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" alt="Fabroq" width="28" height="28"></a> Made by Fabroq</p><p class="fabroq-offer">Fabroq is an AI assistant that argues before it agrees. It is in private beta, by invitation: free with 50 chats a day, or <a href="https://fabroq.com/#plans" rel="noopener" referrerpolicy="origin">Pro at $20 a month</a>. <a href="https://fabroq.com/#contact" rel="noopener" referrerpolicy="origin">How to ask for an invitation</a></p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
