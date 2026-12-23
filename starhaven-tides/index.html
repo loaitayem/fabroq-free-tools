@@ -48,7 +48,7 @@ footer{position:fixed;left:var(--side);right:0;bottom:0;height:150px;display:fle
 .card{flex:0 1 196px;width:196px;height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:7px;text-align:left;border-radius:17px;background:linear-gradient(150deg,#2a3a72,#161e46);border:2px solid #94a8ea45;transition:transform .15s}
 .card[aria-pressed=true]{border-color:var(--gold);transform:translateY(-9px);box-shadow:0 8px 28px #ffb64540}
 .card strong{font-size:19px;display:flex;gap:8px;align-items:center}.card i{width:14px;height:14px;border-radius:5px;background:var(--c)}
-.card u{text-decoration:none;font-size:12px;background:var(--c);color:#161e46;border-radius:8px;padding:2px 6px}.card span{font-size:12px;color:#d6ddf6;line-height:1.25;font-weight:500}.card em{font-style:normal;font-size:11px;color:var(--dim);position:absolute;right:12px;bottom:8px}
+.card u{text-decoration:none;font-size:12px;background:var(--c);color:#161e46;border-radius:8px;padding:2px 6px}.card span{font-size:12px;color:#d6ddf6;line-height:1.25;font-weight:500}.card em{font-style:normal;font-size:11px;color:var(--dim);position:absolute;right:11px;top:11px;border:1px solid var(--line);border-radius:5px;padding:1px 6px}
 .tools{display:flex;flex-direction:column;gap:8px;min-width:130px}
 #note{position:fixed;left:var(--side);right:0;bottom:142px;text-align:center;font-size:14px;color:#ffe9a9;text-shadow:0 2px 8px #000;pointer-events:none}
 dialog{margin:auto;max-height:calc(100% - 24px);overflow:auto;color:inherit;width:min(560px,92%);background:#18234df8;border:1px solid #94a8ea66;border-radius:24px;--p:28px;padding:var(--p);box-shadow:0 24px 80px #000a}
@@ -69,7 +69,10 @@ dialog ol{padding-left:22px;color:#e3e8ff;display:grid;gap:9px;margin-bottom:18p
 @media(min-width:1900px) and (min-height:1000px){header,aside,footer,#note,dialog{zoom:1.35}#city,#fleet{top:97px;height:calc(100% - 97px - 203px);left:365px;width:calc(100% - 365px)}aside{max-height:calc(74vh - 94px)}header{width:74.07vw}footer{right:0}}
 @media(min-width:2500px) and (min-height:1300px){header,aside,footer,#note,dialog{zoom:1.8}#city,#fleet{top:130px;height:calc(100% - 130px - 270px);left:486px;width:calc(100% - 486px)}aside{max-height:calc(55vh - 94px)}header{width:55.55vw}}
 @media(max-height:680px){aside li{margin-bottom:5px;font-size:12px}aside li b{font-size:13px}}
-@media(max-width:1000px){.card span{font-size:11px}}
+@media(max-width:1000px){.card span{font-size:11px}.card em{display:none}}
+/* the upgrades you own, where the panel at the left has no room */
+#owned{position:fixed;z-index:1;left:12px;top:78px;display:none;flex-wrap:wrap;gap:4px 12px;padding:4px 2px;background:none;border:0;border-radius:8px;color:var(--gold);font-size:13px;line-height:1.3;text-align:left}
+@media(max-width:1000px){#owned:not([hidden]){display:flex}}
 
 /* a phone held upright */
 @media(max-width:999px) and (orientation:portrait){
@@ -83,10 +86,10 @@ dialog ol{padding-left:22px;color:#e3e8ff;display:grid;gap:9px;margin-bottom:18p
  .card{width:auto;height:126px;padding:10px;border-radius:14px;justify-content:flex-start;gap:7px}.card strong{font-size:16px;gap:6px;flex-wrap:wrap}.card span{font-size:12px}.card em{display:none}.card u{position:absolute;top:-9px;right:8px}
  .card[aria-pressed=true]{transform:translateY(-6px)}
  .tools{flex-direction:row}.tools button{flex:1;padding:11px}
- #note{bottom:202px;padding:0 14px;font-size:14px;line-height:1.25}
+ #note{bottom:209px;padding:0 14px;font-size:14px;line-height:1.25}
  dialog{--p:22px}dialog h2{font-size:24px}dialog ol{font-size:16px}.row button{flex:1 1 100%}
 }
-@media(max-width:699px) and (max-height:700px) and (orientation:portrait){.card{height:118px;padding:8px}.card span{font-size:11px}#city,#fleet{height:calc(100% - 104px - 218px)}#note{bottom:196px}}
+@media(max-width:699px) and (max-height:700px) and (orientation:portrait){.card{height:118px;padding:8px}.card span{font-size:11px}#city,#fleet{height:calc(100% - 104px - 218px)}#note{bottom:203px}}
 /* a phone held sideways: the cards stand at the right */
 @media(max-height:480px) and (min-width:560px){
  header{height:46px;gap:14px;padding:0 max(12px,env(safe-area-inset-left))}h1{display:none}.stat small{font-size:9px}.stat span{font-size:15px}#bar{margin-top:2px;height:6px}nav button{padding:6px 10px;font-size:13px}
@@ -101,6 +104,11 @@ dialog ol{padding-left:22px;color:#e3e8ff;display:grid;gap:9px;margin-bottom:18p
 }
 #city{overflow:visible}.card{position:relative}
 @media(max-width:374px) and (orientation:portrait){h1{font-size:16px}header{gap:8px 6px;padding-left:10px;padding-right:10px}nav{gap:4px}nav button{padding:9px 8px;font-size:12px}.stats{gap:10px}.stat span{font-size:15px}.card{height:118px;padding:7px}.card span{font-size:10.5px}.card strong{font-size:14px;gap:5px}.card strong i{width:10px;height:10px}}
+@media(max-width:999px) and (orientation:portrait){#owned{top:104px;right:12px;font-size:12px}}
+@media(max-height:480px) and (min-width:560px){#owned{top:46px;font-size:12px;right:220px}}
+@media(min-width:700px) and (max-width:999px) and (orientation:portrait){#owned{top:134px;left:24px;right:24px;font-size:17px}}
+@media(max-width:374px) and (orientation:portrait){#owned{top:99px;left:10px;padding:0 2px;gap:0 12px;font-size:11px;line-height:1.15}}
+.tools button{white-space:nowrap}@media(min-width:1001px) and (max-width:1100px){.tools button{padding-left:8px;padding-right:8px;font-size:14px}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="star" d="M12 1.6 15.1 8.1 22.2 9.1 17.1 14.2 18.3 21.5 12 18 5.7 21.5 6.9 14.2 1.8 9.1 8.9 8.1Z"/></defs></svg>
 <svg id="sea" aria-hidden="true"></svg><svg id="fleet" aria-hidden="true"></svg><svg id="city" role="application" aria-label="Harbor board. Arrow keys move, Enter builds."></svg>
@@ -111,23 +119,24 @@ dialog ol{padding-left:22px;color:#e3e8ff;display:grid;gap:9px;margin-bottom:18p
 <div class="stat" id="bestbox"><small>Best</small><span id="best"></span></div></div>
 <nav><button id="helpbtn">Rules</button><button id="mute">Sound on</button><button id="new">New</button></nav></header>
 <aside><h2 id="harbour"></h2><ul id="rules"></ul><h2>Upgrades</h2><ul id="boons"></ul></aside>
+<button id="owned" aria-label="Your upgrades. Open the rules to see what your upgrades do." hidden></button>
 <div id="note" role="status"></div>
 <footer><div id="hand"></div><div class="tools"><button id="redraw"></button><button id="crane" hidden></button></div></footer>
 <dialog id="help"><div class="top"><h2>Build a harbor that beats the tide</h2><button class="close x" aria-label="Close the rules">✕</button></div>
 <ol><li>Pick a card and choose a spot for it. The buildings next to it can raise or lower its points.</li>
+<li>Put a card on a building of the same kind to make it taller. A building scores double at level 2 and triple at level 3.</li>
 <li>After every four cards you place, the tide comes in. Reach its target score, or the game ends.</li>
 <li>One kind of building gets a bonus in each tide. The top of the screen shows which one.</li>
 <li>You choose an upgrade each time you beat one of the first four tides. Beat all five to win.</li></ol>
 <div class="row"><button class="close big" autofocus>Play</button></div>
 <details><summary>More rules</summary>
 <ul id="rules2"></ul>
-<p>Two buildings are next to each other when their lots share an edge.</p>
-<p>Put a card on a building of the same kind to make it taller. Two levels double its points and three triple them, before any bonus.</p>
-<p>Each building of the bonus kind scores 1.5 times its usual points, rounded up. When the next tide starts, the bonus moves to another kind, and your points can drop.</p>
-<p>The New cards button swaps all three cards. You get one more swap each time you choose an upgrade.</p>
-<p>With the Harbor Crane upgrade you get a Remove button. Press it, then choose the building you want to take away.</p>
+<p>Two buildings are next to each other when their spots share an edge.</p>
+<p>Each building of the bonus kind scores 1.5 times the points it has at its level, rounded up. When the next tide starts, the bonus moves to another kind, and your points can drop.</p>
+<p>The New cards button replaces all three cards. Each upgrade you choose gives you one more use of New cards.</p>
+<p>With the Harbor Crane upgrade you get a Remove button. Press it, then choose the building you want to take away. Before you remove a building, check the line above your cards to see how many points you’ll lose.</p>
 <h3>Your upgrades</h3><ul id="mine"></ul>
-<p class="keys">On a keyboard: 1, 2 and 3 pick a card, the arrow keys move, Enter builds, R swaps your cards, D is the Remove button, and M turns the sound on or off.</p></details>
+<p class="keys">On a keyboard: 1, 2 and 3 pick a card, the arrow keys move, Enter builds, R is the New cards button, D is the Remove button, and M turns the sound on or off.</p></details>
 <p class="foot"><a href="../">More free games and tools from Fabroq</a></p></dialog>
 <dialog id="boon"><h2>You beat the tide</h2><p id="boonline"></p><div class="row" id="offer"></div></dialog>
 <dialog id="end"><h2 id="endtitle"></h2><p id="stars" aria-hidden="true"></p><p id="endline"></p><p id="today"></p><div class="row"><button class="big" id="again">Try this harbor again</button><button id="random">New harbor</button><button id="copy">Copy my score</button></div></dialog>
@@ -322,7 +331,7 @@ function port(){
  if(!small){
   s+=group(-542,78,'<g transform="scale(-.84 .84)">'+jetty+'</g>')+sail(526,22,.95,-1)+sail(-394,maxY+84,1.05)+sail(368,maxY+87,.75,-1)+sail(557,maxY-3,.52);
  }else{
-  s+=group(236,30,'<g transform="scale(.84)">'+jetty+'</g>')+sail(256,maxY+2,.9,-1)+sail(-250,-62,.8);
+  s+=group(-236,30,'<g transform="scale(-.84 .84)">'+jetty+'</g>')+sail(-256,maxY+2,.9)+sail(250,-62,.8,-1);
  }
  for(let j=0;j<11;j++){
   let x=(j%2?-1:1)*(small?296+r()*24:480+r()*93),y=(r()*1.3-.13)*maxY;
@@ -349,7 +358,7 @@ const BOONS={
  night:['Night Shift','Markets next to each other keep all their points'],
  walk:['Boardwalk','Every building next to the water gets +2'],
  tall:['Taller Towers','Buildings can grow to 4 levels, not 3'],
- lamp:['Lamp Oil','Two extra card swaps, whenever you like'],
+ lamp:['Lamp Oil','Use New cards two more times, whenever you like'],
  crane:['Harbor Crane','Remove two buildings, whenever you like']
 };
 // The rule on a card, as it is after the upgrades chosen so far.
@@ -368,8 +377,8 @@ function newGame(seed){
 }
 function rnd(g){return mulberry((g.seed+ (++g.draws)*7919)>>>0)()}
 function draw(g){return Math.floor(rnd(g)*5)}
-// Three equal cards leave nothing to choose, so the last one drawn is drawn again.
-function vary(g,h,i){while(h[0]===h[1]&&h[1]===h[2])h[i]=draw(g);return h}
+// Three equal cards leave nothing to choose, so the last one drawn becomes another kind. That uses up no draw: the next cards stay the same for everyone.
+function vary(g,h,i){if(h[0]===h[1]&&h[1]===h[2])h[i]=(h[i]+1+Math.floor(mulberry((g.seed^g.draws*40503)>>>0)()*4))%5;return h}
 function hand(g){return vary(g,[draw(g),draw(g),draw(g)],2)}
 // The kind with the bonus. It is a different kind in every tide than in the tide before.
 function festival(g,t=g.tide){
@@ -416,10 +425,10 @@ function demolish(g,i){if(g.phase!=='play'||!g.cranes||!g.board[i])return false;
 
 const $=id=>document.getElementById(id), city=$('city'), sea=$('sea'), reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const dx=108, dy=54;
-// Upright on a phone: rows and columns change places, so the same lots still touch and each one is wider.
+// Upright on a phone the harbor is turned a quarter, so the same spots still touch and each one is wider.
 let small, maxY, plots, order;
 function layout(){small=innerWidth<1000&&innerHeight>innerWidth;maxY=(small?8:4)*dy;
- plots=CELLS.map((c,i)=>small?{x:(c.row-2)*dx,y:(c.col+4)*dy,id:i}:{x:c.col*dx,y:c.row*dy,id:i});
+ plots=CELLS.map((c,i)=>small?{x:(2-c.row)*dx,y:(c.col+4)*dy,id:i}:{x:c.col*dx,y:c.row*dy,id:i});
  order=plots.slice().sort((a,b)=>a.y-b.y||a.x-b.x);document.body.classList.toggle('upright',small)}
 layout();
 let ideas=[], g, sel=0, cursor=null, last=6, crane=false, muted=false, best=0, ac, touch=false;
@@ -435,7 +444,9 @@ function chime(k,low){
   o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.5)}}catch{}
 }
 function emptyLot(){return polygon([[-.2,-.2,1],[.2,-.2,1],[.2,.2,1],[-.2,.2,1]],'#ffffff10','stroke="#cfe0ff" stroke-width="1.5" stroke-dasharray="5 6"')+line('M-7 0h14M0 -5v10','#cfe0ff',1.6,'opacity=".6"')}
-function badge(v,color,top,k){return '<g transform="translate(0 '+-(top+2+11*k)+') scale('+k+')"><rect x="-17" y="-11" width="34" height="21" rx="10" fill="#0d1440" stroke="'+color+'" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">'+v+'</text></g>'}
+// The number in the color of its building, with one dot for each level from the second on.
+function badge(v,color,up,k,level){let dots='';for(let d=0;level>1&&d<level;d++)dots+='<circle cx="'+(d-(level-1)/2)*7+'" cy="10" r="2.7" fill="#fff" stroke="#0d1440" stroke-width="1.3"/>';
+ return '<g transform="translate(0 '+-up+') scale('+k+')"><rect x="-17" y="-11" width="34" height="21" rx="10" fill="'+color+'" stroke="#0d1440" stroke-width="2"/><text y="4" text-anchor="middle" font-size="14" font-weight="800" fill="#0d1440">'+v+'</text>'+dots+'</g>'}
 // A Garden is a stack of planted terraces, one for each level.
 function garden(n){
  const [,lit,dark,cap]=themes[0],W=l=>.72-.15*l,z=l=>5+l*21;let s=box(.8,0,5,'#4f4988','#2e2e62',cap);
@@ -452,13 +463,16 @@ function scene(){
  const fleet=$('fleet');fleet.setAttribute('viewBox',city.getAttribute('viewBox'));fleet.replaceChildren(...[...$('land').children].filter(n=>n.querySelector('.float')));
  blocks();
 }
-// Numbers stand on the roofs. Where two would meet, the one farther back moves up.
+// Every number stands on its own building, this far below the top. Where two would meet, the one farther back moves up.
+const LOW=[22,34,74,36,36];
 function badges(){
  const at1=city.getScreenCTM(),k=Math.min(2,Math.max(1,11/13/(at1?at1.a:1))); // at least 11 pixels high on the screen
- const put=[];return order.filter(p=>g.board[p.id]).reverse().map(({x,y,id})=>{const c=g.board[id];let at=y-building(id,c).top;
+ const put=[];return order.filter(p=>g.board[p.id]).reverse().map(({x,y,id})=>{const c=g.board[id];
+  // A tall building in front hides the middle of a low one: its number stands beside that building.
+  const f=plots.find(p=>p.x===x&&p.y===y+2*dy),F=f&&g.board[f.id];if(F&&(F.level>3||F.level>2&&F.type===2)&&c.level<3){if(c.type===0)x-=50;else if(F.type===2&&c.level<2)x-=30}let at=y-building(id,c).top+LOW[c.type];
   // The small margin matters: without it, rounding can call a number that was just moved too close again, forever.
   for(let again=true;again;){again=false;for(const q of put)if(Math.abs(q.x-x)<38*k&&Math.abs(q.at-at)<23*k-.01){at=q.at-23*k;again=true}}
-  put.push({x,at});return group(x,y,badge(cellScore(g,g.board,id),themes[c.type][4],y-at,k))}).join('')}
+  put.push({x,at});return group(x,y,badge(cellScore(g,g.board,id),themes[c.type][4],y-at,k,c.level))}).join('')}
 function blocks(){
  $('blocks').innerHTML=order.map(({x,y,id})=>{const c=g.board[id];
   return group(x,y,c?building(id,c).s+foreground(id):emptyLot(),c?'pointer-events="none"':'data-lot="'+id+'"')}).join('')+
@@ -469,11 +483,21 @@ function tideHint(){if(g.phase!=='play'||g.tide!==TARGETS.length-1||total(g)<TAR
  const left=PER_TIDE-g.turn%PER_TIDE,t=total(g),goal=t<185?185:t<215?215:0;
  return 'Target reached, '+left+' turn'+(left>1?'s':'')+' left. '+(goal?(goal-t)+' more point'+(goal-t>1?'s':'')+' for '+(goal===185?'two':'three')+' stars. ':'You have all three stars. ')}
 const again=()=>touch?'. Tap again to build':'';
+const pts=n=>Math.abs(n)+(Math.abs(n)===1?' point':' points'), sg=n=>n===0?'0':(n>0?'+':'\u2212')+Math.abs(n), signed=n=>sg(n)+(Math.abs(n)===1?' point':' points');
+const split=(own,nb)=>nb<0?' ('+sg(own)+' here, '+sg(nb)+' next door)':'';
+// What the line says while no spot is chosen.
+function idle(){
+ if(g.phase!=='play')return '';if(crane)return touch||coarse?'Tap the building you want to remove.':'Choose the building you want to remove.';
+ const need=TARGETS[g.tide]-total(g);if(g.turn%PER_TIDE!==PER_TIDE-1||need<=0)return tideHint();
+ const can=g.hand.some((t,h)=>CELLS.some((_,i)=>canPlace(g,i,t)&&gain(g,i,h)>=need));
+ return 'Last turn before the tide, and you need '+need+' more point'+(need>1?'s':'')+'.'+(can?'':g.redraws?' Try the New cards button.':' None of your cards can earn enough points to reach the target.')}
 function overlay(){
  const o=$('over');if(!o)return;o.innerHTML='';$('near').innerHTML='';
- if(cursor===null||g.phase!=='play'){return}
+ if(g.phase!=='play')return;if(cursor===null){if(crane)note(idle());return}
  const {x,y}=plots[cursor], diamond=(c,w,p=plots[cursor])=>group(p.x,p.y,polygon([[-.45,-.45,2],[.45,-.45,2],[.45,.45,2],[-.45,.45,2]],'none','stroke="'+c+'" stroke-width="'+w+'"'));
- if(crane){o.innerHTML=diamond('#ff6375',4);note(g.board[cursor]?'Remove this '+KIND[g.board[cursor].type].name+'?'+(touch?' Tap again.':''):'Choose a building to remove.');return}
+ if(crane){o.innerHTML=diamond('#ff6375',4);const c=g.board[cursor];if(!c){note(idle());return}
+  const b=g.board.slice();b[cursor]=null;const all=total(g,b)-total(g),own=-cellScore(g,g.board,cursor);
+  note('Remove this '+KIND[c.type].name+': '+signed(all)+split(own,all-own)+(touch?'. Tap again to remove':''));return}
  const type=g.hand[sel], ok=canPlace(g,cursor,type);
  let s=diamond(ok?'#ffdb73':'#ff6375',3);
  if(ok){
@@ -481,12 +505,12 @@ function overlay(){
   const b=g.board.slice(),c=b[cursor];b[cursor]={type,level:c?c.level+1:1};
   s+=group(x,y,building(cursor,b[cursor]).s,'opacity=".62"');
   for(const j of NEAR[cursor])if(g.board[j]){const d=cellScore(g,b,j)-cellScore(g,g.board,j);
-   if(d)s+=group(plots[j].x,plots[j].y-building(j,g.board[j]).top-28,'<text text-anchor="middle" font-size="22" font-weight="800" stroke="#0b1031" stroke-width="5" paint-order="stroke" fill="'+(d>0?'#75fbd8':'#ff8a8a')+'">'+(d>0?'+':'')+d+'</text>')}
+   if(d)s+=group(plots[j].x,plots[j].y-building(j,g.board[j]).top-8,'<text text-anchor="middle" font-size="22" font-weight="800" stroke="#0b1031" stroke-width="5" paint-order="stroke" fill="'+(d>0?'#75fbd8':'#ff8a8a')+'">'+(d>0?'+':'')+d+'</text>')}
   const gn=total(g,b)-total(g);
   s+=group(x,y-building(cursor,b[cursor]).top-22,'<text text-anchor="middle" font-size="34" font-weight="800" stroke="#0b1031" stroke-width="7" paint-order="stroke" fill="'+(gn>0?'#ffdb73':'#ff8a8a')+'">'+(gn>=0?'+':'')+gn+'</text>');
-  const own=cellScore(g,b,cursor)-(c?cellScore(g,g.board,cursor):0),nb=gn-own,sg=n=>n===0?'0':(n>0?'+':'\u2212')+Math.abs(n);
-  note(tideHint()+(c?'Make this '+KIND[type].name+' taller':'Build a '+KIND[type].name)+': '+sg(gn)+(Math.abs(gn)===1?' point':' points')+(nb<0?' ('+sg(own)+' here, '+sg(nb)+' next door)':'')+again());
- }else note(tideHint()+(g.board[cursor].level>=maxLevel(g)?'This '+KIND[g.board[cursor].type].name+' is as tall as it can get.':'Only a '+KIND[g.board[cursor].type].name+' card fits here.'));
+  const own=cellScore(g,b,cursor)-(c?cellScore(g,g.board,cursor):0),nb=gn-own;
+  note(tideHint()+(c?'Raise this '+KIND[type].name+' to level '+(c.level+1)+' of '+maxLevel(g):'Build a '+KIND[type].name)+': '+signed(gn)+split(own,nb)+again());
+ }else note(tideHint()+(g.board[cursor].level>=maxLevel(g)?'This '+KIND[g.board[cursor].type].name+' is as tall as it can get.':'A '+KIND[g.board[cursor].type].name+' stands here. Another '+KIND[g.board[cursor].type].name+' card would make it taller.'));
  o.innerHTML=s;
 }
 function burst(i,v){
@@ -508,22 +532,24 @@ function hud(){
  store.set('run',JSON.stringify(g));
  for(const id of ['rules','rules2'])$(id).innerHTML=rules();
  $('hand').replaceChildren(...g.hand.map((type,h)=>{const b=document.createElement('button');b.className='card';b.style.setProperty('--c',themes[type][4]);b.setAttribute('aria-pressed',h===sel&&!crane);
-  b.innerHTML='<strong><i></i>'+KIND[type].name+(type===fe?'<u>×1.5</u>':'')+'</strong><span>'+rule(g,type)+'</span><em>key '+(h+1)+'</em>';b.onclick=()=>pick(h);return b}));
+  b.innerHTML='<strong><i></i>'+KIND[type].name+(type===fe?'<u>×1.5</u>':'')+'</strong><span>'+rule(g,type)+'</span><em>'+(h+1)+'</em>';b.onclick=()=>pick(h);return b}));
  $('redraw').textContent='New cards · '+g.redraws;$('redraw').disabled=!g.redraws||g.phase!=='play';
  $('crane').textContent='Remove · '+g.cranes;$('crane').hidden=!g.cranes;$('crane').setAttribute('aria-pressed',crane);
  document.querySelector('aside').classList.toggle('full',g.boons.length>2);
+ $('owned').innerHTML=g.boons.map(k=>'<span>'+BOONS[k][0]+'</span>').join('');$('owned').hidden=!g.boons.length;
  $('boons').innerHTML=$('mine').innerHTML=g.boons.length?g.boons.map(k=>'<li><b>'+BOONS[k][0]+'</b>'+BOONS[k][1]+'</li>').join(''):'<li>Beat the first tide to choose an upgrade.</li>';
 }
-function pick(h){sel=h;crane=false;hud();overlay();chime(1)}
+function pick(h){const was=crane;sel=h;crane=false;hud();overlay();if(was&&cursor===null)note(idle());chime(1)}
+// The keys belong to the board: the first one shows a spot, the nearest empty one to the last building.
+function show(){document.activeElement.blur();if(cursor!==null)return false;
+ const far=p=>Math.hypot(p.x-plots[last].x,2*(p.y-plots[last].y)),free=plots.filter(p=>!g.board[p.id]).sort((a,b)=>far(a)-far(b));cursor=free.length?free[0].id:last;return true}
 function act(i){
  if(g.phase!=='play')return;
- if(crane){if(demolish(g,i)){crane=false;chime(3,true);blocks();hud();note('Removed.')}return}
+ if(crane){const c=g.board[i],was=total(g);if(demolish(g,i)){crane=false;cursor=null;chime(3,true);blocks();hud();note('You removed the '+KIND[c.type].name+': '+signed(total(g)-was)+'.')}return}
  const before=total(g),phase=g.phase,tideWas=g.tide,boonsWas=g.boons.length;
  if(!place(g,i,sel)){overlay();chime(1,true);return}
  const gained=total(g)-before;chime(Math.ceil(gained/2));
- last=i;cursor=null;blocks();hud();burst(i,gained);note(tideHint());
- if(g.phase==='play'&&g.turn%PER_TIDE===PER_TIDE-1&&total(g)<TARGETS[g.tide]){const need=TARGETS[g.tide]-total(g),can=g.hand.some((t,h)=>CELLS.some((_,i)=>canPlace(g,i,t)&&gain(g,i,h)>=need));
-  note('Last turn before the tide, and you need '+need+' more point'+(need>1?'s':'')+'.'+(!can&&g.redraws?' Try the New cards button.':''))}
+ last=i;cursor=null;blocks();hud();burst(i,gained);note(idle());
  if(g.phase!==phase){wave(g.phase==='lost'&&!full());setTimeout(settle,reduce.matches?50:1300)}
 }
 function wave(high){
@@ -531,10 +557,17 @@ function wave(high){
  w.animate(high?[{transform:'translateY(calc(100% + 50px))'},{transform:'translateY(18%)',offset:.75},{transform:'translateY(22%)'}]:[{transform:'translateY(calc(100% + 50px))'},{transform:'translateY(66%)',offset:.55},{transform:'translateY(calc(100% + 50px))'}],{duration:high?1500:1300,easing:'ease-in-out',fill:high?'forwards':'none'});
 }
 function calm(){$('wave').getAnimations().forEach(x=>x.cancel())}
-const change=d=>(d>0?': +':': \u2212')+Math.abs(d)+(Math.abs(d)===1?' point.':' points.');
 // What the new upgrade changed, then what the bonus changed by moving on.
 function upgrade(k){const was=total(g);takeBoon(g,k);g.tide--;const mid=total(g);g.tide++;const up=mid-was,bonus=total(g)-mid;
- $('boon').close();boat();blocks();hud();note((up?BOONS[k][0]+change(up)+' ':'')+'The bonus moved to '+KIND[festival(g)].name+'s'+(bonus?change(bonus):'.'))}
+ $('boon').close();boat();blocks();hud();note((up?BOONS[k][0]+' added '+pts(up)+'. ':'')+'The bonus is now on '+KIND[festival(g)].name+'s'+(bonus?', so your total '+(bonus>0?'went up by ':'dropped by ')+pts(bonus):'')+'.')}
+// One piece of advice after a lost tide, about something this harbor really shows.
+function advice(){
+ const near=(i,k)=>NEAR[i].filter(j=>g.board[j]&&k.includes(g.board[j].type)).length,any=f=>g.board.some((c,i)=>c&&f(c,i));
+ if(!g.boons.includes('night')&&any((c,i)=>c.type===3&&near(i,[3])))return 'Two Markets next to each other lose their points for Homes, so keep them apart.';
+ if(any((c,i)=>c.type===2&&near(i,[1,3])>(g.boons.includes('walls')?1:0)))return 'One of your Schools lost most of its points to the Markets or Stages next to it.';
+ if(!any(c=>c.level>1))return 'Try a card on a building of the same kind: two levels double its points.';
+ if(g.redraws)return 'You could still have pressed New cards.';
+ return 'Put Homes next to Gardens, and Markets next to Homes.'}
 // The game can also end between two tides: no card fits and no swap is left.
 const full=()=>g.phase==='lost'&&g.turn<PER_TIDE*(g.tide+1);
 function settle(){
@@ -547,8 +580,8 @@ function settle(){
  }else if(g.phase==='won'||g.phase==='lost'){
   const won=g.phase==='won',stars=won?1+(s>=185)+(s>=215):0;chime(won?8:3,!won);
   $('endtitle').textContent=won?'You beat all five tides':full()?'No card fits anywhere':'The tide came in';$('stars').innerHTML=won?'<b>'+'★'.repeat(stars)+'</b>'+'★'.repeat(3-stars):'';
-  $('endline').textContent=won?'You finished with '+s+' points'+(stars<3?'. '+'You needed '+(stars===1?'185 points for two':'215 points for all three')+' stars.':', and that is all three stars.'):full()?'You have no moves left, so the game ends here with '+s+' points.':'Tide '+(g.tide+1)+' needed '+TARGETS[g.tide]+' points and you had '+s+'. Put Homes next to Gardens, and Markets next to Homes.';
-  $('today').textContent=g.seed===today()?'Everyone who plays on this date gets this harbor.':'';$('copy').textContent='Copy my score';$('end').showModal();
+  $('endline').textContent=won?'You finished with '+s+' points'+(stars<3?'. '+'You needed '+(stars===1?'185 points for two':'215 points for all three')+' stars.':', and that is all three stars.'):full()?'You have no moves left, so the game ends here with '+s+' points.':'Tide '+(g.tide+1)+' needed '+TARGETS[g.tide]+' points and you had '+s+'. '+advice();
+  $('today').textContent=g.seed===today()?'Everyone who plays on '+new Date().toLocaleDateString('en-US',{month:'long',day:'numeric'})+' starts with the same three cards and gets the same bonuses.':'';$('copy').textContent='Copy my score';$('end').showModal();
  }
 }
 let boats=0;const coarse=matchMedia('(pointer: coarse)').matches;
@@ -568,16 +601,16 @@ function move(key){
 const lot=e=>{const n=e.target.closest&&e.target.closest('[data-lot]');return n?+n.dataset.lot:null};
 city.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch'});
 city.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;touch=false;const i=lot(e);if(i!==null&&i!==cursor){cursor=i;overlay()}});
-city.addEventListener('pointerleave',e=>{if(e.pointerType==='touch')return;cursor=null;overlay();note(tideHint())});
+city.addEventListener('pointerleave',e=>{if(e.pointerType==='touch')return;cursor=null;overlay();note(idle())});
 city.addEventListener('click',e=>{const i=lot(e);if(i===null)return;const seen=cursor===i;cursor=i;if(touch&&!seen){overlay();chime(1)}else act(i)});
 addEventListener('keydown',e=>{
  touch=false;
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(document.querySelector('dialog[open]'))return;
  if(e.key==='Enter'&&(g.phase==='won'||g.phase==='lost')){e.preventDefault();start(g.seed);return}
- if(/^[123]$/.test(e.key))pick(e.key-1);
+ if(/^[123]$/.test(e.key)){show();pick(e.key-1)}
  else if(e.key.startsWith('Arrow')){e.preventDefault();document.activeElement.blur();move(e.key);overlay()}
- else if((e.key==='Enter'||e.key===' ')&&cursor!==null&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();act(cursor)}
+ else if((e.key==='Enter'||e.key===' ')&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();if(show())overlay();else act(cursor)}
  else if(e.key==='r'||e.key==='R')$('redraw').click();
  else if(e.key==='d'||e.key==='D')$('crane').click();
  else if(e.key==='h'||e.key==='H')$('help').showModal();
@@ -586,10 +619,11 @@ addEventListener('keydown',e=>{
 });
 $('boon').addEventListener('close',()=>{if(g.phase==='boon')$('boon').showModal()});
 $('end').addEventListener('close',()=>{if(g.phase==='won'||g.phase==='lost')note('This game is over. The New button at the top starts another one.')});
-$('redraw').onclick=()=>{if(redraw(g)){chime(2);hud();overlay();if(g.phase==='lost')settle()}};
-$('crane').onclick=()=>{if(g.cranes){crane=!crane;hud();overlay()}};
+$('redraw').onclick=()=>{if(redraw(g)){crane=false;chime(2);hud();overlay();if(cursor===null)note(idle());if(g.phase==='lost')settle()}};
+$('crane').onclick=()=>{if(g.cranes&&g.phase==='play'){crane=!crane;hud();overlay();if(cursor===null)note(idle())}};
 $('mute').onclick=()=>{muted=!muted;store.set('muted',muted?1:0);$('mute').textContent=muted?'Sound off':'Sound on'};
 $('helpbtn').onclick=()=>$('help').showModal();
+$('owned').onclick=()=>{$('help').showModal();document.querySelector('#help details').open=true;setTimeout(()=>$('mine').scrollIntoView({block:'center'}),30)};
 // In the middle of a game the first press only asks.
 let asked='';$('new').onclick=()=>{const at=g.seed+'/'+g.turn;if(g.phase==='play'&&g.turn&&asked!==at){asked=at;note('Your harbor is still here. To leave it and start another one, press New.');return}
  asked='';start(1+Math.floor(Math.random()*99999))};
