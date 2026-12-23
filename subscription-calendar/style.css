@@ -815,7 +815,7 @@ textarea {
 /* When the days are narrow for the size of the text, the amount goes under the name. */
 @media (max-width: 66em) { .chip-line { flex-wrap: wrap; } .chip-name { max-width: 100%; } }
 
-@media (max-width: 920px) {
+@media (max-width: 920px), (max-width: 44em) {
   .overview { grid-template-columns: 1fr; }
   .add-form { grid-template-columns: 1fr 1fr; }
   .name-field { grid-column: 1 / -1; }
@@ -823,7 +823,7 @@ textarea {
   .products { grid-template-columns: 1fr; gap: 4px; }
 }
 
-@media (max-width: 740px) {
+@media (max-width: 740px), (max-width: 35em) {
   .wrap { width: 94%; }
   .nav { padding: 10px 0; flex-wrap: wrap; }
   .privacy { font-size: 0.75rem; }

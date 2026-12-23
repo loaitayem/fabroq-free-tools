@@ -14,4 +14,4 @@ nav span{margin-top:auto;font-weight:650;color:#0d6b54}
 .big{grid-column:1/-1;background:#123f36;border-color:#123f36;color:#fffef9;padding:34px}
 .big h2{font-size:min(2rem,16vw)}.big p{color:#cfe3db;font-size:1.1875rem;max-width:46ch}.big span{color:#c6f78a}
 footer{color:#5b6f6a;font-size:0.9375rem;padding-top:36px;padding-bottom:56px}
-@media(max-width:720px){nav{grid-template-columns:1fr}h1{margin-top:44px}.big{padding:26px}}
+@media(max-width:720px),(max-width:28em){nav{grid-template-columns:1fr}h1{margin-top:44px}.big{padding:26px}}

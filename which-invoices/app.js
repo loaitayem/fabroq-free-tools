@@ -14,7 +14,8 @@ function strip(list, every) {
   s.setAttribute('aria-hidden', 'true'); return s;
 }
 // Numbers that don't fit on their slip are left off; the line under the strip names them all.
-const trim = root => requestAnimationFrame(() => root.querySelectorAll('.slip').forEach(p => p.classList.toggle('tiny', p.firstChild.scrollWidth > p.firstChild.clientWidth + 1 || p.clientWidth < 20)));
+const wide = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.5 };
+const trim = root => requestAnimationFrame(() => root.querySelectorAll('.slip').forEach(p => p.classList.toggle('tiny', wide(p.firstChild) || p.clientWidth < 20)));
 {
   const rows = [[0, 1, 2, 4, 5, 6, 7, 8], [0, 1, 3, 4, 5, 7, 10, 14], [1, 6, 7, 9, 10, 11, 13, 16]], l = SAMPLE.rows.map(r => ({ id: r[0], amount: r[2] })), box = el('div', 'rows');
   rows.forEach((r, i) => { const s = strip(r.map(k => l[k]), x => r.every(() => rows.every(q => q.some(k => l[k] === x)))); [...s.children].forEach((c, k) => c.style.animationDelay = `${.15 + i * .25 + k * .05}s`); box.append(s) });
