@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Starhaven Tides: a short harbor-building puzzle, free in your browser</title>
+<meta name="description" content="Build a harbor one building at a time. Neighbors help each other score, and five rising tides test what you built. Free, no install.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23182960'/%3E%3Cpath d='M11 23 13 11h6l2 12z' fill='%23ffeeca'/%3E%3Cpath d='M12.4 15h7.2l.6 4h-8.4z' fill='%23ff6260'/%3E%3Cpath d='M11 11 16 5l5 6z' fill='%23ffdb73'/%3E%3Cpath d='M4 26q4-3 8 0t8 0 8 0' stroke='%2375fbd8' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
+<!-- share -->
+<link rel="canonical" href="https://loaitayem.github.io/fabroq-free-tools/starhaven-tides/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fabroq">
+<meta property="og:url" content="https://loaitayem.github.io/fabroq-free-tools/starhaven-tides/">
+<meta property="og:title" content="Starhaven Tides: a short harbor-building puzzle, free in your browser">
+<meta property="og:description" content="Build a harbor one building at a time. Neighbors help each other score, and five rising tides test what you built. Free, no install.">
+<meta property="og:image" content="https://loaitayem.github.io/fabroq-free-tools/share/starhaven-tides.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#faf8ff;background:#0b1031;color-scheme:dark;--gold:#ffdb73;--dim:#b7bfe5;--line:#a9baff40}
+html,body{width:100%;height:100%;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(ellipse 70% 62% at 50% 45%,#236199 0%,#203f80 37%,#182960 62%,#101a43 82%,#0b1031 100%)}
+#sea,#city,#fleet{position:fixed;left:0;width:100%}
+#sea{top:0;height:100%;pointer-events:none}
+#city,#fleet{top:72px;height:calc(100% - 72px - 150px);left:var(--side);width:calc(100% - var(--side));user-select:none}
+#fleet{pointer-events:none}
+:root{--side:270px}
+[data-lot]{cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#202c58e6;border-radius:13px;padding:8px 14px;font-weight:600}
+@media(hover:hover){button:hover{filter:brightness(1.2)}}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #fff6ab;outline-offset:3px}
+header{position:fixed;inset:0 0 auto 0;height:72px;display:flex;align-items:center;gap:22px;padding:0 22px;background:linear-gradient(#0b1031 72%,#0b103100)}
+h1{font-size:27px;letter-spacing:-.8px;white-space:nowrap}h1 b{color:var(--gold)}
+.stat{display:flex;flex-direction:column;line-height:1.15}.stat small{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
+.stat span{font-size:20px;font-weight:700;white-space:nowrap}
+#goal{flex:1;max-width:360px}#bar{height:9px;border-radius:9px;background:#0d1540;overflow:hidden;margin-top:5px}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#75fbd8,#ffdb73);transition:width .5s}
+.stats{display:contents}#hand{display:contents}nav{margin-left:auto;display:flex;gap:8px}
+#wave{position:fixed;inset:0;transform:translateY(calc(100% + 50px));pointer-events:none;background:linear-gradient(#2f86bbee,#174b86f2 40%)}#wave svg{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:46px;opacity:.95}
+aside{position:fixed;left:14px;top:80px;width:calc(var(--side) - 26px);max-height:calc(100% - 94px);overflow:auto;background:#161e46e8;border:1px solid #94a8ea45;border-radius:18px;padding:14px}
+aside h2{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+aside li{list-style:none;font-size:13px;color:#cdd7fa;margin-bottom:9px}aside li b{display:flex;align-items:center;gap:7px;color:#fff;font-size:14px}
+aside i{width:11px;height:11px;border-radius:4px;background:var(--c);flex:none}
+#boons li b{color:var(--gold)}
+aside.full{padding:11px 13px}aside.full h2{margin-bottom:5px}aside.full li{font-size:12px;line-height:1.3;margin-bottom:5px}aside.full li b{font-size:13px}
+footer{position:fixed;left:var(--side);right:0;bottom:0;height:150px;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 12px}
+.card{flex:0 1 196px;width:196px;height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:7px;text-align:left;border-radius:17px;background:linear-gradient(150deg,#2a3a72,#161e46);border:2px solid #94a8ea45;transition:transform .15s}
+.card[aria-pressed=true]{border-color:var(--gold);transform:translateY(-9px);box-shadow:0 8px 28px #ffb64540}
+.card strong{font-size:19px;display:flex;gap:8px;align-items:center}.card i{width:14px;height:14px;border-radius:5px;background:var(--c)}
+.card u{text-decoration:none;font-size:12px;background:var(--c);color:#161e46;border-radius:8px;padding:2px 6px}.card span{font-size:12px;color:#d6ddf6;line-height:1.25;font-weight:500}.card em{font-style:normal;font-size:11px;color:var(--dim);position:absolute;right:12px;bottom:8px}
+.tools{display:flex;flex-direction:column;gap:8px;min-width:130px}
+#note{position:fixed;left:var(--side);right:0;bottom:142px;text-align:center;font-size:14px;color:#ffe9a9;text-shadow:0 2px 8px #000;pointer-events:none}
+dialog{margin:auto;max-height:calc(100% - 24px);overflow:auto;color:inherit;width:min(560px,92%);background:#18234df8;border:1px solid #94a8ea66;border-radius:24px;--p:28px;padding:var(--p);box-shadow:0 24px 80px #000a}
+dialog::backdrop{background:#030a29c0}
+dialog h2{font-size:27px;margin-bottom:10px}dialog p{color:#cdd7fa;margin-bottom:12px}
+dialog ol{padding-left:22px;color:#e3e8ff;display:grid;gap:9px;margin-bottom:18px;font-size:17px}dialog details{margin-top:18px;border-top:1px solid #94a8ea40;padding-top:14px}summary{cursor:pointer;font-weight:600}
+#stars{font-size:34px;line-height:1;letter-spacing:5px;color:#55629a}#stars b{color:var(--gold)}#stars:empty{display:none}
+.top{position:sticky;top:calc(-1*var(--p));z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:calc(-1*var(--p)) calc(-1*var(--p)) 0;padding:16px var(--p) 10px;background:#18234d}.top h2{margin:0}@media(max-width:340px){.top h2{font-size:20px!important}}.x{flex:none;width:44px;height:44px;padding:0}@media(hover:none){.keys{display:none}}
+#rules2,#mine{list-style:none;margin:12px 0;display:grid;gap:8px;font-size:14px;color:#cdd7fa}#rules2 b,#mine b{color:#fff;margin-right:8px}dialog h3{font-size:16px;margin:14px 0 0}#rules2 i{display:inline-block;width:11px;height:11px;border-radius:4px;background:var(--c);margin-right:7px}dialog a{color:#9fe8ff}.foot{margin:16px 0 0;font-size:14px}#today:empty{display:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.big{background:linear-gradient(#ffe696,#ffca55);color:#352244;font-size:17px;padding:13px 24px;border-color:#ffedac}
+.boon{flex:1;min-width:210px;text-align:left;padding:18px}.boon strong{display:block;color:var(--gold);font-size:18px;margin-bottom:6px}
+.boon span{font-weight:500;font-size:14px;color:#d8defa}
+@media(max-width:1000px){:root{--side:0px}aside{display:none}.card{width:138px}.card span{font-size:10px}#goal{max-width:200px}h1{font-size:19px}}
+@media(max-height:640px){.card em{display:none}.card{gap:5px}#city,#fleet{height:calc(100% - 72px - 128px)}footer{height:128px}.card{height:100px}#note{bottom:122px}}
+@media(prefers-reduced-motion:no-preference){#fleet .float{animation:bob 3.5s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-5px)}}}
+/* large screens: scale the panels and give the board the space they leave */
+@media(min-width:1900px) and (min-height:1000px){header,aside,footer,#note,dialog{zoom:1.35}#city,#fleet{top:97px;height:calc(100% - 97px - 203px);left:365px;width:calc(100% - 365px)}aside{max-height:calc(74vh - 94px)}header{width:74.07vw}footer{right:0}}
+@media(min-width:2500px) and (min-height:1300px){header,aside,footer,#note,dialog{zoom:1.8}#city,#fleet{top:130px;height:calc(100% - 130px - 270px);left:486px;width:calc(100% - 486px)}aside{max-height:calc(55vh - 94px)}header{width:55.55vw}}
+@media(max-height:680px){aside li{margin-bottom:5px;font-size:12px}aside li b{font-size:13px}}
+@media(max-width:1000px){.card span{font-size:11px}}
+
+/* a phone held upright */
+@media(max-width:999px) and (orientation:portrait){
+ header{height:auto;flex-wrap:wrap;gap:8px 10px;padding:max(10px,env(safe-area-inset-top)) 12px 0}
+ h1{font-size:20px}nav{gap:6px;order:1}.stats{order:2}nav button{padding:9px 11px;font-size:13px;border-radius:11px}
+ .stats{display:flex;width:100%;gap:10px;align-items:flex-start;justify-content:space-between}
+ .stat small{letter-spacing:.2px;font-size:11px;text-transform:none;white-space:nowrap}.stat span{font-size:17px}#goal{flex:1;max-width:130px}
+ #city,#fleet{top:104px;height:calc(100% - 104px - 226px)}
+ footer{height:auto;bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:9px;padding:0 10px}
+ #hand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end}
+ .card{width:auto;height:126px;padding:10px;border-radius:14px;justify-content:flex-start;gap:7px}.card strong{font-size:16px;gap:6px;flex-wrap:wrap}.card span{font-size:12px}.card em{display:none}.card u{position:absolute;top:-9px;right:8px}
+ .card[aria-pressed=true]{transform:translateY(-6px)}
+ .tools{flex-direction:row}.tools button{flex:1;padding:11px}
+ #note{bottom:202px;padding:0 14px;font-size:14px;line-height:1.25}
+ dialog{--p:22px}dialog h2{font-size:24px}dialog ol{font-size:16px}.row button{flex:1 1 100%}
+}
+@media(max-width:699px) and (max-height:700px) and (orientation:portrait){.card{height:118px;padding:8px}.card span{font-size:11px}#city,#fleet{height:calc(100% - 104px - 218px)}#note{bottom:196px}}
+/* a phone held sideways: the cards stand at the right */
+@media(max-height:480px) and (min-width:560px){
+ header{height:46px;gap:14px;padding:0 max(12px,env(safe-area-inset-left))}h1{display:none}.stat small{font-size:9px}.stat span{font-size:15px}#bar{margin-top:2px;height:6px}nav button{padding:6px 10px;font-size:13px}
+ #city,#fleet{top:46px;height:calc(100% - 46px - 24px);left:0;width:calc(100% - 210px)}
+ footer{left:auto;right:max(8px,env(safe-area-inset-right));top:50px;bottom:6px;height:auto;width:200px;flex-direction:column;gap:6px;padding:0}
+ #hand{display:contents}.card{width:100%;flex:1;height:auto;min-height:0;padding:6px 10px;border-radius:12px;justify-content:center;gap:2px}.card strong{font-size:15px}.card span{font-size:11px;line-height:1.15}.card em{display:none}.card[aria-pressed=true]{transform:none}
+ .tools{flex-direction:row;width:100%;min-width:0}.tools button{flex:1;padding:6px 2px;font-size:12px;white-space:nowrap}#note{left:0;right:210px;bottom:4px;font-size:13px}dialog{--p:18px}
+}
+@media(min-width:700px) and (max-width:999px) and (orientation:portrait){
+ header{padding:16px 24px 0}h1{font-size:28px}nav button{font-size:16px;padding:11px 16px}.stat small{font-size:14px}.stat span{font-size:24px}#goal{max-width:260px}
+ #city,#fleet{top:130px;height:calc(100% - 130px - 260px)}footer{padding:0 24px;gap:12px}.card{height:140px;padding:16px}.card strong{font-size:22px}.card span{font-size:16px;line-height:1.3}.tools button{font-size:17px}#note{bottom:232px;font-size:19px}
+}
+#city{overflow:visible}.card{position:relative}
+@media(max-width:374px) and (orientation:portrait){h1{font-size:16px}header{gap:8px 6px;padding-left:10px;padding-right:10px}nav{gap:4px}nav button{padding:9px 8px;font-size:12px}.stats{gap:10px}.stat span{font-size:15px}.card{height:118px;padding:7px}.card span{font-size:10.5px}.card strong{font-size:14px;gap:5px}.card strong i{width:10px;height:10px}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="star" d="M12 1.6 15.1 8.1 22.2 9.1 17.1 14.2 18.3 21.5 12 18 5.7 21.5 6.9 14.2 1.8 9.1 8.9 8.1Z"/></defs></svg>
+<svg id="sea" aria-hidden="true"></svg><svg id="fleet" aria-hidden="true"></svg><svg id="city" role="application" aria-label="Harbor board. Arrow keys move, Enter builds."></svg>
+<div id="wave" aria-hidden="true"><svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 34Q75 4 150 30T300 30T450 30T600 30T750 30T900 30T1050 30T1200 30V60H0Z" fill="#2f86bb"/><path d="M0 34Q75 4 150 30T300 30T450 30T600 30T750 30T900 30T1050 30T1200 30" fill="none" stroke="#d9f6ff" stroke-width="5"/></svg></div>
+<header><h1>Starhaven <b>Tides</b></h1>
+<div class="stats"><div class="stat"><small>Tide</small><span id="tide"></span></div><div class="stat"><small>Turns left</small><span id="left"></span></div><div class="stat"><small>Bonus</small><span id="fest"></span></div>
+<div class="stat" id="goal"><small>Points</small><span id="score"></span><div id="bar"><div id="fill"></div></div></div>
+<div class="stat" id="bestbox"><small>Best</small><span id="best"></span></div></div>
+<nav><button id="helpbtn">Rules</button><button id="mute">Sound on</button><button id="new">New</button></nav></header>
+<aside><h2 id="harbour"></h2><ul id="rules"></ul><h2>Upgrades</h2><ul id="boons"></ul></aside>
+<div id="note" role="status"></div>
+<footer><div id="hand"></div><div class="tools"><button id="redraw"></button><button id="crane" hidden></button></div></footer>
+<dialog id="help"><div class="top"><h2>Build a harbor that beats the tide</h2><button class="close x" aria-label="Close the rules">✕</button></div>
+<ol><li>Pick a card and choose a spot for it. The buildings next to it can raise or lower its points.</li>
+<li>After every four cards you place, the tide comes in. Reach its target score, or the game ends.</li>
+<li>One kind of building gets a bonus in each tide. The top of the screen shows which one.</li>
+<li>You choose an upgrade each time you beat one of the first four tides. Beat all five to win.</li></ol>
+<div class="row"><button class="close big" autofocus>Play</button></div>
+<details><summary>More rules</summary>
+<ul id="rules2"></ul>
+<p>Two buildings are next to each other when their lots share an edge.</p>
+<p>Put a card on a building of the same kind to make it taller. Two levels double its points and three triple them, before any bonus.</p>
+<p>Each building of the bonus kind scores 1.5 times its usual points, rounded up. When the next tide starts, the bonus moves to another kind, and your points can drop.</p>
+<p>The New cards button swaps all three cards. You get one more swap each time you choose an upgrade.</p>
+<p>With the Harbor Crane upgrade you get a Remove button. Press it, then choose the building you want to take away.</p>
+<h3>Your upgrades</h3><ul id="mine"></ul>
+<p class="keys">On a keyboard: 1, 2 and 3 pick a card, the arrow keys move, Enter builds, R swaps your cards, D is the Remove button, and M turns the sound on or off.</p></details>
+<p class="foot"><a href="../">More free games and tools from Fabroq</a></p></dialog>
+<dialog id="boon"><h2>You beat the tide</h2><p id="boonline"></p><div class="row" id="offer"></div></dialog>
+<dialog id="end"><h2 id="endtitle"></h2><p id="stars" aria-hidden="true"></p><p id="endline"></p><p id="today"></p><div class="row"><button class="big" id="again">Try this harbor again</button><button id="random">New harbor</button><button id="copy">Copy my score</button></div></dialog>
+<script>
+'use strict';
+const themes=[
+  // name, sunlit face, shade, roof, accent, window glass
+  ['Nature','#2f9a6a','#1d5f55','#79edb0','#8cf08a','#123f48'],
+  ['Arts','#a061ae','#593d91','#f4b7eb','#ffabe2','#502978'],
+  ['Learning','#5874ca','#373d92','#98bbff','#8edfff','#252859'],
+  ['Food','#df7768','#924473','#ffbf99','#ffab83','#702854'],
+  ['Community','#8166c5','#493782','#cab6ff','#c8acff','#392767']
+];
+const rand = seed => () => ((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+const n=v=>Math.round(v*10)/10;
+const group=(x,y,s,attr='')=>'<g transform="translate('+n(x)+' '+n(y)+')" '+attr+'>'+s+'</g>';
+const path=(d,fill,attr='')=>'<path d="'+d+'" fill="'+fill+'" '+attr+'/>';
+const line=(d,c,w=1,attr='')=>path(d,'none','stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" '+attr);
+const ellipse=(x,y,w,h,c,attr='')=>'<ellipse cx="'+n(x)+'" cy="'+n(y)+'" rx="'+n(w)+'" ry="'+n(h)+'" fill="'+c+'" '+attr+'/>';
+const glow=(x,y,r,c='warm')=>ellipse(x,y,r,r,'url(#'+c+')');
+const twinkle=(x,y,r,c)=>group(x,y,'<g transform="scale('+r/10+')">'+path('M0 -10Q1 -1 8 0Q1 1 0 10Q-1 1 -8 0Q-1 -1 0 -10',c)+'</g>');
+const defs='<defs>'+[['warm','#ffb646'],['blue','#59faff'],['pink','#ff84ce']].map(([name,c])=>'<radialGradient id="'+name+'"><stop stop-color="'+c+'" stop-opacity=".82"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>').join('')+
+ '<linearGradient id="beam"><stop stop-color="#fff697" stop-opacity="0"/><stop offset="1" stop-color="#ffefae" stop-opacity=".45"/></linearGradient>'+
+ '<linearGradient id="shade" x2="0" y2="1"><stop stop-color="#141446" stop-opacity="0"/><stop offset="1" stop-color="#110f48" stop-opacity=".47"/></linearGradient></defs>';
+function seaArt(){
+ const w=sea.clientWidth,h=sea.clientHeight,r=rand(70);
+ let s='';
+ for(let i=0;i<w*h/1450;i++){
+  let x=r()*w,y=r()*h;
+  if(y<h*.28||r()<.09){
+   let size=r();
+   s+=size>.948?'<g class="spark" style="animation-delay:-'+n(r()*3)+'s">'+twinkle(x,y,2+size*3,'#ffe9a9')+'</g>':ellipse(x,y,size+0.25,size+0.25,'#bcd6ff','opacity="'+n(r()*.75+.2)+'"');
+  }else{
+   let len=3+r()*24;
+   s+=line('M'+n(x)+' '+n(y)+'l'+n(len)+' -1m4 0h'+n(len*.4),r()>.36?'#66bcf2':'#030d39',r()+.6,'opacity="'+n(.07+r()*.18)+'"');
+  }
+ }
+ sea.innerHTML=s;
+}
+function point(u,v,z){return [n((u-v)*dx),n((u+v)*dy-z)]}
+function polygon(points,fill,attr=''){return path('M'+points.map(p=>point(...p).join(' ')).join('L')+'Z',fill,attr)}
+function plane(u,v,z,a,b,fill,attr=''){
+ return polygon([[u,v,z],[u+a,v,z],[u+a,v+b,z],[u,v+b,z]],fill,attr)
+}
+function block(u,v,z,a,b,h,left,right,top){
+ const edge='stroke="#141840" stroke-opacity=".24" stroke-width="1" stroke-linejoin="round"';
+ const side1=[[u,v+b,z],[u+a,v+b,z],[u+a,v+b,z+h],[u,v+b,z+h]];
+ const side2=[[u+a,v,z],[u+a,v+b,z],[u+a,v+b,z+h],[u+a,v,z+h]];
+ return polygon(side1,left,edge)+polygon(side2,right,edge)+plane(u,v,z+h,a,b,top,edge);
+}
+function box(size,z,h,l,r,t){return block(-size/2,-size/2,z,size,size,h,l,r,t)}
+function tree(u,v,z,k=1,flower=false){
+ const [x,y]=point(u,v,z),[a,b,c]=flower?['#803c80','#e376a8','#ffb69e']:['#07506b','#108e88','#54d7a7'];
+ if(flower)return group(x,y,'<g transform="scale('+k+')">'+ellipse(0,0,11,5,'#17184280')+line('M0 0v-17','#362752',3)+ellipse(0,-17,11,10,a)+ellipse(-3,-20,9,10,b)+ellipse(4,-18,7,7,b)+ellipse(-5,-24,5,4,c)+'</g>');
+ return group(x,y,'<g transform="scale('+k+')">'+ellipse(0,0,10,4,'#17184280')+line('M0 -2V-17','#362752',3)+
+ path('M0 -34Q-20 -9 0 -7Q18 -9 0 -34',a)+path('M0 -34Q-16 -12 -2 -11Q6 -13 0 -34',b)+path('M0 -34Q-8 -23 -6 -18Q-1 -20 0 -34',c)+'</g>');
+}
+function lamp(u,v,h=17,z=0){
+ const [x,y]=point(u,v,z);
+ return group(x,y,line('M0 0v-'+h,'#171b46',2.8)+glow(0,-h,13)+ellipse(0,-h,2.3,3.1,'#fff7bc'));
+}
+function tile(i){
+ const r=rand(2048+i*12);
+ let s=box(1,-23,17,'#293572','#151e54','#485593')+box(.992,-7,5,'#677bc4','#4e59a1','#6577ab')+
+ box(.968,-2,2,'#293472','#353a7d','#394575')+
+ plane(-.401,-.401,0,.802,.802,'#8690b5','stroke="#a5bbed" stroke-width="1.6"')+
+ plane(-.365,-.365,.1,.73,.73,'#526391');
+ for(let side of [1,-1]){
+  for(let k=0;k<6;k++){
+   let t=(k+.5)/6;
+   s+=group((1-t)*dx*side,t*dy,line('M0 6v13','#101942',3)+glow(0,5,9)+ellipse(0,5,2.2,1.7,'#ffdc80'));
+   let p=point(-.4+k*.14,.447,1);
+   s+=line('M'+p[0]*side+' '+p[1]+'l'+n(5*side)+' '+n(5*dy/dx),'#cddbf7',1.3);
+  }
+  let a=side>0?.27:-.32,b=side>0?-.32:.27;
+  s+=block(a-.05,b-.05,0,.15,.15,3,'#213565','#162952','#168783');
+ }
+ return s;
+}
+function foreground(i){
+ return lamp(.37,-.08)+lamp(-.13,.38,13)+
+ block(-.02,.302,0,.13,.08,4,'#b0636e','#753e69','#ffc983');
+}
+// The two visible facade planes share a local horizontal coordinate and a vertical scale in pixels.
+function tower(i){
+ const {votes,type}=ideas[i], [,lit,dark,cap,accent,glass]=themes[type],r=rand(75+i*873);
+ const h=n(32+5.8*Math.min(26,votes)+120*Math.log1p(Math.max(0,votes-26)/21));
+ const size=[.6,.52,.46,.54,.5][type], kind=[0,1,5,3,4][type];
+ let s=box(size+.09,0,5,'#4f4988','#2e2e62',cap);
+ const tier=(w,z,H,level)=>{
+  let art=box(w,z,H,lit,dark,cap);
+  const cols=w>.47?4:3,floors=Math.max(1,Math.round(H/16)),fh=H/floors;
+  for(let sign of [-1,1]){
+   const W=n(w*dx),Y=n(w*dy-z);
+   let face=path('M0 0h'+W+'v-'+H+'H0Z','url(#shade)');
+   for(let floor=0;floor<floors;floor++){
+    const base=n(-floor*fh);
+    if(floor && (kind===2||floor%3===0)) face+=line('M0 '+base+'H'+W,dark,3)+line('M0 '+(base-1)+'H'+W,accent,1.5);
+    for(let col=0;col<cols;col++){
+     const cw=(W-5)/cols,x=n(3+col*cw),width=n(cw*(kind===2?.86:.63)),height=n(fh*.56),y=n(base-fh*.76);
+     let light=r()>.33;
+     const c=light?(r()<.56?'#fff5b0':'#ffbe6b'):(r()<.52?glass:accent);
+     if(!floor&&!level&&col===1&&sign<0){
+      face+=path('M'+x+' 0v-12h'+n(cw)+'v12Z',glass)+line('M'+(x+4)+' -1v-9','#ffdc86',5);
+     }else{
+      face+=path('M'+x+' '+y+'h'+width+'v'+height+'h-'+width+'Z',c,'stroke="'+glass+'" stroke-width="1.5"');
+      if(light)face+=glow(x+width/2,y+height/2,8);
+      if(kind===3||kind===4)face+=line('M'+x+' '+n(y+height*.57)+'h'+width,glass,.9);
+     }
+    }
+   }
+   face+=line('M1 0v-'+H,accent,1.8);
+   if(!level&&kind===3){
+    for(let j=0;j<7;j++)face+=path('M'+n(j*W/7)+' -15h'+n(W/7+.3)+'l3 7h-'+n(W/7+.3)+'Z',j%2?'#fff0c6':'#ff6375');
+   }
+   art+='<g transform="matrix('+sign+' '+(-dy/dx)+' 0 1 0 '+Y+')">'+face+'</g>';
+  }
+  return art+box(w+.029,z+H,4,accent,lit,cap)+plane(-w*.43,-w*.43,z+H+4,w*.86,w*.86,dark);
+ };
+ let w=size;
+ if(h>67&&kind===5){
+  let lower=Math.round(h*.56);
+  s+=tier(w,5,lower,0);
+  if(kind===0)s+=tree(.19,-.12,lower+10,.75)+tree(-.13,.2,lower+10,.65,true);
+  w-=.119;s+=tier(w,lower+9,h-lower-4,1);
+ }else s+=tier(w,5,h,0);
+ let z=h+9, peak=0;
+ if(kind===5){
+  s+=box(.31,z,26,lit,dark,cap);
+  for(const side of [-1,1]){
+   const d=.31*dx/2;
+   s+='<g transform="matrix('+side+' '+(-dy/dx)+' 0 1 '+n(side*d)+' '+n(.155*dy-z-13)+')">'+ellipse(0,0,10,10,'#172751')+ellipse(0,0,8,8,'#ffe690')+line('M-5 -2L0 0V-6','#262044',2)+'</g>';
+  }
+  s+=box(.36,z+26,4,accent,lit,cap);
+  s+=polygon([[-.18,.18,z+30],[.18,.18,z+30],[0,0,z+57]],cap)+polygon([[.18,.18,z+30],[.18,-.18,z+30],[0,0,z+57]],lit);
+  s+=glow(0,-z-57,12)+ellipse(0,-z-57,3,3,'#fff7c2');peak=57;
+ }else if(kind===0){
+  s+=plane(-w*.41,-w*.41,z,w*.82,w*.82,'#27ad92');
+  for(const [u,v,k] of [[-.11,-.08,.93],[.09,-.105,.69],[-.087,.09,.65],[.09,.08,.47]])s+=tree(u,v,z,k,i!==6&&u>0);
+  peak=35;
+ }else if(kind===1){
+  const rad=n(w*dx*.61);
+  s+=ellipse(0,-z,rad+2,rad*.44,dark);
+  s+=group(0,-z,path('M-'+rad+' 0A'+rad+' '+rad+' 0 0 1 '+rad+' 0Q0 '+rad+' -'+rad+' 0',lit)+
+   path('M-'+rad+' 0Q-'+rad+' -'+rad+' 0 -'+rad+'Q-9 0 -2 '+n(rad*.45)+'Q-19 6 -'+rad+' 0',cap)+
+   line('M0 -'+rad+'Q16 -13 12 9M-'+rad+' 0Q0 '+rad+' '+rad+' 0',accent,2.3)+
+   glow(0,-rad-9,15)+twinkle(0,-rad-9,11,'#fff5b0'));
+  peak=rad+12;
+ }else if(kind===2){
+  s+=box(w*.65,z,10,lit,dark,cap)+box(w*.43,z+10,8,glass,dark,accent)+box(.1,z+18,5,lit,dark,cap);
+  s+=line('M0 -'+n(z+22)+'v-27',cap,2)+glow(0,-z-49,14,'pink')+ellipse(0,-z-49,2.6,2.6,'#ffd4ab','class="pulse"');
+  peak=49;
+ }else if(kind===3){
+  const a=w*.52,apex=[0,0,z+33];
+  s+=polygon([[-a,a,z],[a,a,z],apex],accent)+polygon([[a,a,z],[a,-a,z],apex],lit);
+  s+=line('M0 -'+n(z+32)+'v-20','#ded8ff',1.8)+path('M1 -'+n(z+52)+'l18 5-18 5Z','#ffbc5e');
+  peak=52;
+ }else{
+  const a=w*.5;
+  s+=polygon([[-a,a,z],[a,a,z],[0,a,z+25]],cap)+polygon([[0,a,z+25],[0,-a,z+25],[a,-a,z],[a,a,z]],'#dc496b');
+  for(let k=-4;k<5;k++){
+   let v=k*w/9;
+   s+=line('M'+point(0,v,z+25)+'L'+point(a,v,z),'#ff956e',1.6);
+  }
+  s+=block(.065,-.12,z+13,.08,.08,20,lit,dark,cap);peak=33;
+ }
+ return {s,h,top:n(z+peak)};
+}
+function sail(x,y,k,flip=1){
+ const hull=path('M-29 0Q0 9 31 -3L19 9Q0 15 -20 9Z','#191947')+line('M-28 1Q0 11 30 -2','#ffae63',3)+
+  line('M0 3V-59','#dee7ff',2)+path('M-3 -55Q-29 -18 -26 -6L-3 -3Z','#ffeabd')+
+  path('M3 -46L23 -7L3 -4Z','#9edcf2')+path('M-2 -58l-14 5 14 4Z','#ff8071')+glow(0,0,15)+ellipse(0,0,3,3,'#fff4a7');
+ return group(x,y,'<g transform="scale('+flip*k+' '+k+')">'+line('M-35 12h55m-45 6h37m-19 7h13','#70eafd',2,'opacity=".5"')+'<g class="float">'+hull+'</g></g>');
+}
+function port(){
+ let s='',r=rand(97);
+ for(const {x,y} of plots){
+  for(let k=0;k<46;k++){
+   const a=r()*2-1, b=r(), len=(1-b)*30+3;
+   s+=line('M'+n(x+a*dx*.99)+' '+n(y+dy*(1-Math.abs(a))+23+b*(small?53:89))+'h'+n(len),
+     ['#ffb574','#99eeff','#45a7ee','#ba9eff'][k%4],n((1-b)*2+.6),'opacity="'+n((1-b)*.46+.05)+'"');
+  }
+ }
+ // A small landing and a striped beacon on a separate breakwater.
+ const jetty=box(.46,-15,10,'#404f87','#1d295e','#899dc2')+box(.36,-5,5,'#665087','#403469','#fab497')+
+  path('M-15 0L-8 -62H8L15 0Q0 9 -15 0','#ffeeca')+
+  path('M-12 -22L-10 -38Q0 -32 10 -38L12 -22Q0 -15 -12 -22','#ff6260')+
+  path('M4 4L3 -62H8L15 0Z','#25236555')+
+  ellipse(0,-61,15,6,'#282751')+path('M-9 -62v-16h18v16Q0 -56 -9 -62','#ffe999')+
+  path('M-15 -77L0 -90L15 -77Q0 -71 -15 -77','#ff665d')+line('M0 -90v-7','#ffe2b9',2)+
+  path('M0 -72l-162 -43v55Z','url(#beam)')+glow(0,-68,36)+ellipse(0,-68,4,5,'#fffece');
+ if(!small){
+  s+=group(-542,78,'<g transform="scale(-.84 .84)">'+jetty+'</g>')+sail(526,22,.95,-1)+sail(-394,maxY+84,1.05)+sail(368,maxY+87,.75,-1)+sail(557,maxY-3,.52);
+ }else{
+  s+=group(236,30,'<g transform="scale(.84)">'+jetty+'</g>')+sail(256,maxY+2,.9,-1)+sail(-250,-62,.8);
+ }
+ for(let j=0;j<11;j++){
+  let x=(j%2?-1:1)*(small?296+r()*24:480+r()*93),y=(r()*1.3-.13)*maxY;
+  if(small || j>3) s+=group(x,y,ellipse(0,3,7,2,'#54b7df')+ellipse(0,0,5,3,'#fc805b')+line('M0 -1v-8','#ffcc72',2)+glow(0,-8,10)+ellipse(0,-8,2,2,'#fff9a1'));
+ }
+ return s;
+}
+
+// Starhaven Tides: rules only. No DOM, so test.js can play it.
+const ROWS=[4,5,4,5,2];
+const CELLS=[];ROWS.forEach((len,row)=>{for(let k=0;k<len;k++)CELLS.push({col:2*k-len+1,row})});
+const NEAR=CELLS.map(a=>CELLS.map((b,j)=>Math.abs(a.col-b.col)===1&&Math.abs(a.row-b.row)===1?j:-1).filter(j=>j>=0));
+const KIND=[
+ {t:0,name:'Garden',rule:'1 point, +1 for each neighbor'},
+ {t:1,name:'Stage',rule:'2 points, +2 for each different kind of neighbor'},
+ {t:2,name:'School',rule:'8 points, but only 2 next to a Market or Stage'},
+ {t:3,name:'Market',rule:'1 point, +3 per Home next to it, but just 1 in total if next to another Market'},
+ {t:4,name:'Home',rule:'2 points, +2 for each Garden next to it'}
+];
+const BOONS={
+ allot:['Kitchen Gardens','Each Garden gets +1 for every Home next to it'],
+ choir:['Harbor Choir','Each Home gets +2 for every Stage next to it'],
+ walls:['Thick Walls','A School still scores 8 next to one Market or Stage, but not next to two of them'],
+ night:['Night Shift','Markets next to each other keep all their points'],
+ walk:['Boardwalk','Every building next to the water gets +2'],
+ tall:['Taller Towers','Buildings can grow to 4 levels, not 3'],
+ lamp:['Lamp Oil','Two extra card swaps, whenever you like'],
+ crane:['Harbor Crane','Remove two buildings, whenever you like']
+};
+// The rule on a card, as it is after the upgrades chosen so far.
+const CHANGED={
+ 0:['allot','1 point, +2 for each Home next to it, +1 for each other neighbor'],
+ 2:['walls','8 points, but 2 if two or more neighbors are Markets or Stages'],
+ 3:['night','1 point, +3 per Home next to it'],
+ 4:['choir','2 points, +2 for each Garden or Stage next to it']
+};
+function rule(g,type){const c=CHANGED[type];return c&&g.boons.includes(c[0])?c[1]:KIND[type].rule}
+const TARGETS=[16,46,79,114,158], PER_TIDE=4;
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function newGame(seed){
+ const g={seed,draws:0,board:CELLS.map(()=>null),boons:[],hand:[],turn:0,tide:0,redraws:1,cranes:0,phase:'play',offer:[]};
+ g.hand=hand(g);return g;
+}
+function rnd(g){return mulberry((g.seed+ (++g.draws)*7919)>>>0)()}
+function draw(g){return Math.floor(rnd(g)*5)}
+// Three equal cards leave nothing to choose, so the last one drawn is drawn again.
+function vary(g,h,i){while(h[0]===h[1]&&h[1]===h[2])h[i]=draw(g);return h}
+function hand(g){return vary(g,[draw(g),draw(g),draw(g)],2)}
+// The kind with the bonus. It is a different kind in every tide than in the tide before.
+function festival(g,t=g.tide){
+ const r=mulberry(((g.seed^Math.imul(t+1,2654435761))>>>0))();if(!t)return Math.floor(r*5);
+ const last=festival(g,t-1),f=Math.floor(r*4);return f<last?f:f+1;
+}
+function cellScore(g,board,i){
+ const c=board[i];if(!c)return 0;
+ const has=k=>g.boons.includes(k), n=NEAR[i].map(j=>board[j]).filter(Boolean), count=t=>n.filter(x=>x.type===t).length;
+ let v;
+ if(c.type===0)v=1+n.length+(has('allot')?count(4):0);
+ else if(c.type===1)v=2+2*new Set(n.map(x=>x.type)).size;
+ else if(c.type===2)v=count(1)+count(3)<=(has('walls')?1:0)?8:2;
+ else if(c.type===3)v=count(3)&&!has('night')?1:1+3*count(4);
+ else v=2+2*count(0)+(has('choir')?2*count(1):0);
+ return Math.round(v*c.level*(c.type===festival(g)?1.5:1))+(has('walk')&&NEAR[i].length<4?2:0);
+}
+function total(g,board=g.board){let s=0;for(let i=0;i<board.length;i++)s+=cellScore(g,board,i);return s}
+function maxLevel(g){return g.boons.includes('tall')?4:3}
+function canPlace(g,i,type){const c=g.board[i];return !c||(c.type===type&&c.level<maxLevel(g))}
+function after(g,i,type){const b=g.board.slice(),c=b[i];b[i]=c?{type,level:c.level+1}:{type,level:1};return b}
+function gain(g,i,h){return total(g,after(g,i,g.hand[h]))-total(g)}
+function stuck(g){return !g.hand.some(t=>g.board.some((_,i)=>canPlace(g,i,t)))&&!g.redraws&&!g.cranes}
+function place(g,i,h){
+ if(g.phase!=='play'||!canPlace(g,i,g.hand[h]))return false;
+ g.board=after(g,i,g.hand[h]);g.hand[h]=draw(g);vary(g,g.hand,h);g.turn++;
+ if(g.turn%PER_TIDE===0){
+  if(total(g)<TARGETS[g.tide])g.phase='lost';
+  else if(g.tide===TARGETS.length-1)g.phase='won';
+  else{const left=Object.keys(BOONS).filter(k=>!g.boons.includes(k));
+   const a=left.splice(Math.floor(rnd(g)*left.length),1)[0],b=left.splice(Math.floor(rnd(g)*left.length),1)[0];
+   g.offer=[a,b];g.phase='boon';}
+ }
+ if(g.phase==='play'&&stuck(g))g.phase='lost';
+ return true;
+}
+function takeBoon(g,k){
+ if(g.phase!=='boon'||!g.offer.includes(k))return false;
+ g.boons.push(k);if(k==='lamp')g.redraws+=2;if(k==='crane')g.cranes+=2;
+ g.tide++;g.redraws++;g.offer=[];g.phase='play';return true;
+}
+function redraw(g){if(g.phase!=='play'||!g.redraws)return false;g.redraws--;g.hand=hand(g);if(stuck(g))g.phase='lost';return true}
+function demolish(g,i){if(g.phase!=='play'||!g.cranes||!g.board[i])return false;g.cranes--;g.board[i]=null;return true}
+
+const $=id=>document.getElementById(id), city=$('city'), sea=$('sea'), reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const dx=108, dy=54;
+// Upright on a phone: rows and columns change places, so the same lots still touch and each one is wider.
+let small, maxY, plots, order;
+function layout(){small=innerWidth<1000&&innerHeight>innerWidth;maxY=(small?8:4)*dy;
+ plots=CELLS.map((c,i)=>small?{x:(c.row-2)*dx,y:(c.col+4)*dy,id:i}:{x:c.col*dx,y:c.row*dy,id:i});
+ order=plots.slice().sort((a,b)=>a.y-b.y||a.x-b.x);document.body.classList.toggle('upright',small)}
+layout();
+let ideas=[], g, sel=0, cursor=null, last=6, crane=false, muted=false, best=0, ac, touch=false;
+const HEIGHT=[0,4,7,9.7,12.3];
+const store={get(k){try{return localStorage.getItem('starhaven.tides.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('starhaven.tides.'+k,v)}catch{}}};
+const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+function note(t){$('note').textContent=t}
+function chime(k,low){
+ if(muted)return;try{ac=ac||new AudioContext();const scale=[0,2,4,7,9,12,14,16];
+ for(let j=0;j<Math.min(8,Math.max(1,k));j++){const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+j*.07;
+  o.type='triangle';o.frequency.value=(low?196:392)*Math.pow(2,scale[j]/12);
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.12,t+.015);v.gain.exponentialRampToValueAtTime(.001,t+.45);
+  o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.5)}}catch{}
+}
+function emptyLot(){return polygon([[-.2,-.2,1],[.2,-.2,1],[.2,.2,1],[-.2,.2,1]],'#ffffff10','stroke="#cfe0ff" stroke-width="1.5" stroke-dasharray="5 6"')+line('M-7 0h14M0 -5v10','#cfe0ff',1.6,'opacity=".6"')}
+function badge(v,color,top,k){return '<g transform="translate(0 '+-(top+2+11*k)+') scale('+k+')"><rect x="-17" y="-11" width="34" height="21" rx="10" fill="#0d1440" stroke="'+color+'" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">'+v+'</text></g>'}
+// A Garden is a stack of planted terraces, one for each level.
+function garden(n){
+ const [,lit,dark,cap]=themes[0],W=l=>.72-.15*l,z=l=>5+l*21;let s=box(.8,0,5,'#4f4988','#2e2e62',cap);
+ for(let l=0;l<n;l++){const r=W(l)/2-.07;s+=box(W(l),z(l),16,lit,dark,cap)+plane(-W(l)*.45,-W(l)*.45,z(l)+16,W(l)*.9,W(l)*.9,'#27ad72')+
+  tree(-r,-r,z(l)+16,.6)+tree(-r,.02,z(l)+16,.62,l%2===0)+tree(.02,-r,z(l)+16,.62,l%2===1)}
+ for(let l=n-1;l>=0;l--){const r=W(l)/2-.07;s+=tree(r,-r,z(l)+16,.6,l%2===0)+tree(-r,r,z(l)+16,.6)+(l===n-1?tree(-.02,-.02,z(l)+16,1):'')+tree(r,0,z(l)+16,.55)+tree(0,r,z(l)+16,.55,l%2===1)+tree(r,r,z(l)+16,.6)}
+ return {s,top:z(n-1)+50};
+}
+function building(i,c){if(c.type===0)return garden(c.level);ideas[i]={votes:HEIGHT[c.level],type:c.type};return tower(i)}
+function scene(){
+ const minY=small?-215:-245,width=small?672:1190,height=maxY+(small?120:135)-minY;
+ city.setAttribute('viewBox',[-width/2,minY,width,height].join(' '));
+ city.innerHTML=defs+'<g id="land">'+port()+order.map(({x,y,id})=>group(x,y,tile(id),'data-lot="'+id+'"')).join('')+'</g><g id="near" pointer-events="none"></g><g id="blocks"></g><g id="over" pointer-events="none"></g><g id="fx" pointer-events="none"></g>';
+ const fleet=$('fleet');fleet.setAttribute('viewBox',city.getAttribute('viewBox'));fleet.replaceChildren(...[...$('land').children].filter(n=>n.querySelector('.float')));
+ blocks();
+}
+// Numbers stand on the roofs. Where two would meet, the one farther back moves up.
+function badges(){
+ const at1=city.getScreenCTM(),k=Math.min(2,Math.max(1,11/13/(at1?at1.a:1))); // at least 11 pixels high on the screen
+ const put=[];return order.filter(p=>g.board[p.id]).reverse().map(({x,y,id})=>{const c=g.board[id];let at=y-building(id,c).top;
+  // The small margin matters: without it, rounding can call a number that was just moved too close again, forever.
+  for(let again=true;again;){again=false;for(const q of put)if(Math.abs(q.x-x)<38*k&&Math.abs(q.at-at)<23*k-.01){at=q.at-23*k;again=true}}
+  put.push({x,at});return group(x,y,badge(cellScore(g,g.board,id),themes[c.type][4],y-at,k))}).join('')}
+function blocks(){
+ $('blocks').innerHTML=order.map(({x,y,id})=>{const c=g.board[id];
+  return group(x,y,c?building(id,c).s+foreground(id):emptyLot(),c?'pointer-events="none"':'data-lot="'+id+'"')}).join('')+
+  '<g pointer-events="none">'+badges()+'</g>';
+ overlay();
+}
+function tideHint(){if(g.phase!=='play'||g.tide!==TARGETS.length-1||total(g)<TARGETS[g.tide])return '';
+ const left=PER_TIDE-g.turn%PER_TIDE,t=total(g),goal=t<185?185:t<215?215:0;
+ return 'Target reached, '+left+' turn'+(left>1?'s':'')+' left. '+(goal?(goal-t)+' more point'+(goal-t>1?'s':'')+' for '+(goal===185?'two':'three')+' stars. ':'You have all three stars. ')}
+const again=()=>touch?'. Tap again to build':'';
+function overlay(){
+ const o=$('over');if(!o)return;o.innerHTML='';$('near').innerHTML='';
+ if(cursor===null||g.phase!=='play'){return}
+ const {x,y}=plots[cursor], diamond=(c,w,p=plots[cursor])=>group(p.x,p.y,polygon([[-.45,-.45,2],[.45,-.45,2],[.45,.45,2],[-.45,.45,2]],'none','stroke="'+c+'" stroke-width="'+w+'"'));
+ if(crane){o.innerHTML=diamond('#ff6375',4);note(g.board[cursor]?'Remove this '+KIND[g.board[cursor].type].name+'?'+(touch?' Tap again.':''):'Choose a building to remove.');return}
+ const type=g.hand[sel], ok=canPlace(g,cursor,type);
+ let s=diamond(ok?'#ffdb73':'#ff6375',3);
+ if(ok){
+  $('near').innerHTML=NEAR[cursor].map(j=>diamond('#ffdb7390',2,plots[j])).join('');
+  const b=g.board.slice(),c=b[cursor];b[cursor]={type,level:c?c.level+1:1};
+  s+=group(x,y,building(cursor,b[cursor]).s,'opacity=".62"');
+  for(const j of NEAR[cursor])if(g.board[j]){const d=cellScore(g,b,j)-cellScore(g,g.board,j);
+   if(d)s+=group(plots[j].x,plots[j].y-building(j,g.board[j]).top-28,'<text text-anchor="middle" font-size="22" font-weight="800" stroke="#0b1031" stroke-width="5" paint-order="stroke" fill="'+(d>0?'#75fbd8':'#ff8a8a')+'">'+(d>0?'+':'')+d+'</text>')}
+  const gn=total(g,b)-total(g);
+  s+=group(x,y-building(cursor,b[cursor]).top-22,'<text text-anchor="middle" font-size="34" font-weight="800" stroke="#0b1031" stroke-width="7" paint-order="stroke" fill="'+(gn>0?'#ffdb73':'#ff8a8a')+'">'+(gn>=0?'+':'')+gn+'</text>');
+  const own=cellScore(g,b,cursor)-(c?cellScore(g,g.board,cursor):0),nb=gn-own,sg=n=>n===0?'0':(n>0?'+':'\u2212')+Math.abs(n);
+  note(tideHint()+(c?'Make this '+KIND[type].name+' taller':'Build a '+KIND[type].name)+': '+sg(gn)+(Math.abs(gn)===1?' point':' points')+(nb<0?' ('+sg(own)+' here, '+sg(nb)+' next door)':'')+again());
+ }else note(tideHint()+(g.board[cursor].level>=maxLevel(g)?'This '+KIND[g.board[cursor].type].name+' is as tall as it can get.':'Only a '+KIND[g.board[cursor].type].name+' card fits here.'));
+ o.innerHTML=s;
+}
+function burst(i,v){
+ const {x,y}=plots[i],fx=$('fx');
+ fx.insertAdjacentHTML('beforeend',group(x,y-60,'<text text-anchor="middle" font-size="40" font-weight="800" stroke="#0b1031" stroke-width="7" paint-order="stroke" fill="#ffdb73">'+(v>=0?'+':'')+v+'</text>'));
+ const t=fx.lastElementChild;
+ if(!reduce.matches){t.firstElementChild.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-70px)',opacity:0}],{duration:1100,easing:'ease-out'}).onfinish=()=>t.remove();
+  for(let j=0;j<14;j++){const a=Math.PI*j/7;fx.insertAdjacentHTML('beforeend',group(x,y-30,twinkle(0,0,5+j%4,j%2?'#ffe560':'#fffac2')));const f=fx.lastElementChild;
+   f.firstElementChild.animate([{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:'translate('+Math.cos(a)*90+'px,'+Math.sin(a)*60+'px)'}],{duration:800,easing:'ease-out'}).onfinish=()=>f.remove()}
+ }else setTimeout(()=>t.remove(),900);
+}
+function hud(){
+ const s=total(g),t=TARGETS[g.tide];if(s>best){best=s;store.set('best',best)}
+ $('tide').textContent=(g.tide+1)+' / '+TARGETS.length;
+ const fe=festival(g);$('fest').textContent=KIND[fe].name+' ×1.5';$('fest').style.color=themes[fe][4];
+ $('left').textContent=g.phase==='play'?PER_TIDE-g.turn%PER_TIDE:0;
+ $('score').textContent=s+' / '+t;$('fill').style.width=Math.min(100,100*s/t)+'%';
+ $('best').textContent=best;
+ store.set('run',JSON.stringify(g));
+ for(const id of ['rules','rules2'])$(id).innerHTML=rules();
+ $('hand').replaceChildren(...g.hand.map((type,h)=>{const b=document.createElement('button');b.className='card';b.style.setProperty('--c',themes[type][4]);b.setAttribute('aria-pressed',h===sel&&!crane);
+  b.innerHTML='<strong><i></i>'+KIND[type].name+(type===fe?'<u>×1.5</u>':'')+'</strong><span>'+rule(g,type)+'</span><em>key '+(h+1)+'</em>';b.onclick=()=>pick(h);return b}));
+ $('redraw').textContent='New cards · '+g.redraws;$('redraw').disabled=!g.redraws||g.phase!=='play';
+ $('crane').textContent='Remove · '+g.cranes;$('crane').hidden=!g.cranes;$('crane').setAttribute('aria-pressed',crane);
+ document.querySelector('aside').classList.toggle('full',g.boons.length>2);
+ $('boons').innerHTML=$('mine').innerHTML=g.boons.length?g.boons.map(k=>'<li><b>'+BOONS[k][0]+'</b>'+BOONS[k][1]+'</li>').join(''):'<li>Beat the first tide to choose an upgrade.</li>';
+}
+function pick(h){sel=h;crane=false;hud();overlay();chime(1)}
+function act(i){
+ if(g.phase!=='play')return;
+ if(crane){if(demolish(g,i)){crane=false;chime(3,true);blocks();hud();note('Removed.')}return}
+ const before=total(g),phase=g.phase,tideWas=g.tide,boonsWas=g.boons.length;
+ if(!place(g,i,sel)){overlay();chime(1,true);return}
+ const gained=total(g)-before;chime(Math.ceil(gained/2));
+ last=i;cursor=null;blocks();hud();burst(i,gained);note(tideHint());
+ if(g.phase==='play'&&g.turn%PER_TIDE===PER_TIDE-1&&total(g)<TARGETS[g.tide]){const need=TARGETS[g.tide]-total(g),can=g.hand.some((t,h)=>CELLS.some((_,i)=>canPlace(g,i,t)&&gain(g,i,h)>=need));
+  note('Last turn before the tide, and you need '+need+' more point'+(need>1?'s':'')+'.'+(!can&&g.redraws?' Try the New cards button.':''))}
+ if(g.phase!==phase){wave(g.phase==='lost'&&!full());setTimeout(settle,reduce.matches?50:1300)}
+}
+function wave(high){
+ if(reduce.matches)return;const w=$('wave');
+ w.animate(high?[{transform:'translateY(calc(100% + 50px))'},{transform:'translateY(18%)',offset:.75},{transform:'translateY(22%)'}]:[{transform:'translateY(calc(100% + 50px))'},{transform:'translateY(66%)',offset:.55},{transform:'translateY(calc(100% + 50px))'}],{duration:high?1500:1300,easing:'ease-in-out',fill:high?'forwards':'none'});
+}
+function calm(){$('wave').getAnimations().forEach(x=>x.cancel())}
+const change=d=>(d>0?': +':': \u2212')+Math.abs(d)+(Math.abs(d)===1?' point.':' points.');
+// What the new upgrade changed, then what the bonus changed by moving on.
+function upgrade(k){const was=total(g);takeBoon(g,k);g.tide--;const mid=total(g);g.tide++;const up=mid-was,bonus=total(g)-mid;
+ $('boon').close();boat();blocks();hud();note((up?BOONS[k][0]+change(up)+' ':'')+'The bonus moved to '+KIND[festival(g)].name+'s'+(bonus?change(bonus):'.'))}
+// The game can also end between two tides: no card fits and no swap is left.
+const full=()=>g.phase==='lost'&&g.turn<PER_TIDE*(g.tide+1);
+function settle(){
+ const s=total(g);
+ if(g.phase==='boon'){
+  chime(8);$('boonline').textContent='You have '+s+' points, and the next tide needs '+TARGETS[g.tide+1]+' in total. Choose one upgrade to keep.';
+  $('offer').replaceChildren(...g.offer.map(k=>{const b=document.createElement('button');b.className='boon';b.innerHTML='<strong>'+BOONS[k][0]+'</strong><span>'+BOONS[k][1]+'</span>';
+   b.onclick=()=>upgrade(k);return b}));
+  $('boon').showModal();
+ }else if(g.phase==='won'||g.phase==='lost'){
+  const won=g.phase==='won',stars=won?1+(s>=185)+(s>=215):0;chime(won?8:3,!won);
+  $('endtitle').textContent=won?'You beat all five tides':full()?'No card fits anywhere':'The tide came in';$('stars').innerHTML=won?'<b>'+'★'.repeat(stars)+'</b>'+'★'.repeat(3-stars):'';
+  $('endline').textContent=won?'You finished with '+s+' points'+(stars<3?'. '+'You needed '+(stars===1?'185 points for two':'215 points for all three')+' stars.':', and that is all three stars.'):full()?'You have no moves left, so the game ends here with '+s+' points.':'Tide '+(g.tide+1)+' needed '+TARGETS[g.tide]+' points and you had '+s+'. Put Homes next to Gardens, and Markets next to Homes.';
+  $('today').textContent=g.seed===today()?'Everyone who plays on this date gets this harbor.':'';$('copy').textContent='Copy my score';$('end').showModal();
+ }
+}
+let boats=0;const coarse=matchMedia('(pointer: coarse)').matches;
+function boat(){boats++;const side=boats%2?1:-1;$('fleet').insertAdjacentHTML('beforeend',sail(side*(430+boats*38),-190+boats*66,.7,-side))}
+function start(seed,saved){
+ calm();g=saved||newGame(seed);sel=0;cursor=null;last=6;crane=false;boats=0;document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ $('harbour').textContent=seed===today()?'Today\u2019s harbor':'Harbor '+seed;scene();hud();note(coarse?'Pick a card, then tap a spot to see its points.':'Pick a card, then click a spot to build. Hover over a spot to see its points.');
+ if(!best&&!saved&&!coarse){cursor=6;overlay()}
+}
+function move(key){
+ if(cursor===null){cursor=last;if(!g.board[last])return}
+ const from=plots[cursor],dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[key];
+ let bestd=1e9,to=cursor;for(const p of plots){const ex=p.x-from.x,ey=p.y-from.y,along=ex*dir[0]+ey*dir[1];if(along<=0)continue;
+  const d=Math.hypot(ex,ey*2)+Math.abs(ex*dir[1]+ey*dir[0])*2;if(d<bestd){bestd=d;to=p.id}}
+ cursor=to;
+}
+const lot=e=>{const n=e.target.closest&&e.target.closest('[data-lot]');return n?+n.dataset.lot:null};
+city.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch'});
+city.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;touch=false;const i=lot(e);if(i!==null&&i!==cursor){cursor=i;overlay()}});
+city.addEventListener('pointerleave',e=>{if(e.pointerType==='touch')return;cursor=null;overlay();note(tideHint())});
+city.addEventListener('click',e=>{const i=lot(e);if(i===null)return;const seen=cursor===i;cursor=i;if(touch&&!seen){overlay();chime(1)}else act(i)});
+addEventListener('keydown',e=>{
+ touch=false;
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(document.querySelector('dialog[open]'))return;
+ if(e.key==='Enter'&&(g.phase==='won'||g.phase==='lost')){e.preventDefault();start(g.seed);return}
+ if(/^[123]$/.test(e.key))pick(e.key-1);
+ else if(e.key.startsWith('Arrow')){e.preventDefault();document.activeElement.blur();move(e.key);overlay()}
+ else if((e.key==='Enter'||e.key===' ')&&cursor!==null&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();act(cursor)}
+ else if(e.key==='r'||e.key==='R')$('redraw').click();
+ else if(e.key==='d'||e.key==='D')$('crane').click();
+ else if(e.key==='h'||e.key==='H')$('help').showModal();
+ else if(e.key==='m'||e.key==='M')$('mute').click();
+ else if(e.key==='n'||e.key==='N')$('new').click();
+});
+$('boon').addEventListener('close',()=>{if(g.phase==='boon')$('boon').showModal()});
+$('end').addEventListener('close',()=>{if(g.phase==='won'||g.phase==='lost')note('This game is over. The New button at the top starts another one.')});
+$('redraw').onclick=()=>{if(redraw(g)){chime(2);hud();overlay();if(g.phase==='lost')settle()}};
+$('crane').onclick=()=>{if(g.cranes){crane=!crane;hud();overlay()}};
+$('mute').onclick=()=>{muted=!muted;store.set('muted',muted?1:0);$('mute').textContent=muted?'Sound off':'Sound on'};
+$('helpbtn').onclick=()=>$('help').showModal();
+// In the middle of a game the first press only asks.
+let asked='';$('new').onclick=()=>{const at=g.seed+'/'+g.turn;if(g.phase==='play'&&g.turn&&asked!==at){asked=at;note('Your harbor is still here. To leave it and start another one, press New.');return}
+ asked='';start(1+Math.floor(Math.random()*99999))};
+$('again').onclick=()=>start(g.seed);
+$('random').onclick=()=>start(1+Math.floor(Math.random()*99999));
+$('copy').onclick=async()=>{const s=total(g),won=g.phase==='won',t='Starhaven Tides, '+(g.seed===today()?new Date().toLocaleDateString('en-US',{month:'long',day:'numeric'}):'harbor '+g.seed)+': '+(won?'beat all five tides with '+s+' points '+'★'.repeat(1+(s>=185)+(s>=215)):'reached tide '+(g.tide+1)+' of 5')+'\n'+location.origin+location.pathname+(g.seed===today()?'':'?seed='+g.seed);
+ try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('today').textContent=t}};
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+// After a click or a closed window the keys belong to the board again, so Enter builds and does not press the last button.
+const toBoard=()=>document.activeElement.blur();
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',toBoard));
+document.querySelectorAll('nav button,.tools button').forEach(b=>b.addEventListener('click',e=>{if(e.detail&&document.activeElement===b)toBoard()}));
+let resizing;addEventListener('resize',()=>{cancelAnimationFrame(resizing);resizing=requestAnimationFrame(()=>{seaArt();const was=small;layout();if(was!==small){cursor=null;scene()}else blocks()})});
+muted=store.get('muted')==='1';if(muted)$('mute').textContent='Sound off';best=+store.get('best')||0;
+const q=new URLSearchParams(location.search);
+seaArt();
+let kept=null;try{kept=JSON.parse(store.get('run'))}catch{}
+const back=kept&&!q.has('seed')&&!q.has('demo')&&kept.turn>0&&(kept.phase==='play'||kept.phase==='boon')&&Array.isArray(kept.board)&&kept.board.length===CELLS.length;
+start(back?kept.seed:+q.get('seed')||today(),back?kept:undefined);
+if(back){note('Welcome back. Your harbor is as you left it.');if(g.phase==='boon')settle()}
+if(!store.get('helped')&&!q.has('demo')){$('help').showModal();store.set('helped',1)}
+if(q.has('demo')){let k=0;const step=()=>{if(g.phase==='boon'){takeBoon(g,g.offer[0]);boat()}
+ let m=null;for(let h=0;h<3;h++)for(let i=0;i<20;i++)if(canPlace(g,i,g.hand[h])){const v=gain(g,i,h);if(!m||v>m[0])m=[v,i,h]}
+ if(m&&g.phase==='play'){sel=m[2];place(g,m[1],sel)}if(++k<+q.get('demo'))step()};step();blocks();hud();cursor=CELLS.findIndex((_,i)=>canPlace(g,i,g.hand[sel]));overlay()}
+
+function rules(){return KIND.map(k=>'<li style="--c:'+themes[k.t][4]+'"><b><i></i>'+k.name+'</b>'+rule(g,k.t)+'</li>').join('')}
+</script></body></html>
