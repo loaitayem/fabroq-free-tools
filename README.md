@@ -1,4 +1,4 @@
-# Eighteen small free tools
+# Nineteen small free tools
 
 They run in your browser, with no account. Nothing you paste or open is sent anywhere.
 
@@ -19,6 +19,7 @@ They run in your browser, with no account. Nothing you paste or open is sent any
 - [Spreadsheet Check](https://loaitayem.github.io/fabroq-free-tools/spreadsheet-check/): the macros, outside links and web formulas in an Excel file, before you open it.
 - [PDF Check](https://loaitayem.github.io/fabroq-free-tools/pdf-check/): the scripts, auto-run actions, hidden files and links in a PDF, before you open it.
 - [Qubit Steps](https://loaitayem.github.io/fabroq-free-tools/qubit-steps/): twelve short puzzles that teach quantum gates, with two qubits that the page calculates exactly.
+- [Barrel Road](https://loaitayem.github.io/fabroq-free-tools/barrel-road/): the barrel and gate game from the zombie ads, free in the browser.
 - [Clean-Up Quest](https://loaitayem.github.io/fabroq-free-tools/cleanup-quest/): ten messy rows, six mistakes, ninety seconds.
 
 The samples are invented. The scanner makes estimates; check them against your own statement. Cash Runway shows month-end balances and is a planning aid, not financial advice.
