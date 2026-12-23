@@ -78,9 +78,9 @@ dialog ol{padding-left:22px;color:#e3e8ff;display:grid;gap:9px;margin-bottom:18p
 @media(max-width:999px) and (orientation:portrait){
  header{height:auto;flex-wrap:wrap;gap:8px 10px;padding:max(10px,env(safe-area-inset-top)) 12px 0}
  h1{font-size:20px}nav{gap:6px;order:1}.stats{order:2}nav button{padding:9px 11px;font-size:13px;border-radius:11px}
- .stats{display:flex;width:100%;gap:10px;align-items:flex-start;justify-content:space-between}
- .stat small{letter-spacing:.2px;font-size:11px;text-transform:none;white-space:nowrap}.stat span{font-size:17px}#goal{flex:1;max-width:130px}
- #city,#fleet{top:104px;height:calc(100% - 104px - 226px)}
+ .stats{display:flex;width:100%;gap:calc(10px*var(--fit,1));align-items:flex-start;justify-content:space-between}
+ .stat small{letter-spacing:.2px;font-size:calc(var(--label,11px)*var(--fit,1));text-transform:none;white-space:nowrap}.stat span{font-size:calc(var(--value,17px)*var(--fit,1))}#goal{flex:1;max-width:130px}
+ #city,#fleet{top:calc(104px + var(--push,0px));height:calc(100% - 104px - var(--push,0px) - 226px)}
  footer{height:auto;bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:9px;padding:0 10px}
  #hand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end}
  .card{width:auto;height:126px;padding:10px;border-radius:14px;justify-content:flex-start;gap:7px}.card strong{font-size:16px;gap:6px;flex-wrap:wrap}.card span{font-size:12px}.card em{display:none}.card u{position:absolute;top:-9px;right:8px}
@@ -99,15 +99,16 @@ dialog ol{padding-left:22px;color:#e3e8ff;display:grid;gap:9px;margin-bottom:18p
  .tools{flex-direction:row;width:100%;min-width:0}.tools button{flex:1;padding:6px 2px;font-size:12px;white-space:nowrap}#note{left:0;right:210px;bottom:4px;font-size:13px}dialog{--p:18px}
 }
 @media(min-width:700px) and (max-width:999px) and (orientation:portrait){
- header{padding:16px 24px 0}h1{font-size:28px}nav button{font-size:16px;padding:11px 16px}.stat small{font-size:14px}.stat span{font-size:24px}#goal{max-width:260px}
- #city,#fleet{top:130px;height:calc(100% - 130px - 260px)}footer{padding:0 24px;gap:12px}.card{height:140px;padding:16px}.card strong{font-size:22px}.card span{font-size:16px;line-height:1.3}.tools button{font-size:17px}#note{bottom:232px;font-size:19px}
+ header{padding:16px 24px 0}h1{font-size:28px}nav button{font-size:16px;padding:11px 16px}.stats{--label:14px;--value:24px}#goal{max-width:260px}
+ #city,#fleet{top:calc(130px + var(--push,0px));height:calc(100% - 130px - var(--push,0px) - 260px)}footer{padding:0 24px;gap:12px}.card{height:140px;padding:16px}.card strong{font-size:22px}.card span{font-size:16px;line-height:1.3}.tools button{font-size:17px}#note{bottom:232px;font-size:19px}
 }
 #city{overflow:visible}.card{position:relative}
-@media(max-width:374px) and (orientation:portrait){h1{font-size:16px}header{gap:8px 6px;padding-left:10px;padding-right:10px}nav{gap:4px}nav button{padding:9px 8px;font-size:12px}.stats{gap:10px}.stat span{font-size:15px}.card{height:118px;padding:7px}.card span{font-size:10.5px}.card strong{font-size:14px;gap:5px}.card strong i{width:10px;height:10px}}
-@media(max-width:999px) and (orientation:portrait){#owned{top:104px;right:12px;font-size:12px}}
+@media(max-width:374px) and (orientation:portrait){h1{font-size:16px}header{gap:8px 6px;padding-left:10px;padding-right:10px}nav{gap:4px}nav button{padding:9px 8px;font-size:12px}.stats{--value:15px}.card{height:118px;padding:7px}.card span{font-size:10.5px}.card strong{font-size:14px;gap:5px}.card strong i{width:10px;height:10px}}
+/* On an upright screen the upgrades stand in the header, under the numbers, so a wider letter moves them down together. */
+@media(max-width:999px) and (orientation:portrait){#owned{position:static;order:3;width:100%;margin-top:-4px;font-size:12px}header.tight h1{font-size:16px}header.tight nav{gap:4px}header.tight nav button{padding:9px 7px;font-size:11.5px}}
 @media(max-height:480px) and (min-width:560px){#owned{top:46px;font-size:12px;right:220px}}
-@media(min-width:700px) and (max-width:999px) and (orientation:portrait){#owned{top:134px;left:24px;right:24px;font-size:17px}}
-@media(max-width:374px) and (orientation:portrait){#owned{top:99px;left:10px;padding:0 2px;gap:0 12px;font-size:11px;line-height:1.15}}
+@media(min-width:700px) and (max-width:999px) and (orientation:portrait){#owned{font-size:17px}}
+@media(max-width:374px) and (orientation:portrait){#owned{padding:0 2px;gap:0 12px;font-size:11px;line-height:1.15}}
 .tools button{white-space:nowrap}@media(min-width:1001px) and (max-width:1100px){.tools button{padding-left:8px;padding-right:8px;font-size:14px}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="star" d="M12 1.6 15.1 8.1 22.2 9.1 17.1 14.2 18.3 21.5 12 18 5.7 21.5 6.9 14.2 1.8 9.1 8.9 8.1Z"/></defs></svg>
@@ -117,9 +118,8 @@ dialog ol{padding-left:22px;color:#e3e8ff;display:grid;gap:9px;margin-bottom:18p
 <div class="stats"><div class="stat"><small>Tide</small><span id="tide"></span></div><div class="stat"><small>Turns left</small><span id="left"></span></div><div class="stat"><small>Bonus</small><span id="fest"></span></div>
 <div class="stat" id="goal"><small>Points</small><span id="score"></span><div id="bar"><div id="fill"></div></div></div>
 <div class="stat" id="bestbox"><small>Best</small><span id="best"></span></div></div>
-<nav><button id="helpbtn">Rules</button><button id="mute">Sound on</button><button id="new">New</button></nav></header>
+<nav><button id="helpbtn">Rules</button><button id="mute">Sound on</button><button id="new">New</button></nav><button id="owned" aria-label="Your upgrades. Open the rules to see what your upgrades do." hidden></button></header>
 <aside><h2 id="harbour"></h2><ul id="rules"></ul><h2>Upgrades</h2><ul id="boons"></ul></aside>
-<button id="owned" aria-label="Your upgrades. Open the rules to see what your upgrades do." hidden></button>
 <div id="note" role="status"></div>
 <footer><div id="hand"></div><div class="tools"><button id="redraw"></button><button id="crane" hidden></button></div></footer>
 <dialog id="help"><div class="top"><h2>Build a harbor that beats the tide</h2><button class="close x" aria-label="Close the rules">✕</button></div>
@@ -435,7 +435,16 @@ let ideas=[], g, sel=0, cursor=null, last=6, crane=false, muted=false, best=0, a
 const HEIGHT=[0,4,7,9.7,12.3];
 const store={get(k){try{return localStorage.getItem('starhaven.tides.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('starhaven.tides.'+k,v)}catch{}}};
 const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
-function note(t){$('note').textContent=t}
+// The New button asks first in the middle of a game. The question counts only while it can be read: any other message ends it.
+let asked=false;
+function note(t){asked=false;$('note').textContent=t}
+function playOn(){if(asked){note(idle());overlay()}}
+// The plain address keeps one game. A harbor opened from a link keeps its own, so neither can replace the other.
+const q=new URLSearchParams(location.search);let link=+q.get('seed')||0;
+const read=k=>{try{return JSON.parse(store.get(k))}catch{return null}};
+function keep(){if(q.has('demo'))return;if(!link){store.set('run',JSON.stringify(g));return}
+ const all=(read('links')||[]).filter(r=>r&&r.seed!==link);if(g.phase==='play'||g.phase==='boon')all.push(g);store.set('links',JSON.stringify(all.slice(-12)))}
+function another(){const seed=1+Math.floor(Math.random()*99999);if(link){link=seed;try{history.replaceState(null,'','?seed='+seed)}catch{}}start(seed)}
 function chime(k,low){
  if(muted)return;try{ac=ac||new AudioContext();const scale=[0,2,4,7,9,12,14,16];
  for(let j=0;j<Math.min(8,Math.max(1,k));j++){const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+j*.07;
@@ -529,7 +538,7 @@ function hud(){
  $('left').textContent=g.phase==='play'?PER_TIDE-g.turn%PER_TIDE:0;
  $('score').textContent=s+' / '+t;$('fill').style.width=Math.min(100,100*s/t)+'%';
  $('best').textContent=best;
- store.set('run',JSON.stringify(g));
+ keep();
  for(const id of ['rules','rules2'])$(id).innerHTML=rules();
  $('hand').replaceChildren(...g.hand.map((type,h)=>{const b=document.createElement('button');b.className='card';b.style.setProperty('--c',themes[type][4]);b.setAttribute('aria-pressed',h===sel&&!crane);
   b.innerHTML='<strong><i></i>'+KIND[type].name+(type===fe?'<u>×1.5</u>':'')+'</strong><span>'+rule(g,type)+'</span><em>'+(h+1)+'</em>';b.onclick=()=>pick(h);return b}));
@@ -538,8 +547,9 @@ function hud(){
  document.querySelector('aside').classList.toggle('full',g.boons.length>2);
  $('owned').innerHTML=g.boons.map(k=>'<span>'+BOONS[k][0]+'</span>').join('');$('owned').hidden=!g.boons.length;
  $('boons').innerHTML=$('mine').innerHTML=g.boons.length?g.boons.map(k=>'<li><b>'+BOONS[k][0]+'</b>'+BOONS[k][1]+'</li>').join(''):'<li>Beat the first tide to choose an upgrade.</li>';
+ head();
 }
-function pick(h){const was=crane;sel=h;crane=false;hud();overlay();if(was&&cursor===null)note(idle());chime(1)}
+function pick(h){playOn();const was=crane;sel=h;crane=false;hud();overlay();if(was&&cursor===null)note(idle());chime(1)}
 // The keys belong to the board: the first one shows a spot, the nearest empty one to the last building.
 function show(){document.activeElement.blur();if(cursor!==null)return false;
  const far=p=>Math.hypot(p.x-plots[last].x,2*(p.y-plots[last].y)),free=plots.filter(p=>!g.board[p.id]).sort((a,b)=>far(a)-far(b));cursor=free.length?free[0].id:last;return true}
@@ -622,13 +632,12 @@ $('end').addEventListener('close',()=>{if(g.phase==='won'||g.phase==='lost')note
 $('redraw').onclick=()=>{if(redraw(g)){crane=false;chime(2);hud();overlay();if(cursor===null)note(idle());if(g.phase==='lost')settle()}};
 $('crane').onclick=()=>{if(g.cranes&&g.phase==='play'){crane=!crane;hud();overlay();if(cursor===null)note(idle())}};
 $('mute').onclick=()=>{muted=!muted;store.set('muted',muted?1:0);$('mute').textContent=muted?'Sound off':'Sound on'};
-$('helpbtn').onclick=()=>$('help').showModal();
-$('owned').onclick=()=>{$('help').showModal();document.querySelector('#help details').open=true;setTimeout(()=>$('mine').scrollIntoView({block:'center'}),30)};
+$('helpbtn').onclick=()=>{playOn();$('help').showModal()};
+$('owned').onclick=()=>{playOn();$('help').showModal();document.querySelector('#help details').open=true;setTimeout(()=>$('mine').scrollIntoView({block:'center'}),30)};
 // In the middle of a game the first press only asks.
-let asked='';$('new').onclick=()=>{const at=g.seed+'/'+g.turn;if(g.phase==='play'&&g.turn&&asked!==at){asked=at;note('Your harbor is still here. To leave it and start another one, press New.');return}
- asked='';start(1+Math.floor(Math.random()*99999))};
+$('new').onclick=e=>{if(g.phase==='play'&&g.turn&&(!asked||e.detail>1)){note('Your harbor is still here. To leave it and start another one, press New.');asked=true;return}another()};
 $('again').onclick=()=>start(g.seed);
-$('random').onclick=()=>start(1+Math.floor(Math.random()*99999));
+$('random').onclick=another;
 $('copy').onclick=async()=>{const s=total(g),won=g.phase==='won',t='Starhaven Tides, '+(g.seed===today()?new Date().toLocaleDateString('en-US',{month:'long',day:'numeric'}):'harbor '+g.seed)+': '+(won?'beat all five tides with '+s+' points '+'★'.repeat(1+(s>=185)+(s>=215)):'reached tide '+(g.tide+1)+' of 5')+'\n'+location.origin+location.pathname+(g.seed===today()?'':'?seed='+g.seed);
  try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('today').textContent=t}};
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -636,13 +645,18 @@ document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog')
 const toBoard=()=>document.activeElement.blur();
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',toBoard));
 document.querySelectorAll('nav button,.tools button').forEach(b=>b.addEventListener('click',e=>{if(e.detail&&document.activeElement===b)toBoard()}));
-let resizing;addEventListener('resize',()=>{cancelAnimationFrame(resizing);resizing=requestAnimationFrame(()=>{seaArt();const was=small;layout();if(was!==small){cursor=null;scene()}else blocks()})});
+// A wide letter would push the buttons under the title and the numbers off the screen: then they get smaller.
+function head(){const h=document.querySelector('header'),n=h.querySelector('nav'),t=h.querySelector('h1'),s=h.querySelector('.stats');h.classList.remove('tight');h.classList.toggle('tight',t.offsetHeight>0&&n.offsetTop>=t.offsetTop+t.offsetHeight);
+ for(let k=1;k>.6;k-=.06){s.style.setProperty('--fit',k);if(s.scrollWidth<=s.clientWidth)break}
+ // Upgrades on two lines: the board moves down by what the head grew.
+ document.documentElement.style.setProperty('--push',innerHeight>innerWidth&&innerWidth<1000?Math.max(0,h.offsetHeight-(innerWidth>=700?166:innerHeight<700?121:131))+'px':'0px');
+ for(const c of $('hand').children){const t=c.querySelector('span');t.style.fontSize='';for(let z=parseFloat(getComputedStyle(t).fontSize);z>8.5&&t.getBoundingClientRect().bottom>c.getBoundingClientRect().bottom-4;)t.style.fontSize=(z-=.5)+'px'}}
+let resizing;addEventListener('resize',()=>{head();cancelAnimationFrame(resizing);resizing=requestAnimationFrame(()=>{seaArt();const was=small;layout();if(was!==small){cursor=null;scene()}else blocks()})});
 muted=store.get('muted')==='1';if(muted)$('mute').textContent='Sound off';best=+store.get('best')||0;
-const q=new URLSearchParams(location.search);
-seaArt();
-let kept=null;try{kept=JSON.parse(store.get('run'))}catch{}
-const back=kept&&!q.has('seed')&&!q.has('demo')&&kept.turn>0&&(kept.phase==='play'||kept.phase==='boon')&&Array.isArray(kept.board)&&kept.board.length===CELLS.length;
-start(back?kept.seed:+q.get('seed')||today(),back?kept:undefined);
+seaArt();head();if(document.fonts)document.fonts.ready.then(head);
+const kept=link?(read('links')||[]).find(r=>r&&r.seed===link):read('run');
+const back=kept&&!q.has('demo')&&kept.turn>0&&(kept.phase==='play'||kept.phase==='boon')&&Array.isArray(kept.board)&&kept.board.length===CELLS.length;
+start(back?kept.seed:link||today(),back?kept:undefined);
 if(back){note('Welcome back. Your harbor is as you left it.');if(g.phase==='boon')settle()}
 if(!store.get('helped')&&!q.has('demo')){$('help').showModal();store.set('helped',1)}
 if(q.has('demo')){let k=0;const step=()=>{if(g.phase==='boon'){takeBoon(g,g.offer[0]);boat()}
