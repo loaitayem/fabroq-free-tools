@@ -34,11 +34,10 @@ button:focus-visible{outline:3px solid white;outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* a tall phone: the sky and the hills go on above and below the picture */
 @media(max-aspect-ratio:9/16){body{background:linear-gradient(#10152f 50%,#101c36 50%)}}
-/* a tablet or a squarish window: the sky goes on at both sides */
-@media(min-aspect-ratio:3/5){body{background:linear-gradient(#111632,#26305e 47%,#555077 69%,#283156 77%,#101c36 83%)}canvas{-webkit-mask-image:linear-gradient(90deg,#0000,#000 5% 95%,#0000);mask-image:linear-gradient(90deg,#0000,#000 5% 95%,#0000)}}
+/* a tablet or a squarish window: the picture fills it, the game stands in the middle */
+@media(min-aspect-ratio:9/16){main{overflow:visible}canvas{position:absolute;top:0;left:50%;width:100vw;transform:translateX(-50%)}}
 /* a computer, or a phone held sideways: the ring at the left, the words and the button at the right */
 @media(min-aspect-ratio:7/4),(max-height:480px) and (orientation:landscape){
-canvas{-webkit-mask-image:none;mask-image:none}
 main{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto}
 #sound{top:2.5%;right:2%;width:auto;padding:0 18px;height:11%;min-height:34px;font-size:max(13px,3.3vh)}
 #act{left:57%;width:34%;bottom:17%;height:17%;font-size:max(19px,4.6vh);box-shadow:0 max(4px,1vh) #ac5233,inset 0 2px #fff2ac}
@@ -64,7 +63,7 @@ function daily(d=new Date()){let a=d.getFullYear()*10000+(d.getMonth()+1)*100+d.
 function flight(now,day=new Date(),random=daily(day)) {
   return {day,start:now,last:now,random,score:0,hits:0,streak:0,best:0,perfect:0,
     originTime:0,originAngle:-Math.PI/2,angle:-Math.PI/2,dir:1,target:0,width:.38,multi:1,
-    lock:now,done:false,feedback:'',stamp:-Infinity};
+    lock:now,lost:null,done:false,feedback:'',stamp:-Infinity};
 }
 function combo(g,n){
   g.streak=n;
@@ -72,21 +71,32 @@ function combo(g,n){
   g.multi=Math.min(4,1+Math.floor(n/3));
 }
 function cue(g,text){g.feedback=text;g.stamp=g.last}
+// Where the moth is at a moment of the present arc.
+// Integrate a linear acceleration so a dropped frame never changes the arc.
+function place(g,now){
+  const t=(now-g.start)/1000;
+  return g.originAngle+g.dir*((t-g.originTime)*(1.65+.0155*(t+g.originTime)));
+}
+const reach=(g,now)=>.38-.0016*(now-g.start)/1000;
 function tick(g,now){
   if(g.done || now<=g.last) return;
   g.last=Math.min(now,g.start+LIMIT);
-  // Integrate a linear acceleration so a dropped frame never changes the arc.
-  const t=(g.last-g.start)/1000;
-  g.width=.38-.0016*t;
-  g.angle=g.originAngle+g.dir*((t-g.originTime)*(1.65+.0155*(t+g.originTime)));
+  g.width=reach(g,g.last);
+  g.angle=place(g,g.last);
   if(g.streak && (g.angle-g.target)*g.dir>g.width){
-    combo(g,0);cue(g,'Too late');
+    g.lost={streak:g.streak,at:g.last};combo(g,0);cue(g,'Too late');
   }
   g.done=g.last>=g.start+LIMIT;
 }
 function tap(g,now){
   tick(g,now);
   if(g.done || now<g.lock) return;
+  // A slow phone may hand over the press after the next picture is drawn: judge it where the moth was at the touch.
+  if(now<g.last){
+    if(g.lost&&now<g.lost.at)combo(g,g.lost.streak);
+    g.angle=place(g,now);g.width=reach(g,now);
+  }
+  g.lost=null;
   const d=gap(g.angle,g.target);
   if(d>g.width){
     const penalty=Math.min(5,g.score), past=((g.angle-g.target)*g.dir)%TAU, late=past>0&&past<Math.PI;
@@ -108,9 +118,9 @@ function tap(g,now){
 }
 function shareLine(g){return 'I scored '+g.score.toLocaleString('en-US')+' point'+(g.score===1?'':'s')+' with '+g.hits+' bloom'+(g.hits===1?'':'s')+' in Mothlight, a 60-second game, on '+g.day.toLocaleDateString('en-US',{month:'long',day:'numeric'})+'.'}
 // What the next step of the streak brings. The first two blooms explain the turn instead.
-function tipFor(g){return g.hits<2?'Each bloom turns the moth around.':g.streak<3?'Three blooms in a row: double points.':g.streak<6?'Six blooms in a row: triple points.':g.streak<9?'Nine blooms in a row: four times the points.':'Each bloom now scores four times the points.'}
+function tipFor(g){return g.hits<2?'Each bloom turns the moth around.':g.streak<3?'Next: three in a row for double points.':g.streak<6?'Next: six in a row for triple points.':g.streak<9?'Next: nine in a row for four times the points.':'Each bloom now scores four times the points.'}
 // Time spent in another tab does not count: move the whole flight later by that much.
-function later(g,ms){g.start+=ms;g.last+=ms;g.lock+=ms;g.stamp+=ms}
+function later(g,ms){g.start+=ms;g.last+=ms;g.lock+=ms;g.stamp+=ms;if(g.lost)g.lost.at+=ms}
 </script>
 <script>
 'use strict';
@@ -120,12 +130,13 @@ const cream='#fff3cf', gold='#ffcf66', mint='#93f7d9', ink='#101831';
 const scene={title:'Mothlight',start:'Start flight',again:'Fly again',action:'Bloom',radius:119,
   instruction:'Tap when the moth meets the flower.',tip:'Aim for the center for double points.'};
 const X=180,Y=300,R=scene.radius;
-// Upright the picture is 360 by 640. On a computer or a phone held sideways it is 360 high and as wide as the screen.
-const side=matchMedia('(min-aspect-ratio:7/4),(max-height:480px) and (orientation:landscape)');let wide=false,W=360,H=640;
+// Upright the picture is 640 high and at least 360 wide, with the game in the middle 360. On a computer or a phone held sideways it is 360 high and as wide as the screen.
+const side=matchMedia('(min-aspect-ratio:7/4),(max-height:480px) and (orientation:landscape)');let wide=false,W=0,H=640,fine=2,left=0;
 function fitScreen(){
-  wide=side.matches;W=wide?Math.round(360*innerWidth/innerHeight):360;H=wide?360:640;
-  const fine=wide&&innerHeight>480?3:2; // a big screen gets a finer picture
-  canvas.width=W*fine;canvas.height=H*fine;c.setTransform(fine,0,0,fine,0,0);
+  const s=side.matches,w=s?Math.round(360*innerWidth/innerHeight):Math.max(360,Math.round(640*innerWidth/innerHeight)),f=innerHeight>(s?480:1000)?3:2;
+  if(s===wide&&w===W&&f===fine)return;
+  wide=s;W=w;H=s?360:640;fine=f;left=s?0:(W-360)/2; // a big screen gets a finer picture
+  canvas.width=W*f;canvas.height=H*f;c.setTransform(f,0,0,f,0,0);
 }
 fitScreen();
 let g=null,record=0,audio=null,loud=false,bursts=[];
@@ -157,14 +168,14 @@ function finish(){
   share.textContent='Copy my score';share.hidden=false;
   act.textContent=scene.again;if(act.animate)act.animate([{opacity:.35},{opacity:.35,offset:.85},{opacity:1}],1500);statusLine.textContent=shareLine(g);
 }
-function play(){
-  const now=performance.now();
+function play(ev){
+  const now=performance.now(), touch=Math.min(now,Math.max(now-150,ev.timeStamp));
   if(!g||g.done){
     if(g&&now<g.finishedAt+1500)return; // a tap meant for the last flower must not wipe the score
     g=flight(now);act.textContent=scene.action;share.hidden=true;bursts=[];
     statusLine.textContent=scene.instruction;return;
   }
-  const angle=g.target, outcome=tap(g,now);
+  const angle=g.target, outcome=tap(g,touch);
   if(g.done){finish();return}
   if(!outcome)return;
   if(outcome!=='miss'&&!reduce)bursts.push({angle,time:now});
@@ -175,13 +186,13 @@ for(const control of [canvas,act]){
     if(!ev.isPrimary||ev.button!==0)return;
     ev.preventDefault();
     if(control===canvas&&g&&g.done)return; // the result stays until Fly again is pressed
-    act.focus({preventScroll:true});play();
+    act.focus({preventScroll:true});play(ev);
   });
 }
-act.onclick=ev=>{if(ev.detail===0)play()};
+act.onclick=ev=>{if(ev.detail===0)play(ev)};
 window.addEventListener('keydown',e=>{
   if(e.code!=='Space'||e.target===share||e.target===sound)return;
-  e.preventDefault();if(!e.repeat)play();
+  e.preventDefault();if(!e.repeat)play(e);
 });
 share.onclick=async()=>{
   const line=shareLine(g)+(location.protocol==='https:'?' '+location.origin+location.pathname:'');
@@ -216,8 +227,10 @@ function glow(x,y,r,color){
   grad.addColorStop(0,color);grad.addColorStop(1,color.slice(0,7)+'00');
   disk(x,y,r,grad);
 }
-function label(str,x,y,size,color=cream,weight=700,family='system-ui',align='center'){
-  c.fillStyle=color;c.font=weight+' '+size+'px '+family;c.textAlign=align;c.fillText(str,x,y);
+function label(str,x,y,size,color=cream,weight=700,family='system-ui',align='center',most=0){
+  c.fillStyle=color;c.font=weight+' '+size+'px '+family;c.textAlign=align;
+  if(most){const n=c.measureText(str).width;if(n>most)c.font=weight+' '+size*most/n+'px '+family}
+  c.fillText(str,x,y);
 }
 function star(x,y,r,color){
   c.fillStyle=color;c.beginPath();
@@ -230,10 +243,12 @@ function star(x,y,r,color){
 const sky=c.createLinearGradient(0,0,0,640);
 ['#10152f','#212953','#55527a','#eb8974','#193046'].forEach((v,i)=>sky.addColorStop([0,.43,.63,.77,1][i],v));
 const ground=c.createLinearGradient(0,590,0,640);ground.addColorStop(0,'#101c3600');ground.addColorStop(1,'#101c36');
-function garden(t){
+const mist=c.createLinearGradient(0,430,0,470);mist.addColorStop(0,'#101c3600');mist.addColorStop(1,'#101c36');
+function garden(t,taken,veil){
   c.fillStyle=sky;c.fillRect(0,0,360,640);
   for(let i=0;i<104;i++){
     const x=(i*123.45)%359,y=(i*i*9.34)%415;
+    if(taken(x,y))continue;
     if(i%11===0)star(x,y,3+Math.sin(i+t*2),'#fff3cf99');
     else disk(x,y,.45+(i%5)*.16,'#fff3cf77');
   }
@@ -251,6 +266,7 @@ function garden(t){
       c.beginPath();c.moveTo(x-10,y+18);c.lineTo(x,y-h);c.lineTo(x+10,y+18);c.fill();
     }
   }
+  veil();
   for(const side of [0,1]){
     c.save();if(side){c.translate(360,0);c.scale(-1,1)}
     for(let i=0;i<9;i++){
@@ -314,18 +330,24 @@ function moth(a,dir,t){
 }
 function paint(now){
   if(g&&!g.done){tick(g,now);if(g.done)finish()}
-  if(side.matches!==wide||wide&&(W!==Math.round(360*innerWidth/innerHeight)||(innerHeight>480)!==(canvas.height>720)))fitScreen();
+  fitScreen();
   const t=reduce?0:now/1000, live=g&&!g.done, M=wide?W*.74:X;
   // Where the lines stand: beside the ring on a screen held sideways, above and below it otherwise.
   const at=wide?{best:27,name:98,sub:126,head:74,num:104,bar:120,msg:166,tip:190,foot:334,gap:100,half:130}
     :{best:39,name:106,sub:136,head:87,num:118,bar:136,msg:484,tip:508,foot:624,gap:115.5,half:150};
-  c.save();if(wide){const k=W/360;c.translate(0,304-455*k);c.scale(k,k)}garden(t);c.restore();
+  const k=W/360,low=(wide?304:455)-455*k;
+  // No star behind the words.
+  const words=[[left+12,at.best-20,150,30],[left+M-at.half-24,at.head-26,2*at.half+48,at.bar-at.head+36],[left+M-at.half-22,at.msg-22,2*at.half+44,54]];
+  c.save();c.translate(0,low);c.scale(k,k);garden(t,(x,y)=>words.some(([a,b,w,h])=>x*k>a&&x*k<a+w&&y*k+low>b&&y*k+low<b+h),()=>{
+    // A quiet ground behind the words under the ring.
+    if(!wide){c.save();c.scale(1/k,1/k);c.translate(0,-low);c.fillStyle=mist;c.fillRect(0,430,W,210);c.restore()}});c.restore();
+  c.save();c.translate(left,0);
   disk(27,at.best-5,9,gold);disk(31,at.best-8,8,'#141934');
   label('BEST  '+record.toLocaleString('en-US'),44,at.best,13,cream,750,'system-ui','left');
   if(live){
-    const left=Math.ceil((g.start+LIMIT-g.last)/1000);
+    const rest=Math.ceil((g.start+LIMIT-g.last)/1000);
     label('SCORE',M-at.gap,at.head,11,mint);label(g.score.toLocaleString('en-US'),M-at.gap,at.num,29);
-    label('TIME',M,at.head,11,mint);label(left===60?'1:00':'0:'+String(left).padStart(2,'0'),M,at.num,29,left<=10?'#ffae8f':cream);
+    label('TIME',M,at.head,11,mint);label(rest===60?'1:00':'0:'+String(rest).padStart(2,'0'),M,at.num,29,rest<=10?'#ffae8f':cream);
     label('STREAK  '+g.streak,M+at.gap,at.head,11,mint);label('×'+g.multi,M+at.gap,at.num,29,gold);
     const x=M-at.half;line(x,at.bar,x+2*at.half,at.bar,3,'#485173');line(x,at.bar,x+2*at.half*(1-(g.last-g.start)/LIMIT),at.bar,3,mint);
   }else{
@@ -347,7 +369,7 @@ function paint(now){
         const b=(i-4)*.28;
         const x=X+72*Math.sin(b),y=Y+72*Math.cos(b);
         if(i<g.streak)star(x,y,i%3===2?8:5,gold);
-        else disk(x,y,i%3===2?3:2,'#c9e2f066');
+        else star(x,y,i%3===2?8:5,'#c9e2f040');
       }
     }
     flower(target,w,t);moth(a,g?g.dir:1,t);
@@ -373,12 +395,13 @@ function paint(now){
   c.restore();
   if(!g||live){
     const msg=g&&now-g.stamp<620?g.feedback:'';
-    if(!wide){c.fillStyle='#101c36';c.fillRect(0,466,360,59)}
-    label(msg||scene.instruction,M,at.msg,msg?19:16,msg?gold:cream);
-    label(g?tipFor(g):scene.tip,M,at.tip,14,mint,500);
+    const most=wide?Math.min(W-M-14,M-(W<700?155+146*1.05:W*.28+146*1.12))*2:336;
+    label(msg||scene.instruction,M,at.msg,msg?19:16,msg?gold:cream,700,'system-ui','center',most);
+    label(g?tipFor(g):scene.tip,M,at.tip,14,mint,500,'system-ui','center',most);
   }
   if(!g)label('Same flowers for everyone today',M,at.foot,14,'#b2d4d6');
   else if(live)label('TAP   /   CLICK   /   SPACE',M,at.foot,11,'#b2d4d6');
+  c.restore();
   requestAnimationFrame(paint);
 }
 requestAnimationFrame(paint);
