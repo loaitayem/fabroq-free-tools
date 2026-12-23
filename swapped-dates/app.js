@@ -12,18 +12,18 @@ function fan(cells, top, bottom, note = n => `${many(n, "date is", "dates are")}
   const box = el('figure', 'fan'), step = Math.ceil(cells.length / 400), list = cells.filter((_, i) => i % step === 0), all = [...cells.map(c => c.v), ...cells.filter(c => c.was !== null).map(c => c.was)];
   const a = parts(Math.min(...all)), z = parts(Math.max(...all)), from = days(a.y, a.m, 1), to = days(z.y + (z.m === 12 ? 1 : 0), z.m % 12 + 1, 1), texts = cells.filter(c => c.was === null).length;
   let seen = 0; const draw = () => {
-    const w = box.clientWidth; if (!w || w === seen) return; seen = w; const x = v => 1 + (v - from) / (to - from) * (w - 2), y1 = 62, y2 = 218, g = [];
-    const months = (z.y - a.y) * 12 + z.m - a.m + 1, every = [1, 2, 3, 6, 12, 24, 60, 120].find(e => w / (months / e) > 44) || 240;
+    const w = box.clientWidth; if (!w || w === seen) return; seen = w; const x = v => 1 + (v - from) / (to - from) * (w - 2), k = Math.max(1, parseFloat(getComputedStyle(document.documentElement).fontSize) / 16), y1 = 62 * k, y2 = y1 + 156, g = []; // k: how much larger than usual the reader's text is
+    const months = (z.y - a.y) * 12 + z.m - a.m + 1, every = [1, 2, 3, 6, 12, 24, 60, 120].find(e => w / (months / e) > 44 * k) || 240;
     for (let i = 0; i <= months; i++) {
       const m = (a.m - 1 + i) % 12, y = a.y + ((a.m - 1 + i) / 12 | 0), at = x(days(y, m + 1, 1));
       for (const [p, q] of [[y1 - 14, y1], [y2, y2 + 14]]) g.push(svg('line', { x1: at, x2: at, y1: p, y2: q, class: 'tick' }));
-      if (i < months && (y * 12 + m) % every === 0 && at + 34 < w) for (const p of [y1 - 5, y2 + 24]) g.push(svg('text', { x: at + 5, y: p, class: 'mon' }, every >= 12 || (m === 0 && months > 12) ? String(y) : new Date(Date.UTC(y, m, 1)).toLocaleString('en', { month: 'short', timeZone: 'UTC' })));
+      if (i < months && (y * 12 + m) % every === 0 && at + 34 * k < w) for (const p of [y1 - 5, y2 + 10 + 14 * k]) g.push(svg('text', { x: at + 5, y: p, class: 'mon' }, every >= 12 || (m === 0 && months > 12) ? String(y) : new Date(Date.UTC(y, m, 1)).toLocaleString('en', { month: 'short', timeZone: 'UTC' })));
     }
     g.push(svg('line', { x1: 0, x2: w, y1, y2: y1, class: 'rail' }), svg('line', { x1: 0, x2: w, y1: y2, y2, class: 'rail' }));
     for (const c of list) if (c.was !== null) g.push(svg('line', { x1: x(c.was + .5), y1, x2: x(c.v + .5), y2, class: Math.abs(c.was - c.v) > .5 ? 'move' : 'stay' }));
     for (const c of list) { g.push(svg('rect', { x: x(c.v + .5) - 2, y: y2 - 11, width: 4, height: 11, class: 'good' })); if (c.was !== null) g.push(svg('rect', { x: x(c.was + .5) - 3, y: y1, width: 6, height: 11, class: Math.abs(c.was - c.v) > .5 ? 'bad' : 'good' })); }
-    g.push(svg('text', { x: 0, y: 20, class: 'cap' }, top), svg('text', { x: 0, y: y2 + 56, class: 'cap' }, bottom));
-    box.replaceChildren(svg('svg', { width: w, height: y2 + 64, role: 'img', 'aria-label': `${top}: the dates are spread out. ${bottom}: they are where they belong.` }, ...g), ...(texts ? [el('figcaption', '', note(texts))] : []));
+    g.push(svg('text', { x: 0, y: 20 * k, class: 'cap' }, top), svg('text', { x: 0, y: y2 + 10 + 46 * k, class: 'cap' }, bottom));
+    box.replaceChildren(svg('svg', { width: w, height: y2 + 10 + 54 * k, role: 'img', 'aria-label': `${top}: the dates are spread out. ${bottom}: they are where they belong.` }, ...g), ...(texts ? [el('figcaption', '', note(texts))] : []));
   };
   new ResizeObserver(() => requestAnimationFrame(draw)).observe(box); return box;
 }

@@ -155,6 +155,8 @@ async function toClip(t, b) { const was = b.textContent; try { await navigator.c
 { // The picture on top: the invented loan, cut to its first two years
   const t = table(sample()), s = statement(t, columns(t)), r = check({ rows: s.rows }), part = r.charges.slice(4, 30), c = chart(s.rows, part);
   [...c.children].forEach((b, i) => { b.style.setProperty('--d', `${i * .035}s`) }); const m = part.find(x => !x.ok), i = part.indexOf(m), tag = el('p', 'tag', `${show(m.interest, US)} charged`, el('br'), `${show(m.want, US)} by the rule`); c.children[i].append(tag); $('hook').append(el('p', 'cap', 'An invented loan. White line: the rule'), c);
+  const keepIn = () => { tag.style.marginLeft = ''; const t = tag.getBoundingClientRect(), b = c.getBoundingClientRect(); if (t.left < b.left) tag.style.marginLeft = `${b.left - t.left}px`; else if (t.right > b.right) tag.style.marginLeft = `${b.right - t.right}px` };
+  keepIn(); addEventListener('resize', keepIn); // the words over the bar stay on the screen when they are large
 }
 text.oninput = () => { fresh(); go() }; told.oninput = () => go();
 $('ask').onsubmit = e => { e.preventDefault(); go(0) };

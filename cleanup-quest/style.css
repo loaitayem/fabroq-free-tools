@@ -18,7 +18,7 @@
   --shadow: 0 4px 14px #102f2c0b, 0 1px 3px #102f2c0d;
   color: var(--ink);
   background: var(--bg);
-  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font: 100%/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -26,6 +26,7 @@
   box-sizing: border-box;
 }
 
+body { font-size: 0.9375rem; }
 body, h1, h2, h3, p, ul {
   margin: 0;
 }
@@ -42,7 +43,7 @@ button {
   background: var(--paper);
   border-radius: 10px;
   padding: 10px 16px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   touch-action: manipulation;
   transition: background .14s, border-color .14s, transform .12s, box-shadow .14s;
@@ -114,7 +115,7 @@ svg {
 
 .compact {
   padding: 8px 13px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   border-radius: 9px;
 }
 
@@ -146,6 +147,7 @@ header {
   min-height: 66px;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 12px;
 }
@@ -160,13 +162,13 @@ header {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 800;
   letter-spacing: -0.9px;
 }
 
 .lab {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--sub);
   border-left: 1px solid var(--line-strong);
@@ -175,6 +177,7 @@ header {
 
 .nav-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -190,7 +193,7 @@ header {
 
 .eyebrow {
   display: inline-block;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -202,7 +205,7 @@ header {
 }
 
 h1 {
-  font-size: clamp(30px, 3.8vw, 42px);
+  font-size: clamp(1.875rem, 3.8vw, 2.625rem);
   line-height: 1.08;
   letter-spacing: -0.045em;
   margin-bottom: 8px;
@@ -210,7 +213,7 @@ h1 {
 
 .lead {
   color: var(--sub);
-  font-size: 15px;
+  font-size: 0.9375rem;
   max-width: 52ch;
 }
 
@@ -235,7 +238,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--sub);
 }
@@ -247,14 +250,14 @@ h1 {
 }
 
 .stat-value {
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.15;
 }
 
 .stat-sub {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -332,7 +335,7 @@ progress::-moz-progress-bar {
   border-radius: 20px;
   background: var(--paper);
   border: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--sub);
 }
@@ -384,7 +387,7 @@ progress::-moz-progress-bar {
 
 .coach-tag {
   flex: none;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -395,7 +398,7 @@ progress::-moz-progress-bar {
 }
 
 .coach p {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink);
 }
 
@@ -454,7 +457,7 @@ progress::-moz-progress-bar {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   background: var(--wash);
@@ -471,7 +474,7 @@ progress::-moz-progress-bar {
 }
 
 .sheet-meta {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--sub);
   font-weight: 500;
 }
@@ -486,7 +489,7 @@ progress::-moz-progress-bar {
 }
 
 .table-head {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -522,7 +525,7 @@ progress::-moz-progress-bar {
   background: transparent;
   text-align: left;
   font-weight: 500;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink);
   justify-content: unset;
 }
@@ -557,7 +560,7 @@ progress::-moz-progress-bar {
 }
 
 .row-num {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--muted);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -565,7 +568,7 @@ progress::-moz-progress-bar {
 
 .cell-date {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .cell-merchant {
@@ -575,20 +578,20 @@ progress::-moz-progress-bar {
 
 .cell-category {
   color: var(--sub);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .cell-amount {
   font-weight: 650;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 700;
   padding: 3px 9px;
   border-radius: 20px;
@@ -652,7 +655,7 @@ progress::-moz-progress-bar {
 }
 
 .fix-prompt {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: #19473e;
 }
@@ -665,13 +668,13 @@ progress::-moz-progress-bar {
 
 .fix-btn {
   padding: 8px 13px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   border-radius: 9px;
   background: var(--paper);
 }
 
 .fix-btn .key {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 4px;
@@ -699,7 +702,7 @@ progress::-moz-progress-bar {
 
 .fix-cancel {
   padding: 8px 10px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   border-color: transparent;
   background: transparent;
   color: var(--sub);
@@ -726,7 +729,7 @@ progress::-moz-progress-bar {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--sub);
 }
 
@@ -739,7 +742,7 @@ progress::-moz-progress-bar {
 kbd {
   display: inline-block;
   padding: 1px 5px;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   background: #eef3f1;
   border: 1px solid #cad8d2;
@@ -748,13 +751,13 @@ kbd {
 }
 
 .reported-total {
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   color: var(--sub);
 }
 
 .reported-total strong {
   color: var(--ink);
-  font-size: 15px;
+  font-size: 0.9375rem;
   margin-left: 4px;
 }
 
@@ -777,21 +780,21 @@ dialog::backdrop {
 }
 
 dialog h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
   letter-spacing: -0.04em;
   line-height: 1.12;
   margin: 8px 34px 8px 0;
 }
 
 dialog h3 {
-  font-size: 17px;
+  font-size: 1.0625rem;
   letter-spacing: -0.02em;
   margin-bottom: 6px;
 }
 
 dialog p {
   color: var(--sub);
-  font-size: 14.5px;
+  font-size: 0.90625rem;
 }
 
 .close {
@@ -814,7 +817,7 @@ dialog p {
 
 .rank-pill {
   display: inline-block;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -845,21 +848,21 @@ dialog p {
 
 .metric span {
   display: block;
-  font-size: 11.5px;
+  font-size: 0.71875rem;
   font-weight: 600;
   color: var(--sub);
 }
 
 .metric strong {
   display: block;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.03em;
   margin-top: 2px;
 }
 
 .win-breakdown {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   color: var(--muted);
   background: #fbfdfb;
   border: 1px solid var(--line);
@@ -918,7 +921,7 @@ dialog p {
 }
 
 .product-tag {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: var(--jade-dark);
   background: #d7f0e4;
@@ -932,12 +935,12 @@ dialog p {
 }
 
 .product-card strong {
-  font-size: 15px;
+  font-size: 0.9375rem;
   letter-spacing: -0.02em;
 }
 
 .product-card small {
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.4;
   color: var(--sub);
 }
@@ -955,19 +958,19 @@ dialog p {
   display: grid;
   gap: 10px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .rules-list code {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   background: #eef4f1;
   padding: 1px 5px;
   border-radius: 4px;
 }
 
 .small-note {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
@@ -1017,7 +1020,7 @@ dialog p {
   }
 
   .stat-value {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
 
   .table-head {
@@ -1042,23 +1045,23 @@ dialog p {
 
   .cell-merchant {
     grid-area: merchant;
-    font-size: 14.5px;
+    font-size: 0.90625rem;
   }
 
   .cell-amount {
     grid-area: amount;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 
   .cell-date {
     grid-area: date;
-    font-size: 12.5px;
+    font-size: 0.78125rem;
     color: var(--sub);
   }
 
   .cell-category {
     grid-area: category;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .cell-status {

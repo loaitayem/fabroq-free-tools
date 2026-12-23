@@ -36,16 +36,22 @@ function verdict(r) {
 }
 
 function drawChart(a, b, changed) {
-  const W = Math.max(300, Math.round($('chart').clientWidth || 800)), small = W < 560, H = small ? 250 : 300, L = small ? 50 : 66, R = 14, T = 16, B = 30;
+  const W = Math.max(300, Math.round($('chart').clientWidth || 800)), small = W < 560, H = small ? 250 : 300, R = 14, T = 16, B = Math.max(30, Math.round(parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.3));
   const all = [...a.months.map((m) => m.end), ...(changed ? b.months.map((m) => m.end) : []), plan.floor, 0];
   const lo = Math.min(...all), hi = Math.max(...all, 100); let step = 100;
   for (let p = 100, done = false; !done; p *= 10) for (const k of [1, 2, 5]) if ((hi - lo) / (p * k) <= 5) { step = p * k; done = true; break; }
   const y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step;
+  const short = (v) => { const n = Math.abs(v) / 100, t = n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(+n.toFixed(2)); return `${v < 0 ? '\u2212' : ''}${plan.sign}${t}`; };
+  // Room on the left for the widest amount, and between months for the widest name, at the reader's own text size.
+  const ruler = svg('svg', { width: 0, height: 0 }); $('chart').append(ruler);
+  const widest = (list) => Math.max(...list.map((t) => { const e = svg('text', { class: 'tick' }, t); ruler.append(e); return e.getComputedTextLength(); }));
+  const levels = []; for (let v = y0; v <= y1 + 1; v += step) levels.push(v);
+  const L = Math.max(small ? 50 : 66, Math.ceil(widest(levels.map(short))) + 10), every = [1, 2, 3, 4, 6].find((n) => n >= (small ? 2 : 1) && ((W - L - R) / 12) * n >= widest(a.months.map((m) => C.monthShort(m.month))) + 6) || 6;
+  ruler.remove();
   const x = (i) => L + ((W - L - R) * (i + 0.5)) / 12, y = (v) => T + ((H - T - B) * (y1 - v)) / (y1 - y0);
   const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', tabindex: 0, 'aria-label': `Line chart of month-end cash. ${verdict(a)[1]} Use the left and right arrow keys to read each month; the table below holds every number.` });
-  const short = (v) => { const n = Math.abs(v) / 100, t = n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(+n.toFixed(2)); return `${v < 0 ? '\u2212' : ''}${plan.sign}${t}`; };
-  for (let v = y0; v <= y1 + 1; v += step) { g.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === 0 ? 'zero' : 'grid' }), svg('text', { x: L - 8, y: y(v) + 4, class: 'tick end' }, short(v))); }
-  a.months.forEach((m, i) => { if (!small || i % 2 === 0) g.append(svg('text', { x: x(i), y: H - 9, class: 'tick mid' }, C.monthShort(m.month))); });
+  for (const v of levels) { g.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === 0 ? 'zero' : 'grid' }), svg('text', { x: L - 8, y: y(v) + 4, class: 'tick end' }, short(v))); }
+  a.months.forEach((m, i) => { if (i % every === 0) g.append(svg('text', { x: x(i), y: H - 9, class: 'tick mid' }, C.monthShort(m.month))); });
   if (plan.floor > 0) g.append(svg('line', { x1: L, x2: W - R, y1: y(plan.floor), y2: y(plan.floor), class: 'floor' }));
   const path = (r) => r.months.map((m, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(m.end).toFixed(1)}`).join('');
   if (changed) g.append(svg('path', { d: path(b), class: 'line what' }));
