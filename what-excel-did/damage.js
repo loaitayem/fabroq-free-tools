@@ -70,7 +70,7 @@ export function typed(v, form, pad, gap) {
   return form === 'MAR4' ? MON[a - 1].toUpperCase() + b : form === '3-4' ? `${p(a)}${gap ? ' - ' : '-'}${p(b)}` : form === '3/4' ? `${p(a)}/${p(b)}` : form === '4-3' ? `${p(b)}${gap ? ' - ' : '-'}${p(a)}` : `${p(b)}/${p(a)}`;
 }
 // one cell, one answer to the question. Rule 4, for every caller: an answer exists only when the forward model turns it into exactly what the cell holds now
-export const way = (f, x, k) => { const to = x.by ? x.by[k] : typed(x.v, k, f.pad, f.gap); return to == null || f.kind === 'whole' || agrees(to, x.v) ? to : null };
+export const way = (f, x, k) => { const to = x.by ? x.by[k] : typed(x.v, k, f.pad, f.gap); return to == null || f.kind === 'whole' || f.kind === 'swap' || agrees(to, x.v) ? to : null };
 // the forward model agrees: Excel turns the offered text into exactly what the cell holds now. For plain digits the model is the number
 // Excel stores (leading zeros dropped, at most 15 digits kept), because the text Excel shows for a long number is not what a workbook holds
 const memo = new Map();
@@ -216,6 +216,60 @@ function column(head, cells, others, guess, twin, tied) {
 }
 
 // table: { name, head: [text], rows: Map-like list of { r, cells: [{ v, ... } | undefined] } }
+// ---- fourth release: dates whose day and month Excel swapped
+// Excel set to the United States reads 03/04/2026 as March 4 and can't read 13/04/2026 at all. A list written day first comes back half dates, half text, and the dates it did read are wrong without any sign of it.
+// Excel's own remedy, Text to Columns, turns the text entries into dates and leaves the wrong ones wrong. So the damage has two states, and each has its own evidence in the file:
+//   'text': text dates whose day is plain (one part is above 12) beside real dates of which none falls after the 12th. Chance does not keep every real date in the first twelve days of its month.
+//   'order': every entry reads the same way, the column is not in date order, and it is in order once every date that can be turned around is turned around. Two dates that can't be turned (a day above 12) have to be there to hold the order.
+// It is always a question, never done unasked. The forward model holds by construction: the date offered, written day first, is what Excel reads as the date in the cell (4/3 written 3/4 is read as March 4).
+// A column with a formula in it, or with a number or code that is no date, is left alone: the page can't say what such a column holds.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DAY0 = Date.UTC(1899, 11, 30);
+const isDay = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return y >= 1901 && y <= 9999 && m >= 1 && m <= 12 && d >= 1 && t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d };
+const dayNo = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - DAY0) / 864e5);
+const clock = part => { const s = Math.round(part * 86400) % 86400; if (!s) return ''; const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60; return ` ${h % 12 || 12}:${String(mi).padStart(2, '0')}${se ? ':' + String(se).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}` };
+export const dateWords = (y, m, d, part = 0) => `${MONTHS[m - 1]} ${d}, ${y}${clock(part)}`;
+const DATED = /^(\d{1,2})([\/-])(\d{1,2})\2(\d{4}|\d{2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?: ?([AP])\.?M\.?)?)?$/i;
+const dateText = v => { const t = DATED.exec(v); if (!t) return null; const y = t[4].length === 4 ? +t[4] : +t[4] < 30 ? 2000 + +t[4] : 1900 + +t[4]; let part = 0; if (t[5] !== undefined) { let h = +t[5]; const mi = +t[6], se = +(t[7] || 0), half = (t[8] || '').toUpperCase(); if (mi > 59 || se > 59 || (half ? h < 1 || h > 12 : h > 23)) return null; if (half) h = h % 12 + (half === 'P' ? 12 : 0); part = (h * 3600 + mi * 60 + se) / 86400 } return { a: +t[1], b: +t[3], y, part, sep: t[2], long: t[4].length === 4, turn: `${t[3]}${t[2]}${t[1]}${v.slice(t[1].length + t[3].length + 1)}` } };
+const inOrder = list => { let up = true, down = true, differ = false; for (let i = 1; i < list.length; i++) { if (list[i] < list[i - 1]) up = false; if (list[i] > list[i - 1]) down = false; if (list[i] !== list[i - 1]) differ = true } return differ && (up || down) };
+function swaps(table) {
+  const out = [];
+  for (let c = 0; c < table.head.length; c++) {
+    const real = [], text = []; let stop = false, n = 0;
+    for (const { r, cells: row } of table.rows) {
+      const x = row[c], v = x ? String(x.v ?? '').trim() : ''; if (v === '') continue; n++;
+      if (x.formula) { stop = true; break }
+      if (x.when) { const [d, m0, y] = x.when.at; real.push({ r, x, d, m: m0 + 1, y, part: x.when.part }); continue }
+      const t = !x.skip && !x.number ? dateText(v) : null; if (t) { text.push({ r, x, v, ...t }); continue }
+      if (/\p{Nd}/u.test(v)) { stop = true; break }
+    }
+    if (stop || real.length + text.length < 4) continue;
+    const no = x => dayNo(x.y, x.m, x.d) + x.part, back = x => ({ ...x, d: x.m, m: x.d }), can = x => x.d <= 12 && x.d !== x.m;
+    const cell = (q, v, to, date) => ({ ...q.x, r: q.r, v, by: { swap: to }, ...(date ? { date } : {}) }), say = x => dateWords(x.y, x.m, x.d, x.part);
+    const push = (why, cells, more) => out.push({ kind: 'swap', why, ask: ['swap'], cells: cells.sort((a, b) => a.r - b.r), c, n, ...more });
+    if (real.length && text.length) {
+      // 'text': each text date says which of its parts is the day, and all of them have to say the same
+      const first = text.every(x => x.a > 12 && x.b <= 12 && isDay(x.y, x.b, x.a)), second = text.every(x => x.b > 12 && x.a <= 12 && isDay(x.y, x.a, x.b));
+      if (real.length < 2 || text.length < 2 || !(first || second) || real.some(x => x.d > 12) || !real.some(can)) continue;
+      const read = text.map(x => ({ ...x, d: first ? x.a : x.b, m: first ? x.b : x.a })), all = [...real.map(x => ({ ...x, was: no(x), now: no(can(x) ? back(x) : x) })), ...read.map(x => ({ ...x, was: no(x), now: no(x) }))].sort((a, b) => a.r - b.r);
+      // the column as it stands is in date order and turning the dates would break it: then the real dates are right, and the text entries are somebody's typing
+      const before = inOrder(all.map(x => x.was)), after = inOrder(all.map(x => x.now)); if (before && !after) continue;
+      const shift = real[0].x.when.shift, styles = new Map(); for (const x of real) styles.set(x.x.st, (styles.get(x.x.st) || 0) + 1); const st = [...styles].sort((a, b) => b[1] - a[1])[0][0];
+      if (all.some(x => no({ ...x, part: 0 }) - shift < 0)) continue;
+      const cells = [...real.filter(can).map(x => { const y = back(x); return cell(x, say(x), say(y), { num: no(y) - shift }) }), ...read.map(x => cell(x, x.v, say(x), { num: no(x) - shift, st }))];
+      push('text', cells, { turn: real.filter(can).length, reals: real.length, texts: text.length, like: text[0].v, dayFirst: first, sorted: !before && after && all.length >= 6, only: all.length === n });
+      continue;
+    }
+    // 'order': one kind of entry only, and the order of the list is the evidence
+    const list = real.length ? real : (() => {
+      if (!text.every(x => x.long && x.sep === text[0].sep)) return null; const big1 = text.some(x => x.a > 12), big2 = text.some(x => x.b > 12); if (big1 === big2) return null;
+      const read = text.map(x => ({ ...x, d: big1 ? x.a : x.b, m: big1 ? x.b : x.a })); return read.every(x => isDay(x.y, x.m, x.d)) ? read : null })();
+    if (!list || list.length < 6 || list.filter(x => x.d > 12).length < 2 || list.filter(can).length < 3) continue;
+    if (inOrder(list.map(no)) || !inOrder(list.map(x => no(can(x) ? back(x) : x)))) continue;
+    const shift = real.length ? real[0].x.when.shift : 0; if (real.length && list.some(x => no({ ...x, part: 0 }) - shift < 0)) continue;
+    push('order', list.filter(can).map(x => { const y = back(x); return real.length ? cell(x, say(x), say(y), { num: no(y) - shift }) : cell(x, x.v, x.turn) }), { turn: list.filter(can).length, fixed: list.filter(x => x.d > 12).length, rising: list.map(x => no(can(x) ? back(x) : x)).some((v, i, a) => i && v > a[i - 1]), asText: !real.length, only: list.length === n, eg: (x => [say(x), say(back(x))])(list.filter(can).sort((a, b) => a.r - b.r)[0]) });
+  }
+  return out;
+}
 export function look(table) {
   const { head, rows } = table, found = [];
   // The state or country of the same address. A bill to Boston says nothing about a parcel to Sydney.
@@ -240,6 +294,9 @@ export function look(table) {
     // a cell a formula reads keeps its value: it leaves every finding and is named once, as held by a formula (repair 21)
     if (cells.length) { const held = new Map(); for (const f of column(head[c] || '', cells, others(c), table.guess, twin(c), table.tied)) { const keep = ['off', 'held', 'mine'].includes(f.kind) ? f.cells : f.cells.filter(x => !x.held); for (const x of f.cells) if (!keep.includes(x)) held.set(x.r, x); if (keep.length) found.push({ ...f, cells: keep, c, head: head[c] || '', table, n: cells.length }) } if (held.size) found.push({ kind: 'reach', blind: !!table.blind, cells: [...held.values()].sort((a, b) => a.r - b.r).map(({ to, ...x }) => x), c, head: head[c] || '', table, n: cells.length }) }
   }
+  // fourth release: dates whose day and month Excel swapped. A formula may read these cells: a date stays a date, and the copy asks Excel to work every formula out again
+  // In a workbook a column whose dates are all text is left alone: Excel converted none of them, the copy would hold them as text again, and every sentence about swapped dates in a workbook speaks of real dates. A CSV or pasted list, where every date is text, is asked about by its order
+  if (!table.blind) for (const f of swaps(table)) { const formulas = f.cells.filter(x => x.held).length; if (f.asText && 'path' in table) continue; found.push({ ...f, head: head[f.c] || '', table, formulas }) }
   // a repaired heading has to stay the only one of its name, and a pivot table, slicer or query would still ask for the old one
   const bad = table.guess ? [] : head.map((x, c) => [c, x && !table.headCells[c].skip && accents(table.headCells[c].v.trim())]).filter(x => x[1]), low = s => s.replace(/\s+/g, ' ').toLowerCase(), names = head.map((x, c) => low(bad.find(b => b[0] === c)?.[1] ?? x)), twice = ([c]) => names.indexOf(names[c]) !== names.lastIndexOf(names[c]), kept = ([c]) => !!table.headCells[c].held || !!table.tied?.(table.headCells[c].v, !!table.lists?.some(l => l.r === table.headRow && c >= l.c && c <= l.z));
   const heads = (kind, list, more = {}) => list.length && found.push({ kind, heads: true, ...more, c: list[0][0], head: '', table, n: head.length, cells: list.map(([c, to]) => ({ r: table.headRow, c, v: head[c], to })) });

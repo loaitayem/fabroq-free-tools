@@ -123,6 +123,8 @@ export function saveCsv(src, changes) { // changes: Map "r,c" -> { cell, to }. E
 // Only a whole day from 1 to 2958465 can be a size that Excel turned into a date. A cell with a time in it, day 0, day 60 and a number Excel shows as ##### are left out of the search.
 // A number below 0 shows as ##### in both date systems, also where adding the 1462 days of the 1904 system would make it a day (repair 37).
 const day = (v, shift) => { const n = v + shift, w = Math.floor(n), d = new Date(Date.UTC(1899, 11, 30) + (w < 60 ? w + 1 : w) * 864e5), at = w === 60 ? [29, 1, 1900] : w === 0 ? [0, 0, 1900] : [d.getUTCDate(), d.getUTCMonth(), d.getUTCFullYear()]; return { at, skip: v < 0 || w !== n || w < 1 || w === 60 || w > 2958465 } };
+// a number format that shows the day, the month and the year: Excel's own m/d/yyyy (14), d-mmm-yy (15), m/d/yyyy h:mm (22), or a format of the workbook with all three
+const fullDate = fmt => !!fmt && fmt.day && (fmt.code === undefined ? [14, 15, 22].includes(+fmt.id) : (s => /y/i.test(s) && /m/i.test(s))(fmt.code.replace(/"[^"]*"|\\.|\[[^\]]*\]|_./g, '').split(';')[0]));
 function shown(x, fmt, code, shift) { // what the cell shows, as far as this page needs it
   const id = +(fmt?.id || 0), c = (code || '').toLowerCase().replace(/\\|"|\[[^\]]*\]|;@?$/g, '');
   if (x.k === 's') return { v: x.v };
@@ -161,6 +163,8 @@ function book(zip) {
       // a cell with a formula is never a candidate for a finding, a repair, a count or a sentence: it is read only so the rows around it keep their shape
       if (x.f !== null) { sums = true; if (x.v === null) continue }
       const v = shown(x, x.fmt, own.get(x.fmt?.id), shift); if (x.f !== null) v.skip = v.formula = true;
+      // fourth release: a number that Excel shows as a full date (day, month and year) also carries the day it stands for, so the search for swapped days and months can read it. Nothing else about the cell changes: its text and its skip stay as they were
+      else if (x.k === 'n' && typeof x.v === 'number' && isFinite(x.v) && fullDate(x.fmt)) { const n = x.v + shift; if (x.v >= 0 && n >= 367 && n < 2958466) v.when = { at: day(Math.floor(x.v), shift).at, part: n - Math.floor(n), shift } }
       if (!rows.has(x.r)) rows.set(x.r, []); rows.get(x.r)[x.c] = { ...v, st: x.st, number: x.k === 'n' };
     }
     const grid = [...rows].sort((a, b) => a[0] - b[0]).map(([r, cells]) => ({ r, cells })); if (!grid.length) continue;
@@ -214,17 +218,21 @@ const inline = (v, q = '') => `<${q}is><${q}t xml:space="preserve">${xml(v)}</${
 function bookParts(src, byTable) { // each repaired cell becomes text, so Excel leaves it alone from now on
   const { zip, st } = src, changed = new Map(), extra = new Map(); if (!src.css || !zip.has(src.css)) throw new Error('styles');
   const css = zip.text(src.css), cx = kid(zip.tree(src.css), 'cellXfs'), list = kids(cx, 'xf'); if (!cx || list.length !== st.length) throw new Error('styles');
-  const pre = x => x.raw.includes(':') ? x.raw.slice(0, x.raw.indexOf(':') + 1) : ''; let count = list.length, added = '';
+  const pre = x => x.raw.includes(':') ? x.raw.slice(0, x.raw.indexOf(':') + 1) : ''; let count = list.length, added = '', dates = false;
   const asText = s => { // the same style, shown as text
     if (extra.has(s)) return extra.get(s); const x = list[s] ?? list[0];
     added += x ? retag(x, { numFmtId: '49', applyNumberFormat: '1' }) + (x.empty ? '' : css.slice(x.o, x.e)) : `<${pre(cx)}xf numFmtId="49" applyNumberFormat="1"/>`;
     extra.set(s, count); return count++;
   };
+  // a text entry that becomes a date keeps its own look (a fill somebody gave the row, a border) and takes only the way the dates beside it are shown
+  const dated = new Map(), asDate = (s, like) => { if (!s || !list[s] || s === like) return like; const k = `${s},${like}`; if (dated.has(k)) return dated.get(k); const x = list[s]; added += retag(x, { numFmtId: st[like].id, applyNumberFormat: '1' }, ['quotePrefix']) + (x.empty ? '' : css.slice(x.o, x.e)); dated.set(k, count); return count++ };
   for (const [tab, changes] of byTable) {
     if (!changes.size) continue; const text = zip.text(tab.path), edits = []; let sheet = src.read?.get(tab.path); if (!sheet) (src.read ||= new Map()).set(tab.path, sheet = readSheet(text, src.strings, st));
     for (const x of changes.values()) {
       const y = sheet.cells.get(key(x.r, x.c)); if (!y || y.f !== null) throw new Error('cells'); // a formula is never touched
       const g = tagOf(text, y.s0), q = pre(g);
+      // fourth release: a date goes back as a date, never as text. A date cell keeps its own format and only its number changes; a text date takes the format of the dates beside it and loses its text type
+      if (x.num !== undefined) { if (typeof x.num !== 'number' || !isFinite(x.num) || x.num < 0 || x.st !== undefined && !list[x.st]) throw new Error('cells'); dates = true; edits.push([y.s0, y.s1, retag({ ...g, empty: false }, x.st !== undefined ? { s: String(asDate(x.cell.st || 0, x.st)) } : {}, ['t', 'cm', 'vm']) + `<${q}v>${x.num}</${q}v></${g.raw}>`]); continue }
       edits.push([y.s0, y.s1, retag({ ...g, empty: false }, { s: String(asText(x.cell.st || 0)), t: 'inlineStr' }, ['cm', 'vm']) + inline(x.to, q) + `</${g.raw}>`]);
     }
     changed.set(tab.path, splice(text, edits));
@@ -240,6 +248,8 @@ function bookParts(src, byTable) { // each repaired cell becomes text, so Excel 
   if (added) changed.set(src.css, css.slice(0, cx.s) + retag({ ...cx, empty: false }, { count: String(count) }) + (cx.empty ? added + `</${cx.raw}>` + css.slice(cx.e) : css.slice(cx.o, cx.c) + added + css.slice(cx.c)));
   // formulas are worked out again when the copy is opened: a setting of the workbook, no formula is rewritten
   const calc = kid(zip.tree(src.main), 'calcPr'); if (calc) changed.set(src.main, splice(zip.text(src.main), [[calc.s, calc.empty ? calc.e : calc.o, retag(calc, { fullCalcOnLoad: '1' })]]));
+  // fourth release: a changed date may be read by a formula, and a workbook without that setting would show the old result until somebody asks for a full recalculation. The setting is added at its place in the workbook's order of parts
+  else if (dates) { const wb = zip.tree(src.main), last = ['definedNames', 'externalReferences', 'functionGroups', 'sheets'].map(n => kid(wb, n)).find(Boolean); if (!last) throw new Error('cells'); changed.set(src.main, splice(zip.text(src.main), [[last.e, last.e, `<${pre(wb)}calcPr fullCalcOnLoad="1"/>`]])) }
   return changed;
 }
 // The copy is read back before it is handed over (repair 21). Every part the page didn't change has to come back byte for byte, every part it changed has to read as XML,
@@ -253,9 +263,9 @@ export function proof(src, byTable, changed, bytes) {
   const st = styles(z, src.css);
   for (const [tab, changes] of byTable) {
     if (!changes.size) continue; const old = readSheet(src.zip.text(tab.path), src.strings, src.st), now = readSheet(z.text(tab.path), src.strings, st), want = new Map();
-    for (const x of changes.values()) want.set(key(x.r, x.c), String(x.to));
+    for (const x of changes.values()) want.set(key(x.r, x.c), x);
     if (old.cells.size !== now.cells.size) bad();
-    for (const [k, a] of old.cells) { const b = now.cells.get(k); if (!b || b.f !== a.f) bad(); if (want.has(k) ? b.k !== 's' || b.v !== want.get(k) : b.k !== a.k || b.v !== a.v || b.st !== a.st) bad() }
+    for (const [k, a] of old.cells) { const b = now.cells.get(k); if (!b || b.f !== a.f) bad(); const w = want.get(k); if (w ? (w.num !== undefined ? b.k !== 'n' || b.v !== w.num || (w.st === undefined ? b.st !== a.st : !st[b.st] || st[b.st].id !== src.st[w.st].id || st[b.st].code !== src.st[w.st].code) : b.k !== 's' || b.v !== String(w.to)) : b.k !== a.k || b.v !== a.v || b.st !== a.st) bad() }
   }
 }
 
@@ -277,13 +287,15 @@ const currency = v => { const m = MARK.exec(v); return m ? SAME[m[0]] || m[0].to
 const AMT = '(?:\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+(?:\\.\\d+)?|\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+)', CASH = new RegExp(`^\\(?\\s*[+-]?\\s*[$€£]\\s*[+-]?\\s*\\(?\\s*${AMT}\\s*\\)?$|^[$€£]\\s*${AMT}\\s*-$`), BARE = new RegExp(`^[+-]?${AMT}$|^\\(${AMT}\\)$|^${AMT}-$`), cash = s => CASH.test(s), bare = s => BARE.test(s);
 const norm = v => (cash(v) || bare(v) ? v.replace(/\s*[€£]\s*/, '').replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1') : v).replace(/\s*([$()+-])\s*/g, '$1').replace(/^([^-]*\d)-$/, '-$1').replace(/^\((.*)\)$/, '-$1').replace(/^\$\((.*)\)$/, '-$$$1').replace(/^\$([+-])/, '$1$').replace(/^\+/, '').replace(/^(-?\$?)0+(?=\d)/, '$1');
 // how the copy stores each column, decided from the values it will hold
+// fourth release: the same date with its day and month the other way round, as 4/3/2026 for 3/4/2026
+const turned = (a, b) => { const p = String(a).split('/'), q = String(b).split('/'); return p.length === 3 && q.length === 3 && p[0] === q[1] && p[1] === q[0] && p[2] === q[2] };
 function layout(tab, changes) {
   const iso = s => /^\d{4}-\d\d-\d\d$/.test(s) && real(...s.split('-').map(Number)) !== null, us = s => /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s) && real(+s.split('/')[2], +s.split('/')[0], +s.split('/')[1]) !== null;
   // 03/04/2026 that Excel wrote as 3/4/2026 is the same day. It goes into the copy as a date, not as text.
   // A code stays exactly as written: "BX " and "BX" are two items, so are "1,234" and 1234, and 2026-08-21 is a code, not a day
   // a column of phone numbers is never read as amounts by its heading. Where one of its numbers starts with a 0 or a plus sign, repaired or as it came, as 07911123456 or +15551234567, the whole column is text: as a number Excel would drop the sign again, also from a Mobile column nobody asked about
   const tel = tab.head.map(h => phones(h)), first = (x, c) => String(changes.get(`${x.r},${c}`)?.to ?? x.cells[c]?.raw ?? x.cells[c]?.v ?? '').trim(), front = new Set([...tab.head.keys()].filter(c => tel[c] && tab.rows.some(x => /^\(?[0+]\d/.test(first(x, c))) && !tab.rows.some(x => /[$€£]/.test(first(x, c)))));
-  const code = tab.head.map((h, c) => codes(h) || bars(h) || front.has(c)), byHead = tab.head.map(h => codes(h) || bars(h)), raw = (x, c) => x.cells[c]?.raw ?? x.cells[c]?.v, was = (x, c) => raw(x, c)?.trim(), days = tab.head.map((_, c) => { if (code[c]) return false; const v = tab.rows.filter(x => /\d/.test(was(x, c) || '')), to = x => changes.get(`${x.r},${c}`)?.to; return v.length && v.every(x => us(was(x, c)) && (to(x) === undefined || saved(to(x)) === was(x, c))) && v.some(x => +was(x, c).split('/')[1] > 12 || iso(to(x) || '')) });
+  const code = tab.head.map((h, c) => codes(h) || bars(h) || front.has(c)), byHead = tab.head.map(h => codes(h) || bars(h)), raw = (x, c) => x.cells[c]?.raw ?? x.cells[c]?.v, was = (x, c) => raw(x, c)?.trim(), days = tab.head.map((_, c) => { if (code[c]) return false; const v = tab.rows.filter(x => /\d/.test(was(x, c) || '')), to = x => changes.get(`${x.r},${c}`)?.to; return v.length && v.every(x => us(was(x, c)) && (to(x) === undefined || saved(to(x)) === was(x, c) || turned(to(x), was(x, c)))) && v.some(x => +was(x, c).split('/')[1] > 12 || iso(to(x) || '')) });
   // a column where more than half the values have a dollar sign, and the rest are plain numbers or plain numbers in brackets, as (.75), holds amounts, whatever its heading says: Subtotal, Discount, Tax, Dock East. A sign may stand apart from the digits, as in $ - 8.20: lead() below closes the same spaces
   // An amount may also be written with spaces between its thousands, as 1 234.56, or with its minus sign at the end, as 4.25-
   const paid = tab.head.map((h, c) => !code[c] && (v => v.length > 0 && v.every(s => cash(s) || bare(s)) && v.filter(cash).length * 2 > v.length)(tab.rows.map(x => was(x, c)).filter(s => s && /\d/.test(s))));
@@ -292,7 +304,7 @@ function layout(tab, changes) {
   const sure = tab.head.map((h, c) => !code[c] && (money(h) || paid[c]));
   // a quoted cell keeps its text exactly, spaces and line breaks too, as "  bin five", "  729  " and "  #21!  " do in the CSV. A code keeps its spaces quoted or not
   // so does a quoted heading, and a quoted date with spaces around it, as "  2/23/2025  ": it stays text rather than becoming a date
-  const now = (x, c) => days[c] && !(x.cells[c]?.q && raw(x, c) !== was(x, c)) ? was(x, c) : changes.get(`${x.r},${c}`)?.to ?? (x.cells[c]?.q || code[c] && raw(x, c)?.trim() ? raw(x, c) : was(x, c));
+  const now = (x, c) => days[c] && !(x.cells[c]?.q && raw(x, c) !== was(x, c)) ? (t => t !== undefined && turned(t, was(x, c)) ? t : was(x, c))(changes.get(`${x.r},${c}`)?.to) : changes.get(`${x.r},${c}`)?.to ?? (x.cells[c]?.q || code[c] && raw(x, c)?.trim() ? raw(x, c) : was(x, c));
   // a column under any heading whose final values are all amounts, as (.62), $.44, -.31 and ($8.09) under Size, is read as amounts too, so every value is stored as a number. This is settled before the two-spellings rule below: 1.2 and 1.20 beside (1.22) are two amounts, each shown as it was written, not two codes. A value with a zero in front, as 007, keeps the column as written, and so does a quoted value with spaces around it, as " $932.00", which the copy keeps as text
   for (const c of tab.head.keys()) { if (amt[c] || code[c] || days[c]) continue; const v = tab.rows.map(x => now(x, c)).filter(s => s && /\d/.test(s)); if (v.length && v.every(s => s === s.trim() && (cash(s) || bare(s))) && v.some(s => cash(s) || /^\(/.test(s) && !tel[c]) && !v.some(s => /^[+-]?0\d/.test(s))) amt[c] = paid[c] = true }
   // two different spellings must never become one value in the copy: 9,812 and 9812, or " D8" and "D8". Such a column is kept exactly as written.
