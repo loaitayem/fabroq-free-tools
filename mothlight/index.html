@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mothlight: a one-button game that lasts a minute</title>
+<meta name="description" content="Tap when the moth meets the flower. A free one-button game that lasts 60 seconds, with new flowers every day, for your phone or computer.">
+<meta name="theme-color" content="#090f21">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23101831'/%3E%3Cpath d='M16 13Q19 5 28 6 28 16 18 19q6 6 0 7l-2-5-2 5q-6-1 0-7Q4 16 4 6q9-1 12 7' fill='%2393f7d9'/%3E%3C/svg%3E">
+<!-- share -->
+<link rel="canonical" href="https://loaitayem.github.io/fabroq-free-tools/mothlight/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fabroq">
+<meta property="og:url" content="https://loaitayem.github.io/fabroq-free-tools/mothlight/">
+<meta property="og:title" content="Mothlight: a one-button game that lasts a minute">
+<meta property="og:description" content="Tap when the moth meets the flower. A free one-button game that lasts 60 seconds, with new flowers every day, for your phone or computer.">
+<meta property="og:image" content="https://loaitayem.github.io/fabroq-free-tools/share/mothlight.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090f21;color:#fff5cf;display:grid;place-items:center;height:100vh;height:100dvh;font-family:system-ui,sans-serif}
+main{position:relative;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);aspect-ratio:9/16;container-type:inline-size;isolation:isolate;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:hidden}
+canvas{width:100%;height:100%;display:block;cursor:pointer}
+button{position:absolute;font:700 14px system-ui,sans-serif;font-size:4cqw;border:0;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid white;outline-offset:2px}
+#sound{top:2%;right:4%;width:29%;height:6.6%;border-radius:40px;background:#182641;border:1px solid #536178;font-size:3.6cqw}
+#act{bottom:7.4%;left:16%;width:68%;height:8.8%;background:linear-gradient(#ffdf88,#ffb957);border-radius:50px;color:#271c2b;box-shadow:0 1.15cqw #ac5233,inset 0 .45cqw #fff2ac;letter-spacing:.04em;font-size:5cqw;font-weight:850}
+#act:active{transform:translateY(.65cqw);box-shadow:0 .5cqw #ac5233}
+#share{bottom:19.5%;left:26%;width:48%;height:6.5%;border-radius:40px;background:#122238;color:#a3f4dc;font-size:4cqw;border:1px solid #50847f}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* a tall phone: the sky and the hills go on above and below the picture */
+@media(max-aspect-ratio:9/16){body{background:linear-gradient(#10152f 50%,#101c36 50%)}}
+/* a tablet or a squarish window: the sky goes on at both sides */
+@media(min-aspect-ratio:3/5){body{background:linear-gradient(#111632,#26305e 47%,#555077 69%,#283156 77%,#101c36 83%)}canvas{-webkit-mask-image:linear-gradient(90deg,#0000,#000 5% 95%,#0000);mask-image:linear-gradient(90deg,#0000,#000 5% 95%,#0000)}}
+/* a computer, or a phone held sideways: the ring at the left, the words and the button at the right */
+@media(min-aspect-ratio:7/4),(max-height:480px) and (orientation:landscape){
+canvas{-webkit-mask-image:none;mask-image:none}
+main{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto}
+#sound{top:2.5%;right:2%;width:auto;padding:0 18px;height:11%;min-height:34px;font-size:max(13px,3.3vh)}
+#act{left:57%;width:34%;bottom:17%;height:17%;font-size:max(19px,4.6vh);box-shadow:0 max(4px,1vh) #ac5233,inset 0 2px #fff2ac}
+#share{left:62%;width:24%;bottom:41%;height:12%;font-size:max(14px,3.5vh)}
+}
+</style>
+</head>
+<body>
+<main aria-label="Mothlight">
+<canvas width="720" height="1280" aria-label="Tap as the moth crosses the flower. Hit the center for double points. Each bloom turns the moth around."></canvas>
+<button id="sound" aria-pressed="false">Sound: off</button>
+<button id="share" hidden>Copy my score</button>
+<button id="act">Start flight</button>
+<output id="status" class="sr" aria-live="polite"></output>
+</main>
+<script id="engine">
+'use strict';
+const TAU = Math.PI*2, LIMIT = 60000;
+const gap = (a,b) => Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+// The day picks the flowers: everybody who plays on the same date gets the same row of them.
+function daily(d=new Date()){let a=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+  return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function flight(now,day=new Date(),random=daily(day)) {
+  return {day,start:now,last:now,random,score:0,hits:0,streak:0,best:0,perfect:0,
+    originTime:0,originAngle:-Math.PI/2,angle:-Math.PI/2,dir:1,target:0,width:.38,multi:1,
+    lock:now,done:false,feedback:'',stamp:-Infinity};
+}
+function combo(g,n){
+  g.streak=n;
+  g.best=Math.max(n,g.best);
+  g.multi=Math.min(4,1+Math.floor(n/3));
+}
+function cue(g,text){g.feedback=text;g.stamp=g.last}
+function tick(g,now){
+  if(g.done || now<=g.last) return;
+  g.last=Math.min(now,g.start+LIMIT);
+  // Integrate a linear acceleration so a dropped frame never changes the arc.
+  const t=(g.last-g.start)/1000;
+  g.width=.38-.0016*t;
+  g.angle=g.originAngle+g.dir*((t-g.originTime)*(1.65+.0155*(t+g.originTime)));
+  if(g.streak && (g.angle-g.target)*g.dir>g.width){
+    combo(g,0);cue(g,'Too late');
+  }
+  g.done=g.last>=g.start+LIMIT;
+}
+function tap(g,now){
+  tick(g,now);
+  if(g.done || now<g.lock) return;
+  const d=gap(g.angle,g.target);
+  if(d>g.width){
+    const penalty=Math.min(5,g.score), past=((g.angle-g.target)*g.dir)%TAU, late=past>0&&past<Math.PI;
+    g.score-=penalty;combo(g,0);g.lock=now+370;
+    cue(g,(late?'Too late':'Too early')+(penalty?'  −'+penalty:''));
+    return 'miss';
+  }
+  combo(g,g.streak+1);
+  const exact=d<=g.width*.34, value=(exact?20:10)*g.multi;
+  g.score+=value;g.hits++;g.perfect+=Number(exact);
+  cue(g,(exact?'Perfect  +':'+')+value);
+  g.lock=now+140;g.dir*=-1;
+  g.originAngle=g.angle%TAU;g.angle=g.originAngle;
+  g.originTime=(now-g.start)/1000;
+  // The next flower is counted from this flower, not from the press: early or late, everybody meets the same row.
+  const off=Math.atan2(Math.sin(g.target-g.angle),Math.cos(g.target-g.angle));
+  g.target=g.angle+off+g.dir*(1.75+g.random()*2.4);
+  return exact?'perfect':'bloom';
+}
+function shareLine(g){return 'I scored '+g.score.toLocaleString('en-US')+' point'+(g.score===1?'':'s')+' with '+g.hits+' bloom'+(g.hits===1?'':'s')+' in Mothlight, a 60-second game, on '+g.day.toLocaleDateString('en-US',{month:'long',day:'numeric'})+'.'}
+// What the next step of the streak brings. The first two blooms explain the turn instead.
+function tipFor(g){return g.hits<2?'Each bloom turns the moth around.':g.streak<3?'Three blooms in a row: double points.':g.streak<6?'Six blooms in a row: triple points.':g.streak<9?'Nine blooms in a row: four times the points.':'Each bloom now scores four times the points.'}
+// Time spent in another tab does not count: move the whole flight later by that much.
+function later(g,ms){g.start+=ms;g.last+=ms;g.lock+=ms;g.stamp+=ms}
+</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const canvas=$('canvas'), c=canvas.getContext('2d'), act=$('#act'), sound=$('#sound'), share=$('#share'), statusLine=$('#status');
+const cream='#fff3cf', gold='#ffcf66', mint='#93f7d9', ink='#101831';
+const scene={title:'Mothlight',start:'Start flight',again:'Fly again',action:'Bloom',radius:119,
+  instruction:'Tap when the moth meets the flower.',tip:'Aim for the center for double points.'};
+const X=180,Y=300,R=scene.radius;
+// Upright the picture is 360 by 640. On a computer or a phone held sideways it is 360 high and as wide as the screen.
+const side=matchMedia('(min-aspect-ratio:7/4),(max-height:480px) and (orientation:landscape)');let wide=false,W=360,H=640;
+function fitScreen(){
+  wide=side.matches;W=wide?Math.round(360*innerWidth/innerHeight):360;H=wide?360:640;
+  const fine=wide&&innerHeight>480?3:2; // a big screen gets a finer picture
+  canvas.width=W*fine;canvas.height=H*fine;c.setTransform(fine,0,0,fine,0,0);
+}
+fitScreen();
+let g=null,record=0,audio=null,loud=false,bursts=[];
+try{record=Number(localStorage.getItem('mothlight.best'))||0}catch{}
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+sound.onclick=()=>{
+  try{
+    if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
+    loud=!loud;
+    if(loud)audio.resume();else audio.suspend();
+    sound.textContent=loud?'Sound: on':'Sound: off';
+    sound.setAttribute('aria-pressed',String(loud));
+  }catch{loud=false;sound.textContent='No audio';sound.disabled=true}
+};
+function chime(kind){
+  if(!loud||!audio)return;
+  const hz=kind==='miss'?155:kind==='perfect'?880:660;
+  const o=audio.createOscillator(),vol=audio.createGain(),t=audio.currentTime;
+  o.frequency.value=hz;vol.gain.setValueAtTime(.0001,t);
+  vol.gain.exponentialRampToValueAtTime(.055,t+.009);
+  vol.gain.exponentialRampToValueAtTime(.0001,t+.18);
+  o.connect(vol);vol.connect(audio.destination);o.start(t);o.stop(t+.2);
+}
+function finish(){
+  const high=g.score>record;
+  record=Math.max(record,g.score);
+  try{localStorage.setItem('mothlight.best',String(record))}catch{}
+  g.finishedAt=performance.now();g.result=high?'NEW BEST':'TIME IS UP';
+  share.textContent='Copy my score';share.hidden=false;
+  act.textContent=scene.again;if(act.animate)act.animate([{opacity:.35},{opacity:.35,offset:.85},{opacity:1}],1500);statusLine.textContent=shareLine(g);
+}
+function play(){
+  const now=performance.now();
+  if(!g||g.done){
+    if(g&&now<g.finishedAt+1500)return; // a tap meant for the last flower must not wipe the score
+    g=flight(now);act.textContent=scene.action;share.hidden=true;bursts=[];
+    statusLine.textContent=scene.instruction;return;
+  }
+  const angle=g.target, outcome=tap(g,now);
+  if(g.done){finish();return}
+  if(!outcome)return;
+  if(outcome!=='miss'&&!reduce)bursts.push({angle,time:now});
+  chime(outcome);
+}
+for(const control of [canvas,act]){
+  control.addEventListener('pointerdown',ev=>{
+    if(!ev.isPrimary||ev.button!==0)return;
+    ev.preventDefault();
+    if(control===canvas&&g&&g.done)return; // the result stays until Fly again is pressed
+    act.focus({preventScroll:true});play();
+  });
+}
+act.onclick=ev=>{if(ev.detail===0)play()};
+window.addEventListener('keydown',e=>{
+  if(e.code!=='Space'||e.target===share||e.target===sound)return;
+  e.preventDefault();if(!e.repeat)play();
+});
+share.onclick=async()=>{
+  const line=shareLine(g)+(location.protocol==='https:'?' '+location.origin+location.pathname:'');
+  let ok=true;
+  try{await navigator.clipboard.writeText(line)}catch{
+    const box=document.createElement('textarea');box.value=line;document.body.append(box);box.select();
+    try{ok=document.execCommand('copy')}catch{ok=false}
+    box.remove();
+  }
+  share.textContent=statusLine.textContent=ok?'Copied':'Could not copy';
+};
+let away=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)away=performance.now();
+  else if(away&&g&&!g.done)later(g,performance.now()-away);
+});
+
+function disk(x,y,r,color){
+  c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();
+}
+function ring(x,y,r,a,b,w,color){
+  c.beginPath();c.arc(x,y,r,a,b);c.lineWidth=w;c.strokeStyle=color;c.stroke();
+}
+function oval(x,y,w,h,angle,color){
+  c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,angle,0,TAU);c.fill();
+}
+function line(x,y,u,v,w,color){
+  c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+}
+function glow(x,y,r,color){
+  const grad=c.createRadialGradient(x,y,0,x,y,r);
+  grad.addColorStop(0,color);grad.addColorStop(1,color.slice(0,7)+'00');
+  disk(x,y,r,grad);
+}
+function label(str,x,y,size,color=cream,weight=700,family='system-ui',align='center'){
+  c.fillStyle=color;c.font=weight+' '+size+'px '+family;c.textAlign=align;c.fillText(str,x,y);
+}
+function star(x,y,r,color){
+  c.fillStyle=color;c.beginPath();
+  for(let i=0;i<8;i++){
+    const a=TAU*i/8, l=i%2?r*.26:r;
+    c.lineTo(x+Math.cos(a)*l*.75,y+Math.sin(a)*l);
+  }
+  c.closePath();c.fill();
+}
+const sky=c.createLinearGradient(0,0,0,640);
+['#10152f','#212953','#55527a','#eb8974','#193046'].forEach((v,i)=>sky.addColorStop([0,.43,.63,.77,1][i],v));
+const ground=c.createLinearGradient(0,590,0,640);ground.addColorStop(0,'#101c3600');ground.addColorStop(1,'#101c36');
+function garden(t){
+  c.fillStyle=sky;c.fillRect(0,0,360,640);
+  for(let i=0;i<104;i++){
+    const x=(i*123.45)%359,y=(i*i*9.34)%415;
+    if(i%11===0)star(x,y,3+Math.sin(i+t*2),'#fff3cf99');
+    else disk(x,y,.45+(i%5)*.16,'#fff3cf77');
+  }
+  for(let j=0;j<3;j++){
+    const col=['#443b61','#253054','#101c36'][j];
+    c.fillStyle=col;c.beginPath();c.moveTo(0,640);
+    for(let x=0;x<=364;x+=4){
+      const y=441+24*j+Math.sin(x/48+j)*13-54*Math.pow((x-180)/180,2)+6*Math.sin(x/20);
+      c.lineTo(x,y);
+    }
+    c.lineTo(364,640);c.fill();
+    for(let i=0;i<16;i++){
+      const x=(i*73+17*j)%360,y=452+24*j-42*Math.pow((x-180)/180,2);
+      const h=(10+(i*13)%49)*Math.abs(x-180)/180;
+      c.beginPath();c.moveTo(x-10,y+18);c.lineTo(x,y-h);c.lineTo(x+10,y+18);c.fill();
+    }
+  }
+  for(const side of [0,1]){
+    c.save();if(side){c.translate(360,0);c.scale(-1,1)}
+    for(let i=0;i<9;i++){
+      const x=i*4-8,y=543+9*i;
+      line(x+15,y+65,x,y,2,'#296167');
+      for(let j=0;j<4;j++)oval(x+4*j+(j%2?5:-5),y+j*13,5,14,j%2?.7:-.7,j%2?'#297174':'#225061');
+      disk(x,y-7,2.5,gold);
+    }
+    c.restore();
+  }
+  c.fillStyle=ground;c.fillRect(0,585,360,56);
+}
+function lantern(t,power){
+  c.save();c.translate(X,Y);
+  glow(0,0,85+power,'#ffad4055');
+  ring(0,-41,10,0,TAU,3,gold);
+  c.fillStyle=ink;c.beginPath();c.moveTo(-31,-25);c.lineTo(-10,-40);c.lineTo(10,-40);c.lineTo(31,-25);c.fill();
+  const glass=c.createLinearGradient(0,-24,0,32);
+  glass.addColorStop(0,'#d66346');glass.addColorStop(.72,'#ffd064');glass.addColorStop(1,'#ff9048');
+  c.fillStyle=glass;c.fillRect(-24,-23,48,54);
+  for(const side of [-1,1]){
+    line(side*24,-24,side*24,32,4,ink);
+    line(side*18,-19,side*18,20,1.5,'#fff1b4');
+    line(side*29,-24,side*10,-39,1.4,gold);
+  }
+  line(-30,-24,30,-24,5,ink);line(-27,32,27,32,7,ink);line(-22,37,22,37,2,gold);
+  glow(0,3,43+power/4,'#fff48cee');
+  const f=Math.sin(5*t)*2;
+  c.fillStyle='#fffde3';c.beginPath();c.moveTo(3+f,-13);
+  c.bezierCurveTo(-1,-3,-13,2,-9,12);c.bezierCurveTo(-3,25,14,17,9,5);c.quadraticCurveTo(4,8,3+f,-13);c.fill();
+  for(let i=0;i<3;i++)star((i-1)*38,Math.sin(t+i)*10-(i===1?67:26),i===1?5:3,cream);
+  c.restore();
+}
+function flower(a,w,t){
+  c.lineCap='round';
+  ring(X,Y,R,a-w,a+w,26,'#ff9d4866');
+  ring(X,Y,R,a-w,a+w,15,'#ffb346');
+  ring(X,Y,R,a-w*.34,a+w*.34,18,'#ffefa5');
+  c.save();c.translate(X+R*Math.cos(a),Y+R*Math.sin(a));c.rotate(t*.42);
+  glow(0,0,38,'#ffda62b0');
+  for(let i=0;i<8;i++){c.rotate(TAU/8);oval(0,-10,5.3,10,0,cream)}
+  disk(0,0,9,'#983747');disk(0,0,6,gold);disk(-1,-1,2,cream);
+  c.restore();
+}
+function moth(a,dir,t){
+  for(let i=1;i<13;i++){
+    const b=a-i*.04*dir;
+    disk(X+R*Math.cos(b),Y+R*Math.sin(b),3-i*.2,'#a5ffe9'+Math.round(225-i*17).toString(16).padStart(2,'0'));
+  }
+  c.save();c.translate(X+R*Math.cos(a),Y+R*Math.sin(a));c.rotate(a+(dir>0?Math.PI:0));
+  glow(0,0,34,'#7bffe999');
+  for(const side of [-1,1]){
+    c.save();c.scale(side*(.85+.15*Math.sin(t*21)),1);
+    oval(10,7,9,12,-.58,ink);oval(10,7,7,10,-.58,'#52d3be');
+    c.beginPath();c.moveTo(0,-5);c.quadraticCurveTo(6,-18,24,-18);c.quadraticCurveTo(27,1,4,7);
+    c.closePath();c.fillStyle=mint;c.fill();c.strokeStyle=ink;c.lineWidth=2;c.stroke();
+    oval(15,-8,4,4,0,'#1c5062');disk(15,-8,1.9,gold);
+    line(2,-9,7,-16,1.6,ink);disk(7,-16,1.6,cream);c.restore();
+  }
+  oval(0,1,4.5,12,0,ink);oval(0,0,2.2,8,0,cream);disk(0,-9,4,ink);c.restore();
+}
+function paint(now){
+  if(g&&!g.done){tick(g,now);if(g.done)finish()}
+  if(side.matches!==wide||wide&&(W!==Math.round(360*innerWidth/innerHeight)||(innerHeight>480)!==(canvas.height>720)))fitScreen();
+  const t=reduce?0:now/1000, live=g&&!g.done, M=wide?W*.74:X;
+  // Where the lines stand: beside the ring on a screen held sideways, above and below it otherwise.
+  const at=wide?{best:27,name:98,sub:126,head:74,num:104,bar:120,msg:166,tip:190,foot:334,gap:100,half:130}
+    :{best:39,name:106,sub:136,head:87,num:118,bar:136,msg:484,tip:508,foot:624,gap:115.5,half:150};
+  c.save();if(wide){const k=W/360;c.translate(0,304-455*k);c.scale(k,k)}garden(t);c.restore();
+  disk(27,at.best-5,9,gold);disk(31,at.best-8,8,'#141934');
+  label('BEST  '+record.toLocaleString('en-US'),44,at.best,13,cream,750,'system-ui','left');
+  if(live){
+    const left=Math.ceil((g.start+LIMIT-g.last)/1000);
+    label('SCORE',M-at.gap,at.head,11,mint);label(g.score.toLocaleString('en-US'),M-at.gap,at.num,29);
+    label('TIME',M,at.head,11,mint);label(left===60?'1:00':'0:'+String(left).padStart(2,'0'),M,at.num,29,left<=10?'#ffae8f':cream);
+    label('STREAK  '+g.streak,M+at.gap,at.head,11,mint);label('×'+g.multi,M+at.gap,at.num,29,gold);
+    const x=M-at.half;line(x,at.bar,x+2*at.half,at.bar,3,'#485173');line(x,at.bar,x+2*at.half*(1-(g.last-g.start)/LIMIT),at.bar,3,mint);
+  }else{
+    label(scene.title,M,at.name,wide?46:52,cream,'bold italic','Georgia, serif');
+    label(g?g.result:'✦    60-SECOND FLIGHT    ✦',M,at.sub,12,gold,800);
+  }
+  c.save();if(wide){const near=W<700;c.translate(near?155:W*.28,182);c.scale(near?1.05:1.12,near?1.05:1.12);c.translate(-X,-Y)}
+  if(!g||live){
+    const a=g?g.angle:reduce?-.98:-1.5+t*1.05;
+    const target=g?g.target:0,w=g?g.width:.38;
+    ring(X,Y,R,0,TAU,1.5,'#b7dbff80');
+    for(let i=0;i<60;i++){
+      const b=i*TAU/60;
+      disk(X+R*Math.cos(b),Y+R*Math.sin(b),i%5?1:2,'#d9edffb0');
+    }
+    lantern(t,g?Math.min(40,g.hits*2):0);
+    if(g){
+      for(let i=0;i<9;i++){
+        const b=(i-4)*.28;
+        const x=X+72*Math.sin(b),y=Y+72*Math.cos(b);
+        if(i<g.streak)star(x,y,i%3===2?8:5,gold);
+        else disk(x,y,i%3===2?3:2,'#c9e2f066');
+      }
+    }
+    flower(target,w,t);moth(a,g?g.dir:1,t);
+    bursts=bursts.filter(b=>now-b.time<550);
+    for(const b of bursts){
+      const p=(now-b.time)/550;
+      for(let i=0;i<10;i++){
+        star(X+R*Math.cos(b.angle)+42*p*Math.cos(i*TAU/10),Y+R*Math.sin(b.angle)+42*p*Math.sin(i*TAU/10),5*(1-p),gold);
+      }
+    }
+  }else{
+    const mid=wide?Y:284,d=mid-284;
+    glow(X,mid,144,'#ffbc5955');ring(X,mid,118,0,TAU,1,'#ffd78088');
+    for(let i=0;i<14;i++){
+      const a=i*TAU/14;star(X+118*Math.cos(a),mid+118*Math.sin(a),4,gold);
+    }
+    moth(-Math.PI/2,1,t);
+    label('FINAL SCORE',X,243+d,14,mint);
+    label(g.score.toLocaleString('en-US'),X,307+d,62,cream,800);
+    label(g.hits+(g.hits===1?' bloom':' blooms')+'   ·   '+g.perfect+' perfect',X,339+d,14);
+    label('Best streak  '+g.best,X,365+d,14,gold);
+  }
+  c.restore();
+  if(!g||live){
+    const msg=g&&now-g.stamp<620?g.feedback:'';
+    if(!wide){c.fillStyle='#101c36';c.fillRect(0,466,360,59)}
+    label(msg||scene.instruction,M,at.msg,msg?19:16,msg?gold:cream);
+    label(g?tipFor(g):scene.tip,M,at.tip,14,mint,500);
+  }
+  if(!g)label('Same flowers for everyone today',M,at.foot,14,'#b2d4d6');
+  else if(live)label('TAP   /   CLICK   /   SPACE',M,at.foot,11,'#b2d4d6');
+  requestAnimationFrame(paint);
+}
+requestAnimationFrame(paint);
+</script>
+</body>
+</html>

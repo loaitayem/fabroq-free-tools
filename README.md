@@ -1,4 +1,4 @@
-# Twenty small free tools
+# Twenty-one small free tools
 
 They run in your browser, with no account. Nothing you paste or open is sent anywhere.
 
@@ -20,6 +20,7 @@ They run in your browser, with no account. Nothing you paste or open is sent any
 - [PDF Check](https://loaitayem.github.io/fabroq-free-tools/pdf-check/): the scripts, auto-run actions, hidden files and links in a PDF, before you open it.
 - [Qubit Steps](https://loaitayem.github.io/fabroq-free-tools/qubit-steps/): twelve short puzzles that teach quantum gates, with two qubits that the page calculates exactly.
 - [Barrel Road](https://loaitayem.github.io/fabroq-free-tools/barrel-road/): the barrel and gate game from the zombie ads, free in the browser.
+- [Mothlight](https://loaitayem.github.io/fabroq-free-tools/mothlight/): tap when the moth meets the flower, a one-button game that lasts 60 seconds, free in the browser.
 - [Starhaven Tides](https://loaitayem.github.io/fabroq-free-tools/starhaven-tides/): build a harbor one building at a time and beat five rising tides, free in the browser.
 - [Clean-Up Quest](https://loaitayem.github.io/fabroq-free-tools/cleanup-quest/): ten messy rows, six mistakes, ninety seconds.
 
