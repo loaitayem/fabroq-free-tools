@@ -447,3 +447,109 @@ export function refill(now, old) {
   const show = { at: cols.length - 1, heads: cols.map(label), rows: pick.map(r => ({ r, now: cols.map(x => mine(x, r)), old: cols.map(x => theirs(x, r)), back: cols.map(x => back.has(`${r},${x[0]}`)) })), sides: sides.map(x => [label(x), x[0] >= 0, x[0] >= 0 ? were.includes(names[x[0]]) : names.includes(were[x[1]])]), more: sides.filter(x => !cols.includes(x)).map(label), unit: unit.length ? { heads: [...new Set(unit.map(x => now.head[x.c]))], c: [...new Set(unit.map(x => x.c))], piece: unit.some(x => piece(x.c)) } : null };
   return { cells, other, dates, show, torn: torn.length, by: by === null || by === undefined ? null : now.head[by], rows: pair.size };
 }
+
+// ---- Sixth release: what Excel would do to a file it has not opened yet.
+// Every cell under the headings goes through saved() in excel.js, the model checked line by line against Excel itself (test/truth.tsv): what comes back is what
+// American Excel shows for that cell after it opens the file, and what it writes when the file is saved again. A cell the model leaves alone is never named.
+// Two tiers. harm: characters are gone or the entry means something else (zeros, long, date, number, formula).
+// form: the same value written another way (day: 2026-03-04 as 3/4/2026, ends: 19.50 as 19.5, word: true as TRUE).
+// A file with semicolons between its cells comes from a computer set up for decimal commas, where Excel reads dates and decimals by other rules than the model's.
+// There only an entry made of digits alone is judged: a zero in front is dropped and a number longer than 11 digits is cut short under every setting.
+export const AHEAD = { harm: ['zeros', 'long', 'date', 'time', 'seconds', 'number', 'formula', 'letters'], form: ['day', 'clock', 'ends', 'word'] };
+const xMonth = w => { const k = w.toLowerCase(); return MONTHS.findIndex(M => { const m = M.toLowerCase(); return k === m || k === m.slice(0, 3) || k === 'sept' && m === 'september' }) }; // two and MONTHS are declared above
+// a time of day as Excel reads it: [hours, minutes, seconds or null, 'AM', 'PM' or '']. Excel 16's own lines in test/truth.tsv: 3:15 and 10:30 stay, 1:2 becomes 1:02, 25:00 becomes 25:00:00, 2 PM becomes 2:00 PM
+function xClock(t) {
+  const m = /^(\d{1,2})(?::(\d{1,2}))?(?::(\d{1,2}))?(?: ([AP])M)?$/i.exec(t); if (!m || m[2] === undefined && !m[4]) return null;
+  const h = +m[1], mi = +(m[2] ?? 0), se = m[3] === undefined ? null : +m[3], ap = m[4] ? `${m[4].toUpperCase()}M` : '';
+  return mi > 59 || se > 59 || ap && (h < 1 || h > 12) ? null : [h, mi, se, ap];
+}
+const xShown = ([h, mi, se, ap]) => ap ? `${h}:${two(mi)}${se === null ? '' : `:${two(se)}`} ${ap}` : h > 23 ? `${h}:${two(mi)}:${two(se ?? 0)}` : `${h}:${two(mi)}${se === null ? '' : `:${two(se)}`}`;
+const xReal = (y, m, d) => { const x = new Date(Date.UTC(y, m, d)); return y >= 1900 && y <= 9999 && x.getUTCMonth() === m && x.getUTCDate() === d };
+// a date of three numbers as Excel shows it, 3/4/2026, or null when Excel would not read it as a date
+function xWhole(d) {
+  if (!/^\d{1,2}[-/]\d{1,2}[-/]\d{1,4}$/.test(d) && !/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(d)) return null;
+  let s; try { s = saved(d) } catch { return null } const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s || ''); return m && xReal(+m[3], +m[1] - 1, +m[2]) ? s : null;
+}
+// Times of day, dates with a time and dates with a month name, which the model in excel.js leaves alone. undefined: none of these. null: Excel shows it as written.
+// Excel's standard forms: h:mm for a time, m/d/yyyy h:mm for a date with a time (the seconds stay in the cell and are not shown), d-mmm-yy for a date written with a month name.
+function xTimed(t) {
+  const c = xClock(t); if (c) { const to = xShown(c); return to === t ? null : [/:\d(?!\d)/.test(t) ? 'time' : 'clock', to] } // 1:2 is more likely a ratio or a score than a time
+  const dt = /^(\S+) (\d{1,2}:\d{1,2}(?::\d{1,2})?(?: [AP]M)?)$/i.exec(t);
+  if (dt) { const d = xWhole(dt[1]), k = xClock(dt[2]); if (!d || !k || !k[3] && k[0] > 23) return undefined; if (k[3]) return null; /* release check 33, note 2: a date with a time and AM or PM. Four checks doubted the 24-hour form, and truth.tsv has no line for it: nothing is said */ const to = `${d} ${k[3] ? k[0] % 12 + (k[3] === 'PM' ? 12 : 0) : k[0]}:${two(k[1])}`; return to === t ? null : [k[2] ? 'seconds' : 'day', to] }
+  const a = /^(\d{1,2})([- ])([A-Za-z]{3,9})\2(\d{4}|\d{2})$/.exec(t), b = !a && /^([A-Za-z]{3,9}) (\d{1,2}), ?(\d{4})$/.exec(t); if (!a && !b) return undefined;
+  const [d, w, y] = a ? [+a[1], a[3], a[4]] : [+b[2], b[1], b[3]], i = xMonth(w), yr = y.length === 2 ? (+y < 50 ? 2000 : 1900) + +y : +y; if (i < 0 || !xReal(yr, i, d)) return undefined;
+  const to = `${d}-${MON[i]}-${two(yr % 100)}`; return to === t ? null : ['day', to];
+}
+// the same letters as Excel for Windows reads them in a file with no UTF-8 mark at its start: José comes out as JosÃ© (truth.tsv has eleven such lines)
+export const west = v => new TextDecoder('windows-1252').decode(new TextEncoder().encode(v));
+// true for the bytes of a text file in UTF-8 that doesn't start with the mark Excel looks for
+export const noMark = b => !(b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) && !(b[0] === 0xff && b[1] === 0xfe) && !(b[0] === 0xfe && b[1] === 0xff);
+// true when t, which starts with =, is written as a formula Excel can read: names, numbers, cell addresses, brackets and the signs of a sum. Text in quotes counts as one value.
+// An address of a web page, a mail address, a list with semicolons and two words side by side are not: Excel leaves those as text, and the page says nothing about them
+export function formulaic(t) {
+  // release check 27: read as Excel reads a formula, piece by piece. =192.168.1.1, =1.2.3, =10kg, =a==b, =(), =1,2 and =1)(2 are not formulas, and Excel leaves them as text
+  const s = t.slice(1); if (t[0] !== '=' || s.length > 2000 || !/^[A-Za-z0-9("$.+-]/.test(s)) return false;
+  let i = 0, zero = false; const sp = () => { while (s[i] === ' ') i++ }, take = re => { re.lastIndex = i; const m = re.exec(s); if (m) i += m[0].length; return m }, eat = re => !!take(re);
+  // release check 28: a sheet has columns A to XFD and rows 1 to 1048576. =$A$0, =00:00 and =1:9999999 point outside it, and Excel leaves them as text
+  const colOk = c => [...c.toUpperCase()].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) <= 16384, rowOk = r => +r >= 1 && +r <= 1048576;
+  const NUM = /(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d{1,3})?(?![A-Za-z0-9_.$])/y, STR = /"(?:[^"]|"")*"/y, CELL = /\$?([A-Za-z]{1,3})\$?(\d{1,7})(?![A-Za-z0-9_.(])/y, COLS = /\$?([A-Za-z]{1,3}):\$?([A-Za-z]{1,3})(?![A-Za-z0-9_.$(:])/y, ROWS = /\$?(\d{1,7}):\$?(\d{1,7})(?![A-Za-z0-9_.$:])/y, NAME = /[A-Za-z_][A-Za-z0-9_.]*/y, OP = /<=|>=|<>|[-+*\/^&=<>]/y;
+  // release check 29: a number Excel can't hold (9E999, 1e309, 1E-400) is no number in a formula either, and Excel leaves the entry as text
+  // release check 31: 0E999 has an exponent Excel can't hold, whatever stands in front of it
+  const lit = m => { const a = Math.abs(+m), e = /e([+-]?\d+)$/i.exec(m); return !(e && Math.abs(+e[1]) > 307) && (!/[1-9]/.test(m.split(/e/i)[0]) || a >= 1e-307 && a < 1e308) };
+  // release check 31: a row number with a zero in front ($A$01, A01, 01:02). The page has no record of what Excel does with it, so the entry is not counted as a formula
+  const cell = () => { const m = take(CELL); if (m && /^0\d/.test(m[2])) zero = true; return !!m && colOk(m[1]) && rowOk(m[2]) };
+  const ref = () => { const at = i; let m; if (m = take(COLS)) { if (colOk(m[1]) && colOk(m[2])) return true; i = at; return false } if (m = take(ROWS)) { if (/^0\d/.test(m[1]) || /^0\d/.test(m[2])) zero = true; if (rowOk(m[1]) && rowOk(m[2])) return true; i = at; return false } return cell() && (s[i] !== ':' || (i++, cell())) };
+  const value = d => { sp();
+    if (s[i] === '(') { i++; if (!sum(d + 1)) return false; sp(); if (s[i] !== ')') return false; i++; return true }
+    if (eat(STR)) return true;
+    const at = i; if (ref()) return true; i = at; { const m = take(NUM); if (m) return lit(m[0]) } i = at; const nm = take(NAME); if (!nm) return false;
+    // release check 33: a sheet name in front of a reference (=Sheet1!A1, =TRUE!A1). A CSV has one sheet, named after the file, and the page has no record of what Excel does with another name: not counted as a formula
+    if (s[i] === '!') return false;
+    // release check 33: R, C, RC and R1C1 alone are Excel's own words for rows and columns; no record of what Excel does with them, so they are not counted
+    if (s[i] !== '(') return !/^(r\d*c\d*|r\d*|c\d*)$/i.test(nm[0]);
+    if (/^[a-z]{1,3}\d+$/i.test(nm[0]) && !/^log10$/i.test(nm[0])) return false; // release check 34, note 1: a cell address used as the name of a function (=A1()); LOG10 is the one function written that way
+    i++; sp(); if (s[i] === ')') { i++; return true }
+    for (;;) { sp(); if (s[i] !== ',' && s[i] !== ')') { if (!sum(d + 1)) return false; sp() } if (s[i] === ')') { i++; return true } if (s[i] !== ',') return false; i++ } };
+  const signed = d => { sp(); while (s[i] === '+' || s[i] === '-') { i++; sp() } if (!value(d)) return false; sp(); while (s[i] === '%') { i++; sp() } return true };
+  const sum = d => { if (d > 40 || !signed(d)) return false; for (;;) { sp(); if (!eat(OP)) return true; if (!signed(d)) return false } };
+  return sum(0) && i === s.length && !zero;
+}
+export function fate(v, comma = false) { // [kind, what Excel would show] for one entry, null when Excel would leave it as it is. A formula that reads other cells has no known result: [kind, null]
+  const t = v.replace(/^ +| +$/g, ''); if (!t || comma && !/^\d+$/.test(t)) return null;
+  // release check 28: with a space in front, =1+2 is text to Excel. A number with a space in front is still read as a number (truth.tsv has two)
+  if (v[0] === ' ' && /^[=+-]/.test(t) && !/^[+-]?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+  if (!comma) { const x = xTimed(t); if (x !== undefined) return x }
+  let s; try { s = saved(v) } catch { return null }
+  if (s === null) return ['formula', null];
+  // a formula the model can't work out (=2*3, =SUM(1,2), =NOW()) comes back as written. Excel would still show its result, which the page doesn't know
+  if ((s === v || s === t) && t[0] === '=' && formulaic(t)) return ['formula', null];
+  if (s === v || s === t) return null;
+  const num = /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t), sci = /^[+-]?\d+(\.\d*)?E[+-]?\d{1,3}$/i.test(t), par = /^\(\d+(\.\d+)?\)$/.test(t);
+  if (sci) return ['number', s];
+  if (/^[=+-]/.test(t) && !num) return ['formula', s];
+  if (/E[+-]\d+$/.test(s)) return ['long', comma ? s.replace('.', ',') : s];
+  if (num && /^[+-]?0\d/.test(t)) return ['zeros', s];
+  if (par || /^\+/.test(t)) return ['number', s];
+  // release check 35, blocker 1: the same number, digit by digit. As doubles 1.000000000000000000001 and 1 are equal, and the page said the number stays the same while Excel drops its last digits
+  const dec = x => { const m = /^[+-]?(\d*)\.?(\d*)$/.exec(x), w = m[1].replace(/^0+/, ''), p = m[2].replace(/0+$/, ''); return (x[0] === '-' && (w || p) ? '-' : '') + (w || '0') + (p ? '.' + p : '') };
+  if (num) return [dec(t) === dec(s) ? 'ends' : 'long', s];
+  if (/^(true|false)$/i.test(t)) return ['word', s];
+  if (/^\d{1,2}[-/]\d{1,2}[-/]\d{1,4}$/.test(t) || /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(t)) return ['day', s];
+  return ['date', s];
+}
+// the forecast for one table of a CSV or of pasted cells. taken: "row,column" of every cell a finding of look() already speaks about, which is left out here.
+// Gives { harm, form, kinds: Map kind -> [{ r, c, v, to }] in reading order }, counted in entries. plain: the file is UTF-8 without the mark, so Excel for Windows reads every letter outside ASCII wrong.
+export function ahead(table, taken = new Set(), comma = false, plain = false) {
+  // release check 28: only plain spaces and tabs are cut from an entry here. A no-break space is a letter outside ASCII, and Excel shows Â in front of it
+  // An entry made of nothing a person can see (a lone no-break space) is left out: the page has nothing of it to show, and the copy has an empty cell there
+  // release check 33: an entry that starts with =, + or - and holds letters outside ASCII (="José", +José, -Müller) is read by Excel as a formula after the letters are garbled, and the page has no record of the result: no line for it (odd)
+  const kinds = new Map(), bare = s => s.replace(/^[ \t]+|[ \t]+$/g, ''), odd = v => /[^\x00-\x7f]/.test(v) && !/^[ \t]*[=+-]/.test(v) && v.replace(/[\s\u00ad\u200b-\u200f\u2060\ufeff]+/g, '') !== ''; let harm = 0, form = 0;
+  if (plain && table.headRow >= 0) (table.headCells || []).forEach((y, c) => { const v = String(y?.raw ?? y?.v ?? ''); if (!y || taken.has(`${table.headRow},${c}`) || !odd(v)) return; if (!kinds.has('letters')) kinds.set('letters', []); kinds.get('letters').push({ r: table.headRow, c, v: bare(v), to: west(bare(v)) }); harm++ });
+  for (const x of table.rows) x.cells.forEach((y, c) => {
+    if (!y || taken.has(`${x.r},${c}`)) return; const v = String(y.raw ?? y.v ?? ''), f = plain && /[^\x00-\x7f]/.test(v) ? odd(v) ? ['letters', west(bare(v))] : null : fate(v, comma); if (!f) return;
+    // three numbers with a short year, as 1-2-3 or 1/2/26, are a date only under a heading that names one. Under any other heading the entry is a code that Excel would turn into a date
+    if (f[0] === 'day' && /^\d{1,2}[-/]\d{1,2}[-/]\d{1,2}$/.test(v.trim()) && !dated(table.head[c] || '')) f[0] = 'date';
+    if (!kinds.has(f[0])) kinds.set(f[0], []); kinds.get(f[0]).push({ r: x.r, c, v: bare(v), to: f[1] }); if (AHEAD.harm.includes(f[0])) harm++; else form++;
+  });
+  return { harm, form, kinds };
+}

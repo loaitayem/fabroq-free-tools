@@ -1,6 +1,6 @@
 // Reads a CSV, pasted cells or a workbook into tables, and writes the repaired copies.
 import { unzip, rels, styles, readSheet, rezip, parse, kid, kids, link, words as textOf, retag, tagOf, splice, at, colNo, colName, key } from './book.js';
-import { accents, saved, MON } from './excel.js'; import { codes, bars, amounts, money, dated, summed, unsummed, label, phones } from './damage.js';
+import { accents, saved, MON } from './excel.js'; import { codes, bars, amounts, money, dated, summed, unsummed, label, phones, noMark } from './damage.js';
 
 const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 // a cell Excel changed, as 7.20579E+11, 8.46235e+11 or 4-Mar, with or without spaces around it: data, never a heading. The same test wherever a row is judged
@@ -366,8 +366,28 @@ export function skips(file, by) {
   return out;
 }
 // the same for one table of a CSV, for the tests: [{ c, head, cells: [{ r, v }] }]
+// sixth release: what the Excel copy holds in one cell, read back from the copy itself. { text: true, v } for a cell stored as text, { text: false, v } for a number or a date, null for no cell
+// what Excel shows for a number in a copy from this page, by the style newParts gave the cell. null where the page doesn't know (a date)
+export function showsAs(v, st) {
+  const n = +v; if (v === '' || !isFinite(n)) return null;
+  if (st === 0) { const m = /^(-?)(\d+)(?:\.(\d*))?[eE]([+-]?\d+)$/.exec(v); let full = String(v);
+    if (m) { const d = m[2] + (m[3] || ''), at = m[2].length + +m[4]; full = m[1] + (at <= 0 ? `0.${'0'.repeat(-at)}${d}` : at >= d.length ? d + '0'.repeat(at - d.length) : `${d.slice(0, at)}.${d.slice(at)}`) }
+    try { return saved(full) } catch { return null } }
+  // release check 29: a date of the copy (style 5) shows as month/day/year, as Excel with American settings shows it
+  if (st === 5) { if (!Number.isInteger(n) || n < 61 || n > 2958465) return null; const d = new Date(Date.UTC(1899, 11, 30) + n * 864e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}` }
+  const F = { 2: ['', 2, 2, 0], 3: ['', 2, 2, 1], 4: ['', 0, 0, 1], 9: ['', 0, 0, 0], 6: ['$', 2, 2, 1], 7: ['$', 0, 0, 1], 10: ['$', 2, 10, 1], 11: ['$', 1, 1, 1], 12: ['', 1, 1, 1] };
+  const E = st >= 13 && st <= 20 ? [st < 17 ? '€' : '£', ...[[2, 2], [0, 0], [2, 10], [1, 1]][(st - 13) % 4], 1] : F[st]; if (!E) return null;
+  // release check 28: Excel shows fifteen digits of a number. Past them toFixed prints what is left over from storing it (1234567.1229999999 for 1234567.123)
+  const [sign, lo, hi0, group] = E, size = Math.abs(n) < 1 ? 0 : String(Math.trunc(Math.abs(n))).length, hi = Math.max(lo, Math.min(hi0, 15 - size));
+  // release check 35, blocker 2: Excel rounds the fifteen digits it shows, in decimal. toFixed rounds the stored binary number: 8.00000000005 at ten decimals came out as 8.0000000000, Excel shows 8.0000000001
+  const plain = x => { const m = /^(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(x); if (!m) return x; const g = m[1] + (m[2] || ''), at = 1 + +m[3]; return at <= 0 ? `0.${'0'.repeat(-at)}${g}` : at >= g.length ? g + '0'.repeat(at - g.length) : `${g.slice(0, at)}.${g.slice(at)}` };
+  const [I, Fr = ''] = plain(Math.abs(n).toPrecision(15)).split('.'), q = String(BigInt(I + Fr.padEnd(hi, '0').slice(0, hi)) + (Fr[hi] >= '5' ? 1n : 0n)).padStart(hi + 1, '0');
+  const i = q.slice(0, q.length - hi), d = q.slice(q.length - hi), frac = d.replace(/0+$/, '').padEnd(lo, '0');
+  return `${n < 0 ? '-' : ''}${sign}${group ? i.replace(/\B(?=(\d{3})+$)/g, ',') : i}${frac ? `.${frac}` : ''}`;
+}
+export function copied(tab, changes = new Map()) { const s = fresh(tab, changes); return (r, c) => { const x = s.cells.get(key(r, c)); return !x || x.v === null || x.v === undefined ? null : x.k === 's' ? { text: true, v: String(x.v) } : { text: false, v: String(x.v), shows: showsAs(String(x.v), x.st), date: x.st === 5 || x.st === 21 } } }
 export function textDigits(tab, changes = new Map()) { return walk(fresh(tab, changes), tab, changes).map(({ c, head, cells }) => ({ c, head, cells: cells.map(x => ({ r: x.r, v: x.v })) })) }
-function newParts(tab, changes) { // the parts of a new workbook, as text
+function newParts(tab, changes, sheet = 'Repaired') { // the parts of a new workbook, as text. sheet: the name on its tab; a copy with nothing repaired in it is not called Repaired (sixth release)
   const { cols, now, lead, sign, iso, us } = layout(tab, changes);
   const grid = [], first = tab.headRow; for (let r = 0; r < first; r++) grid[r] = null;
   // fifth release: a number the person said is a date goes into the Excel copy as that number with a date format (style 5), or a date and time format (style 21) where it carries a time
@@ -380,21 +400,23 @@ function newParts(tab, changes) { // the parts of a new workbook, as text
   const files = {
     '[Content_Types].xml': `<Types xmlns="${Q}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${P}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${P}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${P}styles+xml"/></Types>`,
     '_rels/.rels': `<Relationships xmlns="${Q}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    'xl/workbook.xml': `<workbook ${N} xmlns:r="${R}"><sheets><sheet name="Repaired" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/workbook.xml': `<workbook ${N} xmlns:r="${R}"><sheets><sheet name="${sheet}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${Q}relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': `<styleSheet ${N}><numFmts count="13"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="&quot;$&quot;#,##0"/><numFmt numFmtId="166" formatCode="&quot;$&quot;#,##0.00########"/><numFmt numFmtId="167" formatCode="&quot;$&quot;#,##0.0"/><numFmt numFmtId="168" formatCode="#,##0.0"/>${['€', '£'].map((e, i) => ['#,##0.00', '#,##0', '#,##0.00########', '#,##0.0'].map((f, j) => `<numFmt numFmtId="${169 + i * 4 + j}" formatCode="&quot;${e}&quot;${f}"/>`).join('')).join('')}</numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="22">${xf(0)}${xf(49)}${xf(2)}${xf(4)}${xf(3)}${xf(14)}${xf(164)}${xf(165)}${xf(49, 1)}${xf(1)}${xf(166)}${xf(167)}${xf(168)}${[169, 170, 171, 172, 173, 174, 175, 176].map(i => xf(i)).join('')}${xf(22)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
     'xl/worksheets/sheet1.xml': `<worksheet ${N}>${first >= 0 ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${first + 1}" topLeftCell="A${first + 2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` : ''}<cols>${width.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${out.join('')}</sheetData><ignoredErrors><ignoredError sqref="A1:${at(tab.rows.at(-1)?.r ?? 0, tab.head.length - 1)}" numberStoredAsText="1" twoDigitTextYear="1"/></ignoredErrors></worksheet>`,
   };
   return { files, H };
 }
-export async function newBook(tab, changes) {
-  const { files, H } = newParts(tab, changes), parts = new Map(), all = new Map(); for (const k in files) { parts.set(k.toLowerCase(), { name: k }); all.set(k.toLowerCase(), H + files[k]) }
+export async function newBook(tab, changes, sheet) {
+  const { files, H } = newParts(tab, changes, sheet), parts = new Map(), all = new Map(); for (const k in files) { parts.set(k.toLowerCase(), { name: k }); all.set(k.toLowerCase(), H + files[k]) }
   return rezip({ parts }, all);
 }
 export function open(bytes, name, alphabet, cut = false, sep = null) {
   // the whole signature, not its first two letters (repair 36): a CSV may begin with the heading PK, and in an older Cyrillic alphabet with the letters that share the other two bytes
   if (bytes[0] === 0x50 && bytes[1] === 0x4b && [0x0304, 0x0506, 0x0708].includes(bytes[2] << 8 | bytes[3]) || bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) return readBook(bytes);
-  const t = alphabet ? new TextDecoder(alphabet).decode(bytes) : decode(bytes), r = readCsv(t ?? new TextDecoder('windows-1252').decode(bytes), name, cut, sep); if (t === null && r.ok) { r.src.guess = true; if (r.tables[0]) r.tables[0].guess = true } return r;
+  const t = alphabet ? new TextDecoder(alphabet).decode(bytes) : decode(bytes), r = readCsv(t ?? new TextDecoder('windows-1252').decode(bytes), name, cut, sep); if (t === null && r.ok) { r.src.guess = true; if (r.tables[0]) r.tables[0].guess = true }
+  if (r.ok && r.src && (bytes[0] === 0xff && bytes[1] === 0xfe || bytes[0] === 0xfe && bytes[1] === 0xff)) r.src.wide = true; /* release check 33: UTF-16. Excel reads such a file as Unicode text and splits it at tabs, whatever its name */
+  if (r.ok && r.src && !alphabet && t !== null && noMark(bytes)) r.src.bare = true; /* UTF-8 with no mark at its start: Excel for Windows reads its accented letters wrong */ return r;
 }
 // every cell of a workbook is named with its tab, as East!B2 or 'Order list'!B2, the way Excel writes it (repair 21)
 // a name Excel could read as a cell in either style, as B3, R1C1, R2 or C, is quoted too (repair 22)
