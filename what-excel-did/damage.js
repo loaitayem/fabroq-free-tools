@@ -47,7 +47,9 @@ const flat = head => ` ${head.toLowerCase().replace(/[^a-z0-9#]+/g, ' ').trim()}
 const PRICED = 'price|cost|fee|charge|wage|salary|msrp|rrp|usd|eur|gbp';
 const PLAIN = 'the|a|an|of|in|for|to|and|or|per|by|this|last|next|net|gross|grand|sub|line|order|item|invoice|bill|billed|due|owed|owing|outstanding|open|opening|closing|ending|starting|start|end|current|previous|prior|new|old|final|est|estimated|actual|expected|monthly|annual|yearly|weekly|daily|quarterly|month|quarter|week|ytd|mtd|q1|q2|q3|q4|incl|inc|including|excl|ex|excluding|vat|gst|before|after|with|without|shipping|freight|delivery|handling|retail|wholesale|sale|regular|original|base|min|max|avg|average|account|acct|customer|client|vendor|supplier|product|service|labor|labour|material|other|misc|remaining|available|carried|forward|brought|running|cash|bank|card|money|dollar|euro|pound|us|ca|au|\\d+';
 const known = h => h.trim().split(' ').every(w => has(` ${w} `, `${CENTS}|${PLAIN}`));
-export const money = head => { const h = words(head); return has(h, CENTS) && !has(h, MEASURE) && !codes(head) && (has(h, PRICED) || !has(h, UNITS) && !has(flat(head), UNITS) && !unit(head) && (has(h, PAID) || known(h))) };
+// A heading that ends in Date is about a day, whatever stands before it: Payment Date, Fee Date and Price Date hold no amounts. After a preposition the date is only a limit, as in Sales to date or Balance as of date, and the heading stays money
+const dayEnd = h => / (?!(?:to|of|by|at|per|on|for|till|until|through|thru|in) )[a-z0-9#]+ dates? $/.test(h);
+export const money = head => { const h = words(head); return has(h, CENTS) && !dayHead(head) && !dayEnd(h) && !has(h, MEASURE) && !codes(head) && (has(h, PRICED) || !has(h, UNITS) && !has(flat(head), UNITS) && !unit(head) && (has(h, PAID) || known(h))) };
 // headings of numbers nobody adds up: a ZIP code, a phone number, a year, a size, a shelf, a version. A column is never taken for amounts by its plain numbers under one of these
 const NOSUM = 'zip|postcode|post code|postal|phone|telephone|tel|mobile|cell|fax|ext|extension|year|yr|age|rank|ranking|grade|level|tier|size|sizing|colou?r|shade|variant|variation|option|type|kind|style|pack|pk|set|case|carton|bundle|model|edition|format|version|ver|bin|shelf|shelves|rack|aisle|slot|position|location|loc|room|zone|floor|address|street|lat|latitude|lng|lon|long|longitude|lot|batch|serial|ratio|fraction|dimension|range|rating|score|percent|pct|rate|step|stage|priority|line|row|index|page|chapter|section';
 export const unsummed = head => dated(head) || COUNT.test(head.trim()) || has(words(head), NOSUM);
@@ -70,7 +72,7 @@ export function typed(v, form, pad, gap) {
   return form === 'MAR4' ? MON[a - 1].toUpperCase() + b : form === '3-4' ? `${p(a)}${gap ? ' - ' : '-'}${p(b)}` : form === '3/4' ? `${p(a)}/${p(b)}` : form === '4-3' ? `${p(b)}${gap ? ' - ' : '-'}${p(a)}` : `${p(b)}/${p(a)}`;
 }
 // one cell, one answer to the question. Rule 4, for every caller: an answer exists only when the forward model turns it into exactly what the cell holds now
-export const way = (f, x, k) => { const to = x.by ? x.by[k] : typed(x.v, k, f.pad, f.gap); return to == null || f.kind === 'whole' || f.kind === 'swap' || agrees(to, x.v) ? to : null };
+export const way = (f, x, k) => { const to = x.by ? x.by[k] : typed(x.v, k, f.pad, f.gap); return to == null || f.kind === 'whole' || f.kind === 'swap' || f.kind === 'serial' || agrees(to, x.v) ? to : null };
 // the forward model agrees: Excel turns the offered text into exactly what the cell holds now. For plain digits the model is the number
 // Excel stores (leading zeros dropped, at most 15 digits kept), because the text Excel shows for a long number is not what a workbook holds
 const memo = new Map();
@@ -270,6 +272,54 @@ function swaps(table) {
   }
   return out;
 }
+// ---- fifth release: dates that arrive as bare numbers
+// Excel keeps a date as a count of days (45283 is December 23, 2023) and shows the count itself when the cell loses its date format. A program that reads the stored value passes the count on, so it turns up in exports too.
+// Excel shows the number and says nothing. The evidence here is the heading and the numbers together: the heading names a date and nothing else (Order Date, Created, DOB; not Date Code, Days to Date, Sales to Date, Created By),
+// and every number in the column is a five-digit count for a day from 1975 to 2049, or from 1927 under a heading about a birth. A two-digit year with the day of the year, as in 26358, is a number below 27395, so such a column is not asked about.
+// Any other number or code in the column, or a formula, and the column is left alone. It is always a question. In a workbook the number stays and the cell takes Excel's own date format; in a CSV the person picks how the date is written.
+const DAYHEAD = 'date|dated|datetime|dob|birthday|birthdate|birth|born|deadline|anniversary|created|updated|modified|expires|expiry|expiration|timestamp', BIRTH = 'dob|birthday|birthdate|birth|born';
+const NOTDAY = '#|code|id|ids|key|no|nr|num|number|count|days|qty|quantity|amount|total|price|cost|balance|fee|ref|julian|ordinal|serial|age|diff|difference|since|until|between|lag|offset|delta|duration|elapsed|range|by|weight|rank|place|rate';
+// The date word has to be what the heading is about. Ship Date ZIP is a ZIP code and Birth Year a year: the word that ends a heading says what the column holds.
+// So the last date word ends the heading, or is followed only by words that still speak of the date (Date Shipped, Created At, Date of Sale, Date (UTC)), and the heading never ends in the name of something else:
+// Date of Sale is a day, Date of Sale Tax is a tax.
+// Birth and born alone say little: Country of Birth is a place. They count beside a word for the day, or as the whole heading.
+const AFTER = 'at|on|in|out|time|utc|gmt|est|edt|cst|cdt|mst|mdt|pst|pdt|et|ct|mt|pt|cet|cest|bst|ist|jst|aest|z|tz|timezone|us|usa|uk|eu|local|and|or|last|first|next|actual|original|new|old|due|used|start|end|from|to|paid|sent|sold|made|given|taken|written|begun|built|held|done|bought|value|val|stamp|only|mm|dd|yyyy|yy|m|d|y|ymd|mdy|dmy|iso|format|\\d+|[a-z]{2,}[^e]ed';
+const SOFT = 'tax|sale|revenue|discount|profit|loss|account|acct', ENDS = 'year|yr|month|week|quarter|qtr|zip|zipcode|postal|postcode|phone|tel|telephone|mobile|fax|isbn|sku|mpn|upc|ean|gtin|barcode|ssn|ein|fips|unit|percent|pct|score|size|hour|hr|minute|min|second|sec|name|city|state|country|status|type|flag|note|text|label|category|group|class|description|desc|comment|reason|source|user|owner|author|editor|agent|rep|person';
+export const dayHead = head => {
+  const h = words(head); if (!has(h, DAYHEAD) || has(h, NOTDAY) || / to date | birth order /.test(h)) return false;
+  const w = h.trim().split(' '), is = (x, re) => new RegExp(`^(${re})s?$`).test(x), last = w.findLastIndex(x => is(x, DAYHEAD)), rest = w.slice(last + 1);
+  const end = w[w.length - 1]; if (is(end, ENDS) || is(end, SOFT) && !(rest.length === 2 && /^(of|for|de)$/.test(rest[0]))) return false;
+  if (!w.some(x => is(x, DAYHEAD) && !is(x, 'birth|born')) && w.length > 1 && !has(h, 'day|time')) return false;
+  // Orders Created and Rows Updated are counts of things: a plural, or is, was and has, right before the word says so. Status Updated and Address Modified are days
+  if (last > 0 && /^(created|updated|modified)$/.test(w[last]) && /[^su]s$/.test(w[last - 1])) return false;
+  return !rest.length || /^(of|for|de)$/.test(rest[0]) && rest.length > 1 || rest.every(x => new RegExp(`^(${AFTER})$`).test(x));
+};
+const COUNTED = /^\d{5}(?:\.\d{1,15})?$/, two = n => String(n).padStart(2, '0');
+export const FROM = { plain: [27395, 1975], birth: [10000, 1927] }, UNTIL = [54788, 2049];
+function counts(table) {
+  const out = [], book = 'path' in table, shift = table.shift || 0;
+  for (let c = 0; c < table.head.length; c++) {
+    const head = table.head[c] || ''; if (!dayHead(head)) continue;
+    const from = has(words(head), BIRTH) ? FROM.birth : FROM.plain, list = []; let stop = false, n = 0, others = 0;
+    for (const { r, cells: row } of table.rows) {
+      const x = row[c], v = x ? String(x.v ?? '').trim() : ''; if (v === '') continue; n++;
+      if (x.formula) { stop = true; break }
+      if (x.when) { others++; continue }
+      // a count within half a second of the next midnight is left alone with its column: the page can't say which day Excel would show for it
+      if (COUNTED.test(v) && (book ? x.number && x.plain : !x.skip)) { const no = +v + shift; if (no < from[0] || no >= UNTIL[0] + 1 || Math.round((no - Math.floor(no)) * 86400) >= 86400) { stop = true; break } list.push({ r, x, v, no }); continue }
+      if (!x.skip && !x.number && (dateText(v) || /^\d{4}-\d\d-\d\d(?:[ T]\d\d:\d\d(?::\d\d)?)?$/.test(v))) { others++; continue }
+      if (/\p{Nd}/u.test(v)) { stop = true; break }
+    }
+    if (stop || !list.length) continue;
+    const cells = list.map(({ r, x, v, no }) => {
+      const whole = Math.floor(no), secs = Math.round((no - whole) * 86400);
+      const t = new Date(DAY0 + whole * 864e5), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate(), say = dateWords(y, m, d, secs / 86400);
+      const time = secs ? ` ${two(Math.floor(secs / 3600))}:${two(Math.floor(secs % 3600 / 60))}${secs % 60 ? ':' + two(secs % 60) : ''}` : '';
+      return { ...x, r, v, say, timed: !!secs, at: [y, m, d], by: book ? { date: say } : { iso: `${y}-${two(m)}-${two(d)}${time}`, us: `${m}/${d}/${y}${time}`, eu: `${two(d)}/${two(m)}/${y}${time}` }, date: book ? { num: +v, fmt: secs ? 22 : 14 } : { count: +v } } }); // count: the Excel copy of a CSV holds the date as the number it is
+    out.push({ kind: 'serial', ask: book ? ['date'] : ['iso', 'us', 'eu'], cells, c, n, book, others, since: from[1], till: UNTIL[1], times: cells.filter(x => x.timed).length, mac: shift > 0 });
+  }
+  return out;
+}
 export function look(table) {
   const { head, rows } = table, found = [];
   // The state or country of the same address. A bill to Boston says nothing about a parcel to Sydney.
@@ -297,6 +347,9 @@ export function look(table) {
   // fourth release: dates whose day and month Excel swapped. A formula may read these cells: a date stays a date, and the copy asks Excel to work every formula out again
   // In a workbook a column whose dates are all text is left alone: Excel converted none of them, the copy would hold them as text again, and every sentence about swapped dates in a workbook speaks of real dates. A CSV or pasted list, where every date is text, is asked about by its order
   if (!table.blind) for (const f of swaps(table)) { const formulas = f.cells.filter(x => x.held).length; if (f.asText && 'path' in table) continue; found.push({ ...f, head: head[f.c] || '', table, formulas }) }
+  // fifth release: dates that arrive as bare numbers. In a workbook the number stays as it is and only the way the cell shows it changes, so a formula that uses the cell is not a reason to leave it
+  // a cell belongs to one finding: where another rule already holds a number of the column, the page asks nothing about dates there
+  if (!table.blind) for (const f of counts(table)) { const rows = new Set(f.cells.map(x => x.r)); if (found.some(g => g.c === f.c && g.table === table && g.cells.some(x => rows.has(x.r)))) continue; found.push({ ...f, head: head[f.c] || '', table }) }
   // a repaired heading has to stay the only one of its name, and a pivot table, slicer or query would still ask for the old one
   const bad = table.guess ? [] : head.map((x, c) => [c, x && !table.headCells[c].skip && accents(table.headCells[c].v.trim())]).filter(x => x[1]), low = s => s.replace(/\s+/g, ' ').toLowerCase(), names = head.map((x, c) => low(bad.find(b => b[0] === c)?.[1] ?? x)), twice = ([c]) => names.indexOf(names[c]) !== names.lastIndexOf(names[c]), kept = ([c]) => !!table.headCells[c].held || !!table.tied?.(table.headCells[c].v, !!table.lists?.some(l => l.r === table.headRow && c >= l.c && c <= l.z));
   const heads = (kind, list, more = {}) => list.length && found.push({ kind, heads: true, ...more, c: list[0][0], head: '', table, n: head.length, cells: list.map(([c, to]) => ({ r: table.headRow, c, v: head[c], to })) });
