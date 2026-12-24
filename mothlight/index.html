@@ -47,7 +47,7 @@ main{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto}
 </head>
 <body>
 <main aria-label="Mothlight">
-<canvas width="720" height="1280" aria-label="Tap as the moth crosses the flower. Hit the center for double points. Each bloom turns the moth around."></canvas>
+<canvas width="720" height="1280" aria-label="Tap as the moth crosses the flower. Hit the middle for double points. A miss costs 5 points. Every hit makes the moth turn around."></canvas>
 <button id="sound" aria-pressed="false">Sound: off</button>
 <button id="share" hidden>Copy my score</button>
 <button id="act">Start flight</button>
@@ -61,7 +61,7 @@ const gap = (a,b) => Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 function daily(d=new Date()){let a=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
   return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function flight(now,day=new Date(),random=daily(day)) {
-  return {day,start:now,last:now,random,score:0,hits:0,streak:0,best:0,perfect:0,
+  return {day,start:now,last:now,random,score:0,hits:0,streak:0,best:0,perfect:0,cost:0,
     originTime:0,originAngle:-Math.PI/2,angle:-Math.PI/2,dir:1,target:0,width:.38,multi:1,
     lock:now,lost:null,done:false,feedback:'',stamp:-Infinity};
 }
@@ -100,7 +100,7 @@ function tap(g,now){
   const d=gap(g.angle,g.target);
   if(d>g.width){
     const penalty=Math.min(5,g.score), past=((g.angle-g.target)*g.dir)%TAU, late=past>0&&past<Math.PI;
-    g.score-=penalty;combo(g,0);g.lock=now+370;
+    g.score-=penalty;g.cost+=penalty;combo(g,0);g.lock=now+370;
     cue(g,(late?'Too late':'Too early')+(penalty?'  −'+penalty:''));
     return 'miss';
   }
@@ -118,7 +118,7 @@ function tap(g,now){
 }
 function shareLine(g){return 'I scored '+g.score.toLocaleString('en-US')+' point'+(g.score===1?'':'s')+' with '+g.hits+' bloom'+(g.hits===1?'':'s')+' in Mothlight, a 60-second game, on '+g.day.toLocaleDateString('en-US',{month:'long',day:'numeric'})+'.'}
 // What the next step of the streak brings. The first two blooms explain the turn instead.
-function tipFor(g){return g.hits<2?'Each bloom turns the moth around.':g.streak<3?'Next: three in a row for double points.':g.streak<6?'Next: six in a row for triple points.':g.streak<9?'Next: nine in a row for four times the points.':'Each bloom now scores four times the points.'}
+function tipFor(g){return g.hits<2?'Each bloom turns the moth around.':g.streak<3?'Next: 3 hits in a row, then every hit scores double.':g.streak<6?'Next: 6 hits in a row, then every hit scores triple.':g.streak<9?'Next: 9 hits in a row, then every hit scores four times as much.':'Each bloom now scores four times the points.'}
 // Time spent in another tab does not count: move the whole flight later by that much.
 function later(g,ms){g.start+=ms;g.last+=ms;g.lock+=ms;g.stamp+=ms;if(g.lost)g.lost.at+=ms}
 </script>
@@ -128,7 +128,7 @@ const $=s=>document.querySelector(s);
 const canvas=$('canvas'), c=canvas.getContext('2d'), act=$('#act'), sound=$('#sound'), share=$('#share'), statusLine=$('#status');
 const cream='#fff3cf', gold='#ffcf66', mint='#93f7d9', ink='#101831';
 const scene={title:'Mothlight',start:'Start flight',again:'Fly again',action:'Bloom',radius:119,
-  instruction:'Tap when the moth meets the flower.',tip:'Aim for the center for double points.'};
+  instruction:'Tap when the moth meets the flower.',tip:'The flower’s middle scores double. A miss costs 5 points.'};
 const X=180,Y=300,R=scene.radius;
 // Upright the picture is 640 high and at least 360 wide, with the game in the middle 360. On a computer or a phone held sideways it is 360 high and as wide as the screen.
 const side=matchMedia('(min-aspect-ratio:7/4),(max-height:480px) and (orientation:landscape)');let wide=false,W=0,H=640,fine=2,left=0;
@@ -142,7 +142,10 @@ fitScreen();
 let g=null,record=0,audio=null,loud=false,bursts=[];
 try{record=Number(localStorage.getItem('mothlight.best'))||0}catch{}
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-sound.onclick=()=>{
+// After a click or a tap on a small button the space bar belongs to the game again.
+const handBack=ev=>{if(ev.detail)act.focus({preventScroll:true})};
+sound.onclick=ev=>{
+  handBack(ev);
   try{
     if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
     loud=!loud;
@@ -194,7 +197,8 @@ window.addEventListener('keydown',e=>{
   if(e.code!=='Space'||e.target===share||e.target===sound)return;
   e.preventDefault();if(!e.repeat)play(e);
 });
-share.onclick=async()=>{
+share.onclick=async ev=>{
+  handBack(ev);
   const line=shareLine(g)+(location.protocol==='https:'?' '+location.origin+location.pathname:'');
   let ok=true;
   try{await navigator.clipboard.writeText(line)}catch{
@@ -229,7 +233,7 @@ function glow(x,y,r,color){
 }
 function label(str,x,y,size,color=cream,weight=700,family='system-ui',align='center',most=0){
   c.fillStyle=color;c.font=weight+' '+size+'px '+family;c.textAlign=align;
-  if(most){const n=c.measureText(str).width;if(n>most)c.font=weight+' '+size*most/n+'px '+family}
+  for(let k=0;most&&k<3;k++){const n=c.measureText(str).width;if(n<=most)break;c.font=weight+' '+(size*=most/n)+'px '+family}
   c.fillText(str,x,y);
 }
 function star(x,y,r,color){
@@ -390,12 +394,12 @@ function paint(now){
     label('FINAL SCORE',X,243+d,14,mint);
     label(g.score.toLocaleString('en-US'),X,307+d,62,cream,800);
     label(g.hits+(g.hits===1?' bloom':' blooms')+'   ·   '+g.perfect+' perfect',X,339+d,14);
-    label('Best streak  '+g.best,X,365+d,14,gold);
+    label('Best streak  '+g.best+(g.cost?'   ·   '+g.cost+' points lost to misses':''),X,365+d,14,gold);
   }
   c.restore();
   if(!g||live){
     const msg=g&&now-g.stamp<620?g.feedback:'';
-    const most=wide?Math.min(W-M-14,M-(W<700?155+146*1.05:W*.28+146*1.12))*2:336;
+    const most=wide?Math.min(W-M-14,M-4-(W<700?155+146*1.05:W*.28+146*1.12))*2:330;
     label(msg||scene.instruction,M,at.msg,msg?19:16,msg?gold:cream,700,'system-ui','center',most);
     label(g?tipFor(g):scene.tip,M,at.tip,14,mint,500,'system-ui','center',most);
   }
