@@ -88,7 +88,7 @@ function tick(g,now){
   g.width=reach(g,g.last);
   g.angle=place(g,g.last);
   if(g.streak && (g.angle-g.target)*g.dir>g.width){
-    g.lost={streak:g.streak,at:g.last};combo(g,0);cue(g,'Too late');
+    g.lost={streak:g.streak,at:g.last};combo(g,0);cue(g,'Streak lost'); // nobody pressed: nothing was too late
   }
   g.done=g.last>=g.start+LIMIT;
 }
@@ -122,7 +122,7 @@ function tap(g,now){
 }
 function shareLine(g){return 'I scored '+g.score.toLocaleString('en-US')+' point'+(g.score===1?'':'s')+' with '+g.hits+' bloom'+(g.hits===1?'':'s')+' in Mothlight, a 60-second game, on '+g.day.toLocaleDateString('en-US',{month:'long',day:'numeric'})+'.'}
 // What the next step of the streak brings. The first two blooms explain the turn instead.
-function tipFor(g){return g.hits<2?'Each bloom turns the moth around.':g.streak<3?'Next: 3 hits in a row, then every hit scores double.':g.streak<6?'Next: 6 hits in a row, then every hit scores triple.':g.streak<9?'Next: 9 hits in a row, then every hit scores four times as much.':'Each bloom now scores four times the points.'}
+function tipFor(g){return g.hits<2?'Each bloom turns the moth around.':g.streak<3?'Next: double points from your 3rd bloom in a row.':g.streak<6?'Next: triple points from your 6th bloom in a row.':g.streak<9?'Next: four times the points from your 9th bloom in a row.':'Each bloom now scores four times the points.'}
 // Time spent in another tab does not count: move the whole flight later by that much.
 function later(g,ms){g.start+=ms;g.last+=ms;g.lock+=ms;g.stamp+=ms;if(g.lost)g.lost.at+=ms}
 </script>
@@ -132,7 +132,7 @@ const $=s=>document.querySelector(s);
 const canvas=$('canvas'), c=canvas.getContext('2d'), act=$('#act'), sound=$('#sound'), share=$('#share'), statusLine=$('#status');
 const cream='#fff3cf', gold='#ffcf66', mint='#93f7d9', ink='#101831';
 const scene={title:'Mothlight',start:'Start flight',again:'Fly again',action:'Bloom',radius:119,
-  instruction:'Tap when the moth meets the flower.',tip:'The flower’s middle scores double. A miss costs 5 points.'};
+  instruction:(matchMedia('(pointer: coarse)').matches?'Tap':'Click')+' when the moth meets the flower.',tip:'The flower’s middle scores double. A miss costs 5 points.'};
 const X=180,Y=300,R=scene.radius;
 // Upright the picture is 640 high and at least 360 wide, with the game in the middle 360. On a computer or a phone held sideways it is 360 high and as wide as the screen.
 const side=matchMedia('(min-aspect-ratio:7/4),(max-height:480px) and (orientation:landscape)');let wide=false,W=0,H=640,fine=2,left=0;
@@ -385,7 +385,7 @@ function paint(now){
         const b=(i-4)*.28;
         const x=X+72*Math.sin(b),y=Y+72*Math.cos(b);
         if(i<g.streak)star(x,y,i%3===2?8:5,gold);
-        else star(x,y,i%3===2?8:5,'#c9e2f040');
+        else{c.globalAlpha=.55;ring(x,y,i%3===2?4:2.5,0,TAU,1.2,'#c9e2f0');c.globalAlpha=1}
       }
     }
     flower(target,w,t);moth(a,g?g.dir:1,t);
@@ -403,14 +403,18 @@ function paint(now){
       const a=i*TAU/14;star(X+118*Math.cos(a),mid+118*Math.sin(a),4,gold);
     }
     moth(-Math.PI/2,1,t);
-    label('FINAL SCORE',X,243+d,14,mint);
-    label(g.score.toLocaleString('en-US'),X,307+d,62,cream,800);
-    label(g.hits+(g.hits===1?' bloom':' blooms')+'   ·   '+g.perfect+' perfect',X,339+d,14);
-    label('Best streak  '+g.best+(g.cost?'   ·   '+g.cost+' points lost to misses':''),X,365+d,14,gold);
+    // Every line stays inside the ring: it may be as wide as the ring is at the foot of its letters.
+    const inside=(str,y,size,color,weight)=>label(str,X,y+d,size,color,weight,'system-ui','center',2*Math.sqrt(118*118-Math.max(y+4-284,284-y+size)**2)-14);
+    const up=g.cost?0:8; // three lines under the score, or two
+    inside('FINAL SCORE',228+up,14,mint);
+    inside(g.score.toLocaleString('en-US'),288+up,60,cream,800);
+    inside(g.hits+(g.hits===1?' bloom':' blooms')+'   ·   '+g.perfect+' perfect',317+up,14);
+    inside('Best streak  '+g.best,340+up,14,gold);
+    if(g.cost)inside(g.cost.toLocaleString('en-US')+' points lost to misses',361,13,'#e6d3b4',600);
   }
   c.restore();
   if(!g||live){
-    const msg=g&&now-g.stamp<620?g.feedback:'';
+    const msg=g&&now-g.stamp<900?g.feedback:'';
     const most=wide?Math.min(W-M-14,M-4-(W<700?155+146*1.05:W*.28+146*1.12))*2:330;
     label(msg||scene.instruction,M,at.msg,msg?19:16,msg?gold:cream,700,'system-ui','center',most);
     label(g?tipFor(g):scene.tip,M,at.tip,14,mint,500,'system-ui','center',most);
