@@ -123,7 +123,7 @@ function sheet(t, skip) {
     return el('tr', (open ? 'odd' : '') + (e.dropped ? ' nil' : ''), el('th', '', name), el('td', 'n', ...(e.hand ? [e.amount === null ? '' : (e.signed?.amount < 0 ? '−' : '') + n2(e.amount)] : nums(l, e.at))), last) };
   // a line whose numbers aren’t what the numbers of the other lines in its group are can be answered by itself
   const apart = (l, g) => { if (g.one || g.odd || g.held || !l.reg || g.lines.length < 2 && !g.alone) return null; const b = el('button', 'link', g.alone ? 'Use the same columns as the other lines' : 'Change columns for this line only'); b.type = 'button';
-    b.onclick = () => { g.alone ? ans.cols.delete(g.key) : ans.cols.set('line:' + l.key, []); draw() }; return b };
+    b.onclick = () => { g.alone ? ans.cols.delete(g.key) : ans.cols.set('line:' + l.ck, []); draw() }; return b };
   // repair 67: names and amounts on separate lines: which line holds the name is asked first, once for the paste
   if (t.b.order) { const o = t.b.order, l = o.line, n = l.raw; tb.append(askRow('ask' + (o.answer ? '' : ' odd'), el('th', '', `Your stub’s names and amounts are on separate lines. Which line gives the name for ${n}? If the name is above it, I’ll look above each amount that has a line to itself. If the name is below it, I’ll look below.`),
     el('td', '', choose(`The line that gives the name for ${n}`, [['above', `${q(l.up)}, the line above it`], ['below', `${q(l.down)}, the line below it`], ['none', 'Neither one, the order changes, or I can’t tell']], o.answer || '', v => v ? ans.names.set(o.key, v) : ans.names.delete(o.key), o.key)))) }

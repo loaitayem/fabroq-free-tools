@@ -375,9 +375,12 @@ function read(text, want) {
   // under it, and no list of titles tells which. Both are kept, and build() asks. An amount right beside another one gets no name
   const bareA = s => s !== undefined && (/\d/.test(s) && /^[\s$()\-\u2212\u2013\d.,]+$/.test(s) || /^\$?\s*[\-\u2212\u2013\u2014]+$/.test(s)), nameA = s => s !== undefined && !bareA(s) && !/\d\.\d\d|\d,\d{3}|\d\/\d/.test(s);
   const dollars = !raw.some(s => /\d\.\d\d(?!\d)/.test(s)); // a stub written without cents
-  for (const l of out) l.row = pos.get(l.i);
+  for (const l of out) { l.row = pos.get(l.i); l.ck = l.key }
   for (const l of out) if (!norm(l.label) && l.nums.length) { const j = l.row, beside = bareA(raw[j - 1]) || bareA(raw[j + 1]);
-    l.up = !beside && nameA(raw[j - 1]) ? raw[j - 1] : ''; l.down = !beside && nameA(raw[j + 1]) ? raw[j + 1] : ''; l.cash = l.nums.some(n => n.cents && (dollars || /\.\d\d|[$,]/.test(n.text))) }
+    l.up = !beside && nameA(raw[j - 1]) ? raw[j - 1] : ''; l.down = !beside && nameA(raw[j + 1]) ? raw[j + 1] : ''; l.cash = l.nums.some(n => n.cents && (dollars || /\.\d\d|[$,]/.test(n.text)));
+    // repair 68, a reviewer's second paste: the same amounts with their names on the other side kept the first paste's answer, and every name moved on by one.
+    // ck: the line with the names on both sides of it. The question about the order and the answers about columns are kept by it
+    if (l.up || l.down) { l.ck = `${l.key}|${norm(l.up)}<>${norm(l.down)}`; if (l.gkey === 'line:' + l.key) l.gkey = 'line:' + l.ck } }
   // short: another line under the same heading has more numbers written the same way, so the table has a column this line leaves blank or the
   // heading doesn’t name. Such a line is never read by its heading.
   const most = {}; for (const l of out) if (l.reg && l.nums.length > 1) most[l.headAt] = Math.max(most[l.headAt] || 0, l.nums.length);
@@ -392,7 +395,7 @@ function read(text, want) {
   // repair 60: and so can a line that is shorter than another one under a heading with a word I don't know beside its columns (“Employee Current Employee YTD Plan YTD”)
   const strange = h => { const t = norm(h).split(' ').filter(Boolean); return t.some(w => CELLS[w]) && t.some(w => !CELLS[w] && !PERWORD(w) && ![...WHO, ...NAMECOL, ...HOURWORDS, ...SECW].includes(w)) };
   for (const l of out) if (l.reg && l.short && strange(l.head)) l.lone = true;
-  for (const l of out) if (l.lone) { l.reg = false; l.gkey = 'line:' + l.key }
+  for (const l of out) if (l.lone) { l.reg = false; l.gkey = 'line:' + l.ck }
   return out;
 }
 // What a heading on the lists says each number of a line is, or null
@@ -417,20 +420,32 @@ const onePlan = (x, e, k) => k !== 'tax' && k !== 'pre' || (k === 'tax' ? taxOf(
 export function build(lines, ans = {}, hand = []) {
   const cols = ans.cols || new Map();
   const treat = ans.treat || new Map(), dupAns = ans.dup || new Map(), signAns = ans.sign || new Map(), entries = [], groups = new Map();
+  // Repair 67 and 68: which name each amount on a line of its own has comes first. What an amount is, and whether it was given back, is kept by the amount
+  // and the name it really gets, so an answer never moves to another name when the order, the paste or a line beside it changes. With no name yet, it is
+  // kept by the lines beside it
+  const alike = lines.filter(l => l.up !== undefined), eg = alike.find(l => l.cash && l.up && l.down);
+  const nkey = 'names|' + alike.map(l => l.ck).join('||'), na = ans.names?.get(nkey), order = eg ? { key: nkey, line: eg, answer: ['above', 'below', 'none'].includes(na) ? na : null } : null;
+  const calls = l => { if (order) return order.answer === 'above' ? l.up : order.answer === 'below' ? l.down : ''; const one = l.up || l.down; return one && !onList(one) && !colHead(one) ? one : '' };
+  for (const l of alike) l.called = calls(l) || '';
+  // the order can change on one stub (net pay under its name after amounts over theirs): a line this page knows as the name of an amount, right beside
+  // this one and used by no other amount, can be its name, so this amount gets none
+  if (order?.answer && order.answer !== 'none') { const up = order.answer === 'above', taken = new Set(alike.filter(l => l.called).map(l => l.row + (up ? -1 : 1)));
+    for (const l of alike) { const other = up ? l.down : l.up; if (l.called && other && LABELS[norm(other)] && !taken.has(l.row + (up ? 1 : -1))) l.called = '' } }
+  if (alike.length) lines = lines.map(l => l.up === undefined ? l : { ...l, key: l.called ? `${l.key}|=${l.called.trim().toLowerCase()}` : l.ck });
   // Repair 52 (the seat's own check, seed 347 #127): “Mileage - 104.38” under a year-to-date and a this-check column. The year holds this check, so a dash
   // can't be an empty year beside an amount for this check: it is a minus, or the amount is the year's. The line's own columns are asked
   const noYear = l => { const r = cols.get(l.gkey) || byHeading(l); return !!r && r.length === l.nums.length && [['ytd', 'now'], ['erytd', 'ernow']] /* repair 53, reader 49's B3: the employer's columns too */.some(([a, b]) => { const y = r.indexOf(a), n = r.indexOf(b); return y >= 0 && n >= 0 && !!l.nums[y].dash && !l.nums[n].dash && !!l.nums[n].cents }) };
   // Repair 51, reader 47's V24: once the person says a line with a dash gave money back, the dash was a minus and a column is blank: which one is asked
-  lines = lines.map(l => l.reg && (l.dash && (['payback', 'paybackin'].includes(treat.get(l.key)) || /(back|refund)$/.test(treat.get(l.key) || '') || ['', '#er'].some(x => signAns.get('back|' + l.key + x) === 'back') /* repair 53, reader 49's B4: the employer's side of a line too */) || noYear(l) /* repair 54, reader 50's B1: “--”, “—” and “n/a” too */) ? { ...l, reg: false, gkey: 'line:' + l.key } : l);
+  lines = lines.map(l => l.reg && (l.dash && (['payback', 'paybackin'].includes(treat.get(l.key)) || /(back|refund)$/.test(treat.get(l.key) || '') || ['', '#er'].some(x => signAns.get('back|' + l.key + x) === 'back') /* repair 53, reader 49's B4: the employer's side of a line too */) || noYear(l) /* repair 54, reader 50's B1: “--”, “—” and “n/a” too */) ? { ...l, reg: false, gkey: 'line:' + l.ck } : l);
   // Which lines could be headings. A line with a digit and no amount I can read, unless it is a date on the list, is a title I don’t know for the
   // lines after it, up to the next title, whatever is answered for it. So is a line with one number that the person marks as a heading.
   // And while a line with numbers is neither filled in nor answered, it could still be a heading: nothing after it, up to the next title, is
   // filled in from a list (wait). A column heading after such a title keeps it as its title.
-  const told = l => { const r = cols.get('line:' + l.key) || l.reg && cols.get(l.gkey); return !!r && r.length === l.nums.length && rolesOk(r) };
+  const told = l => { const r = cols.get('line:' + l.ck) || l.reg && cols.get(l.gkey); return !!r && r.length === l.nums.length && rolesOk(r) };
   // repair 25, reader 25's #2: a line whose numbers are all answered “not an amount” (“2026 Tier 2 Employer Match”) is a heading too
   // only a line asked by itself: lines answered together under a column heading that holds hours stay lines (reader 14's case 1)
   // repair 26, reader 26's #3: or a line answered with the lines like it under a title with no column heading (“Earnings”, then “Employer Match 50.00 6.00”)
-  const none = l => (l.nums.length > 1 || l.nums.length === 1 && !/\b(hours?|hrs)\b/.test(norm(l.label)) /* repair 43, reader 40's B4: “Employer Plan 2026” answered “not an amount” is a title too; hours are not */) && !isDate(l) && told(l) && (cols.get('line:' + l.key) || (l.reg && l.head === l.title ? cols.get(l.gkey) : null))?.every(r => r === 'no');
+  const none = l => (l.nums.length > 1 || l.nums.length === 1 && !/\b(hours?|hrs)\b/.test(norm(l.label)) /* repair 43, reader 40's B4: “Employer Plan 2026” answered “not an amount” is a title too; hours are not */) && !isDate(l) && told(l) && (cols.get('line:' + l.ck) || (l.reg && l.head === l.title ? cols.get(l.gkey) : null))?.every(r => r === 'no');
   twice = new Set(ALIKE.flatMap(k => { const hit = lines.filter(l => l.nums.length && k.includes(norm(l.label))); return hit.length > 1 ? hit.map(l => norm(l.label)) : [] }));
   // Repair 18, reader 18's #8 to #10: a title off the list, or a line answered as a heading, can be a section over everything after it, not only
   // up to the next title (“Employer 401(k)”, then “Roth 401(k)”, then a cost line or a zero memo): until a title that names the person's own
@@ -463,7 +478,7 @@ export function build(lines, ans = {}, hand = []) {
   }
   // The one question for every line with one number (repair 42): all for the year, all for this check, or answered line by line. Its key holds the lines
   // it was asked about, so an answer never covers a line pasted later. One line alone is asked by itself.
-  const singles = lines.filter(l => asked1(l, treat.get(l.key))), okey = 'ones|' + singles.map(l => l.key).join('||'), oa = singles.length > 1 ? cols.get(okey) : null, okOnes = !!oa && oa.length === 1 && ['ytd', 'now', 'each'].includes(oa[0]);
+  const singles = lines.filter(l => asked1(l, treat.get(l.key))), okey = 'ones|' + singles.map(l => l.ck).join('||'), oa = singles.length > 1 ? cols.get(okey) : null, okOnes = !!oa && oa.length === 1 && ['ytd', 'now', 'each'].includes(oa[0]);
   const ones = singles.length > 1 ? { key: okey, alone: true, odd: false, held: false, head: '', n: 1, lines: singles, roles: okOnes ? oa : null, auto: false, ok: okOnes, one: true, all: true } : null, each = !ones || okOnes && oa[0] === 'each'; if (ones) groups.set(okey, ones);
   // repair 60, the seat's own check: “Dependent Care FSA 0.00 -” under “Amount YTD”: one number, 0.00 for this check, beside an empty column. The year's amount isn't on the stub, so the line isn't passed over
   const bare0 = l => l.nums.length === 1 && l.nums[0].cents === 0 && /(^|\s)(\$\s*)?([-\u2212\u2013\u2014]+|n\/a)\s+\$?\s*0*\.00$|(^|\s)\$?\s*0*\.00\s+(\$\s*)?([-\u2212\u2013\u2014]+|n\/a)$/i.test(String(l.raw).replace(/[*†‡§¹²³]+(?=\s|$)/g, '').trim()); // repair 62: a note mark behind the 0.00 or the n/a changes nothing (“0.00** n/a”)
@@ -471,14 +486,14 @@ export function build(lines, ans = {}, hand = []) {
     if (!l.nums.length) { entries.push({ key: l.key, label: l.label, shown: l.label, head: l.head, amount: null, payer: 'you', unread: true, line: l }); continue }
     if (singles.includes(l) && ones && !each) { const role = ones.ok ? ones.roles[0] : 'ytd'; /* until it is answered the page shows no result, and asks what each line is at the same time */ entries.push({ key: l.key, label: l.label, shown: l.label, head: l.head, amount: l.nums[0].cents, at: 0, payer: 'you', line: l, nowOnly: role === 'now', noYear: role === 'now' && bare0(l), said: ones.ok, byOnes: ones.ok /* repair 44, reader 41's B9: a name of its own, “whole” says written without cents */ }); continue }
     if (singles.includes(l)) { // answered line by line: which column its one number is in (repair 11)
-      const gk = 'line:' + l.key, r = cols.get(gk), role = r && r.length === 1 && ROLES[r[0]] ? r[0] : null; groups.set(gk, { key: gk, alone: true, odd: false, held: false, head: l.head, n: 1, lines: [l], roles: r || null, auto: false, ok: !!role, one: true, mixed: !yearly(l) });
+      const gk = 'line:' + l.ck, r = cols.get(gk), role = r && r.length === 1 && ROLES[r[0]] ? r[0] : null; groups.set(gk, { key: gk, alone: true, odd: false, held: false, head: l.head, n: 1, lines: [l], roles: r || null, auto: false, ok: !!role, one: true, mixed: !yearly(l) });
       if (role && role !== 'no') entries.push({ key: l.key + (role.startsWith('er') ? '#er' : ''), label: l.label, shown: l.label, head: l.head, amount: l.nums[0].cents, at: 0, payer: role.startsWith('er') ? 'er' : 'you', line: l, nowOnly: role === 'now' || role === 'ernow', noYear: (role === 'now' || role === 'ernow') && bare0(l), said: true });
       continue }
     if (l.nums.length === 1) { entries.push({ key: l.key, label: l.label, shown: l.label, head: l.head, amount: l.nums[0].cents, at: 0, payer: 'you', line: l, nowOnly: !yearly(l), noYear: !yearly(l) && bare0(l) }); continue }
     // one answer for the lines under one heading with the same count of numbers; a line answered by itself (under 'line:' and its key) is its own group
     // a line that waits on a line above it is not read by its heading yet, and doesn’t join the lines that are (later)
-    const named = byHeading(l), byHead = l.wait ? null : named, later = l.reg && l.wait && !!(named || groups.get(l.gkey)?.auto) /* repair 35: a waiting line I can't read by its heading doesn't join the lines that were read by it either */ && !cols.has('line:' + l.key) && !cols.has(l.gkey), odd = l.reg && !cols.has('line:' + l.key) && !cols.has(l.gkey) && !!byHead && !fits(l, byHead); // odd: the heading names the columns, and this line doesn’t fit it
-    const alone = odd || !l.reg || cols.has('line:' + l.key) || noYear(l) /* repair 54, the seat's own check: the columns can be answered under a title that is known only now */, apart = !byHead && !later && !!groups.get(l.gkey)?.auto /* repair 36, reader 36's #5: a line I can't read by its heading (“Employer HSA” after “Employer Contributions 0.00 0.00”) never joins the lines that were */, gk = alone ? 'line:' + l.key : later ? l.gkey + '|later' : apart ? l.gkey + '|apart' : l.brk ? l.gkey + '|brk' /* repair 38: a line after a line of zeros off the lists (“Employer Contributions 0.00”) is not answered with the lines above it either (“Employer HSA 2,033.05 2,869.19” under “EE Current EE YTD”): the zeros can be the title of a section with other columns */ : l.gkey;
+    const named = byHeading(l), byHead = l.wait ? null : named, later = l.reg && l.wait && !!(named || groups.get(l.gkey)?.auto) /* repair 35: a waiting line I can't read by its heading doesn't join the lines that were read by it either */ && !cols.has('line:' + l.ck) && !cols.has(l.gkey), odd = l.reg && !cols.has('line:' + l.ck) && !cols.has(l.gkey) && !!byHead && !fits(l, byHead); // odd: the heading names the columns, and this line doesn’t fit it
+    const alone = odd || !l.reg || cols.has('line:' + l.ck) || noYear(l) /* repair 54, the seat's own check: the columns can be answered under a title that is known only now */, apart = !byHead && !later && !!groups.get(l.gkey)?.auto /* repair 36, reader 36's #5: a line I can't read by its heading (“Employer HSA” after “Employer Contributions 0.00 0.00”) never joins the lines that were */, gk = alone ? 'line:' + l.ck : later ? l.gkey + '|later' : apart ? l.gkey + '|apart' : l.brk ? l.gkey + '|brk' /* repair 38: a line after a line of zeros off the lists (“Employer Contributions 0.00”) is not answered with the lines above it either (“Employer HSA 2,033.05 2,869.19” under “EE Current EE YTD”): the zeros can be the title of a section with other columns */ : l.gkey;
     let g = groups.get(gk); if (!g) { const own = cols.get(gk), auto = alone ? null : byHead, roles = own || auto; groups.set(gk, g = { key: gk, alone, odd, held: later && !own, head: l.head, n: l.nums.length, lines: [], roles, auto: !own && !!auto, ok: !!roles && roles.length === l.nums.length && rolesOk(roles) }) }
     g.lines.push(l); if (!g.ok) continue;
     const at = r => { const i = g.roles.indexOf(r); return i < 0 ? null : l.nums[i].cents };
@@ -498,14 +513,7 @@ export function build(lines, ans = {}, hand = []) {
   // repair 62, reader 56's N3: an amount on a line of its own (“401(k)”, then “3,480.00”) is called by its name on the page and in the note to payroll.
   // repair 67, readers 58 to 62: which line holds the name is asked once for the paste, never worked out: titles, dates and a “Net Pay” line at the end
   // made one order look like the other. With a name on one side only there is nothing to ask, unless that line is a section's title
-  const bareE = entries.filter(e => !e.hand && !e.unread && !norm(e.shown || '')), alike = lines.filter(l => l.up !== undefined), eg = alike.find(l => l.cash && l.up && l.down);
-  const nkey = 'names|' + alike.map(l => l.key).join('||'), na = ans.names?.get(nkey), order = eg ? { key: nkey, line: eg, answer: ['above', 'below', 'none'].includes(na) ? na : null } : null;
-  const calls = l => { if (order) return order.answer === 'above' ? l.up : order.answer === 'below' ? l.down : ''; const one = l.up || l.down; return one && !onList(one) && !colHead(one) ? one : '' };
-  for (const l of alike) l.called = calls(l) || '';
-  // the order can change on one stub (net pay under its name after amounts over theirs): a line this page knows as the name of an amount, right beside
-  // this one and used by no other amount, can be its name, so this amount gets none
-  if (order?.answer && order.answer !== 'none') { const up = order.answer === 'above', taken = new Set(alike.filter(l => l.called).map(l => l.row + (up ? -1 : 1)));
-    for (const l of alike) { const other = up ? l.down : l.up; if (l.called && other && LABELS[norm(other)] && !taken.has(l.row + (up ? 1 : -1))) l.called = '' } }
+  const bareE = entries.filter(e => !e.hand && !e.unread && !norm(e.shown || ''));
   // a name with a number in it (“401(k) Match”) is no line of its own once it names the amount beside it; until the question is answered it waits
   const near = new Map(); for (const l of alike) for (const [t, d] of [[l.up, -1], [l.down, 1]]) if (t && (order && !order.answer || l.called && l.called === t && (!order || order.answer === (d < 0 ? 'above' : 'below')))) near.set(l.row + d, true);
   const nameOnly = l => !l.nums.length && near.has(l.row), used = order && !order.answer ? [] : lines.filter(nameOnly);
