@@ -36,7 +36,7 @@ const cutUp = c => c.length > 1 && c.every((x, i) => (!i || /^\p{Nd}/u.test(x)) 
 function oneColumn(t) {
   if (t.includes('"') || t.includes(ONE)) return null;
   const l = t.split(/\r\n|\r|\n/).filter(x => x.trim()), cut = l.filter(x => x.includes(',')); if (!cut.length || cut.length === l.length || !cut.every(x => cutUp(x.split(',')))) return null;
-  const rows = [...new Set([l[0], ...cut.slice(0, 2)])]; return { ask: [{ sep: ONE, name: 'one', rows: rows.map(x => [x]) }, { sep: ',', name: SEPNAME[','], rows: rows.map(x => x.split(',')) }], eg: cut[0].trim() };
+  const rows = [...new Set([l[0], ...cut.slice(0, 2), ...(l[0].includes(',') ? [l.find(x => !x.includes(','))] : [])])].sort((a, b) => l.indexOf(a) - l.indexOf(b)); return { ask: [{ sep: ONE, name: 'one', rows: rows.map(x => [x]) }, { sep: ',', name: SEPNAME[','], rows: rows.map(x => x.split(',')) }], eg: cut[0].trim() };
 }
 // how many cells each filled line has when the text is split at d. A quoted field is kept whole; a quote that never closes is an ordinary character
 function counts(t, d) {
