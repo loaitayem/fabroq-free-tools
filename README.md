@@ -1,4 +1,4 @@
-# Twenty small free tools
+# Nineteen small free tools
 
 They run in your browser, with no account. Nothing you paste or open is sent anywhere.
 
@@ -21,7 +21,6 @@ They run in your browser, with no account. Nothing you paste or open is sent any
 - [Barrel Road](https://loaitayem.github.io/fabroq-free-tools/barrel-road/): the barrel and gate game from the zombie ads, free in the browser.
 - [Mothlight](https://loaitayem.github.io/fabroq-free-tools/mothlight/): tap when the moth meets the flower, a one-button game that lasts 60 seconds, free in the browser.
 - [Starhaven Tides](https://loaitayem.github.io/fabroq-free-tools/starhaven-tides/): build a harbor one building at a time and beat five rising tides, free in the browser.
-- [Clean-Up Quest](https://loaitayem.github.io/fabroq-free-tools/cleanup-quest/): ten messy rows, six mistakes, ninety seconds.
 
 The samples are invented. The scanner makes estimates; check them against your own statement. Cash Runway shows month-end balances and is a planning aid, not financial advice.
 
