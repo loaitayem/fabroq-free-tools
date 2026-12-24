@@ -57,7 +57,7 @@ function pick(t) {
 export function readCsv(t, name = '', cut = false, sep0 = null) {
   if (t.charCodeAt(0) === 0xfeff) t = t.slice(1);
   if (t.includes('\0')) return { ok: false, why: 'The page couldn’t read this file as an Excel workbook or CSV.' };
-  const named = /^sep=(.)\r?\n/i.exec(t), got = named ? { sep: named[1] } : sep0 ? { sep: sep0 } : /\.(tsv|tab)$/i.test(name) ? { sep: '\t' } : pick(t);
+  const named = /^sep=(.)(?:\r\n|\n|\r)/i.exec(t), got = named ? { sep: named[1] } : sep0 ? { sep: sep0 } : /\.(tsv|tab)$/i.test(name) ? { sep: '\t' } : pick(t);
   // more than one separator fits: nothing is found, counted or saved until the person has chosen. Each choice comes with the first three rows read that way
   if (got.ask) return { ok: true, kind: 'csv', cut, ask: got.ask.map(d => { const g = readCsv(t.length > 20000 ? t.slice(0, t.lastIndexOf('\n', 20000) + 1 || 20000) : t, '', false, d).tables?.[0]; return { sep: d, name: SEPNAME[d], rows: g ? [...g.above, ...(g.headRow >= 0 ? [{ cells: g.headCells }] : []), ...g.rows].slice(0, 3).map(x => Array.from(x.cells, c => c?.v ?? '')) : [] } }), tables: [], src: { text: t, sep: null } };
   const sep = got.sep, grid = [], joins = [], lit = []; let i = named ? named[0].length : 0, r = named ? 1 : 0, row = [], open = 0, stray = 0, strayV = '', strays = [], split = null, rest = false, flatTo = -1, flatAt = -1; const n = t.length;

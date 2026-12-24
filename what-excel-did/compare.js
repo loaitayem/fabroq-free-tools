@@ -38,7 +38,7 @@ export function kept(o, comma) {
   const t = bare(o); let s = t; try { const k = fate(t, comma); if (k) { if (k[1] == null) return null; s = k[1] } } catch { }
   const d = dateOf(t, comma); if (d && /^\d{1,2}\/\d{1,2}\/\d{4}/.test(s)) return d.count;
   let m = /^(\d{1,4}):(\d\d)(?::(\d\d))?(?: ([AP])M)?$/.exec(s);
-  if (m) { const sec = /\d:\d{1,2}:(\d{1,2})$/.exec(t), h = m[4] ? +m[1] % 12 + (m[4] === 'P' ? 12 : 0) : +m[1]; return (h * 3600 + +m[2] * 60 + +(m[3] ?? (sec ? sec[1] : 0))) / 86400 }
+  if (m) { const sec = /\d:\d{1,2}:(\d{1,2})$/.exec(t); if (+m[2] > 59 || +(m[3] ?? (sec ? sec[1] : 0)) > 59 || m[4] && (+m[1] < 1 || +m[1] > 12 || m[1].length > 2)) return null; const h = m[4] ? +m[1] % 12 + (m[4] === 'P' ? 12 : 0) : +m[1]; return (h * 3600 + +m[2] * 60 + +(m[3] ?? (sec ? sec[1] : 0))) / 86400 }
   m = /^(-|\()?([$€£])?(\d{1,3}(?:,\d{3})+|\d+)?(\.\d*)?(%)?(\))?$/.exec(s);
   if (m && (m[3] || m[4] && m[4].length > 1) && !m[1] === !m[6] || m && m[1] === '-' && !m[6] && (m[3] || m[4] && m[4].length > 1)) { const n = +((m[3] || '0').replace(/,/g, '') + (m[4] && m[4].length > 1 ? m[4] : '')); return (m[1] ? -n : n) / (m[5] ? 100 : 1) }
   if (/^-?(\d+\.?\d*|\.\d+)E[+-]?\d+$/i.test(s)) return +s;
@@ -47,7 +47,7 @@ export function kept(o, comma) {
 // check 39, blockers 1 and 2: two numbers are the same only when Excel could not tell them apart: equal in the 15 digits it keeps, or a rounding step or two away
 const near = (a, b) => a === b || Math.abs(a - b) <= 2 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)) || a.toPrecision(15) === b.toPrecision(15);
 // the kind and the group of one difference between the original entry o and the copy's entry v
-export function judge(o, v, { comma = false, book = false, head = '', number = false, raw = null, when = false, shift = 0 } = {}) {
+export function judge(o, v, { comma = false, book = false, head = '', number = false, raw = null, when = false, plain = false, shift = 0 } = {}) {
   const bo = bare(o), bv = bare(v); if (bo === bv) return ['spaces', 'form'];
   // check 38, blocker 2: a workbook set to count its days from 1904 holds 1462 less for the same day. Only a day is moved: an amount or a time of day is the same number in both systems
   const mine = () => { if (!(book && number && raw !== null && isFinite(+raw))) return false; const n = kept(o, comma); if (n === null) return false; const d = shift ? dateOf(o, comma) : null, x = +raw + (d && d.count === n ? shift : 0); return near(n, x) || when && Math.abs(n - x) < 5e-6 }; // a date or time cell shows the same second when its number is within half a second (5e-6 of a day is 0.43 s), however few digits the program that wrote the workbook kept
@@ -69,7 +69,7 @@ export function judge(o, v, { comma = false, book = false, head = '', number = f
   { const w = west(bo); if (w === bv || accents(bv) === bo || west(w) === bv) return ['letters', 'harm'] } // read wrong once, or twice: José as JosÃ© and then as JosÃƒÂ© (check 37, note 7)
   if (/^\d{16,}$/.test(bo) && bv === bo.slice(0, 15) + '0'.repeat(bo.length - 15)) return ['long', 'harm']; // also in a CSV: the column was given a number format before the file was saved
   // a workbook keeps a number, whatever it shows: the same number as Excel reads from the original entry is the same value
-  if (holds) { if (dateOf(o, comma) && !when) return ['count', 'form']; if (!k) return null; const kind = named(k[0]); return [kind, group(kind), k[1]] } // third: what Excel shows for that number, when the cell's own text is the bare number
+  if (holds) { if (dateOf(o, comma) && !when) return ['count', 'form']; if (plain && /^(\d+:\d\d?(:\d\d?)?( ?[ap]m?)?|\d{1,2} ?[ap]m?)$/i.test(bo) && /^\d*\.?\d+(E-?\d+)?$/i.test(bv) && (!k || named(k[0]) === 'clock')) return ['part', 'form']; if (!k) return null; const kind = named(k[0]); return [kind, group(kind), ...(plain ? [] : [k[1]])] } // third: what Excel shows for that number, when the cell's own text is the bare number
   const d = dateOf(o, comma);
   if (d && /^\d{1,7}(\.\d+)?$/.test(bv) && Math.abs(+bv - d.count + (book && number ? shift : 0)) < 2e-5) return ['count', 'harm']; // a number cell of a workbook that counts from 1904 holds 1462 less for that day
   const e = d && dateOf(v, comma);
@@ -169,7 +169,7 @@ export function compare(now, old, known = []) { // known: columns under a new he
     for (const l of lists) for (const i of l) { if (i === b || seen.has(i)) continue; seen.add(i); if (--budget < 0) return true; const w2 = bare(ov(B[i], oc)); if (w2 !== w && canon(w2) === k && fit(a, i) >= s) return true }
     return false };
   const sure = (j, a, b, by, c, oc, y, o) => !j || j[1] === 'other' ? j : !y ? ['empty', 'other'] : book && y.held ? ['read', 'other'] : (by === 'key' || by === 'most') && rivals(a, b, oc, o) ? ['unsure', 'other'] : j;
-  for (const [a, b, by] of pairs) for (const [c, oc] of shared) { const v = nv(A[a], c), o = ov(B[b], oc); if (v === o) { same++; continue } const y = A[a].cells[c], j = book && y?.formula ? ['held', 'other'] : sure(judge(o, v, { comma, book, head: old.head[oc] || '', number: !!y?.number, when: !!y?.when, raw: y ? String(y.v ?? '') : null, shift: book ? now.shift || 0 : 0 }), a, b, by, c, oc, y, o); if (!j) { same++; continue } const [kind, group, as] = j; cells.push({ r: A[a].r, c, v, o, kind, group, by, a, b, ...(as && as !== v ? { as } : {}) }) }
+  for (const [a, b, by] of pairs) for (const [c, oc] of shared) { const v = nv(A[a], c), o = ov(B[b], oc); if (v === o) { same++; continue } const y = A[a].cells[c], j = book && y?.formula ? ['held', 'other'] : sure(judge(o, v, { comma, book, head: old.head[oc] || '', number: !!y?.number, when: !!y?.when, plain: !!y?.plain, raw: y ? String(y.v ?? '') : null, shift: book ? now.shift || 0 : 0 }), a, b, by, c, oc, y, o); if (!j) { same++; continue } const [kind, group, as] = j; cells.push({ r: A[a].r, c, v, o, kind, group, by, a, b, ...(as && as !== v ? { as } : {}) }) }
   // headings spelled with wrongly read letters
   const heads = now.headRow >= 0 ? shared.filter(([c, oc]) => { const v = bare(now.head[c] || ''), o = bare(old.head[oc] || ''); return v !== o && (west(o) === v || accents(v) === o) }).map(([c, oc]) => ({ r: now.headRow, c, v: now.head[c], o: old.head[oc], kind: 'letters', group: 'harm', head: true })) : [];
   // the two files the other way round: the file given as the original holds what Excel makes of the copy's entries
