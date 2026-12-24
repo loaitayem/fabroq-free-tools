@@ -48,7 +48,7 @@ footer{position:fixed;left:var(--side);right:0;bottom:0;height:150px;display:fle
 .card{flex:0 1 196px;width:196px;height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:7px;text-align:left;border-radius:17px;background:linear-gradient(150deg,#2a3a72,#161e46);border:2px solid #94a8ea45;transition:transform .15s}
 .card[aria-pressed=true]{border-color:var(--gold);transform:translateY(-9px);box-shadow:0 8px 28px #ffb64540}
 .card strong{font-size:19px;display:flex;gap:8px;align-items:center}.card i{width:14px;height:14px;border-radius:5px;background:var(--c)}
-.card u{text-decoration:none;font-size:12px;background:var(--c);color:#161e46;border-radius:8px;padding:2px 6px}.card span{font-size:12px;color:#d6ddf6;line-height:1.25;font-weight:500}.card em{font-style:normal;font-size:11px;color:var(--dim);position:absolute;right:11px;top:11px;border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.card u{text-decoration:none;font-size:12px;background:var(--c);color:#161e46;border-radius:8px;padding:2px 6px}.card span{font-size:12px;color:#d6ddf6;line-height:1.25;font-weight:500}.card u{white-space:nowrap}.card em{font-style:normal;font-size:11px;color:var(--dim);position:absolute;right:11px;top:11px;border:1px solid var(--line);border-radius:5px;padding:1px 6px}
 .tools{display:flex;flex-direction:column;gap:8px;min-width:130px}
 #note{position:fixed;left:var(--side);right:0;bottom:142px;text-align:center;font-size:14px;color:#ffe9a9;text-shadow:0 2px 8px #000;pointer-events:none}
 dialog{margin:auto;max-height:calc(100% - 24px);overflow:auto;color:inherit;width:min(560px,92%);background:#18234df8;border:1px solid #94a8ea66;border-radius:24px;--p:28px;padding:var(--p);box-shadow:0 24px 80px #000a}
@@ -83,7 +83,7 @@ dialog ol{padding-left:22px;color:#e3e8ff;display:grid;gap:9px;margin-bottom:18p
  #city,#fleet{top:calc(104px + var(--push,0px));height:calc(100% - 104px - var(--push,0px) - 226px)}
  footer{height:auto;bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:9px;padding:0 10px}
  #hand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end}
- .card{width:auto;height:126px;padding:10px;border-radius:14px;justify-content:flex-start;gap:7px}.card strong{font-size:16px;gap:6px;flex-wrap:wrap}.card span{font-size:12px}.card em{display:none}.card u{position:absolute;top:-9px;right:8px}
+ .card{width:auto;height:126px;padding:10px;border-radius:14px;justify-content:flex-start;gap:7px}.card strong{font-size:16px;gap:6px;flex-wrap:wrap}.card span{font-size:12px}.card em{display:none}.card u{position:absolute;top:-13px;right:8px}
  .card[aria-pressed=true]{transform:translateY(-6px)}
  .tools{flex-direction:row}.tools button{flex:1;padding:11px}
  #note{bottom:209px;padding:0 14px;font-size:14px;line-height:1.25}
@@ -108,8 +108,10 @@ dialog ol{padding-left:22px;color:#e3e8ff;display:grid;gap:9px;margin-bottom:18p
 @media(max-width:999px) and (orientation:portrait){#owned{position:static;order:3;width:100%;margin-top:-4px;font-size:12px}header.tight h1{font-size:16px}header.tight nav{gap:4px}header.tight nav button{padding:9px 7px;font-size:11.5px}}
 @media(max-height:480px) and (min-width:560px){#owned{top:46px;font-size:12px;right:220px}}
 @media(min-width:700px) and (max-width:999px) and (orientation:portrait){#owned{font-size:17px}}
-@media(max-width:374px) and (orientation:portrait){#owned{padding:0 2px;gap:0 12px;font-size:11px;line-height:1.15}}
+@media(max-width:374px) and (orientation:portrait){#owned{padding:0 2px;gap:0 12px;font-size:11px;line-height:1.25}}
 .tools button{white-space:nowrap}@media(min-width:1001px) and (max-width:1100px){.tools button{padding-left:8px;padding-right:8px;font-size:14px}}
+/* on a computer the bonus tag hangs on the edge of the card, clear of the number of its key */
+@media(min-width:1001px){.card u{position:absolute;top:-14px;right:10px}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="star" d="M12 1.6 15.1 8.1 22.2 9.1 17.1 14.2 18.3 21.5 12 18 5.7 21.5 6.9 14.2 1.8 9.1 8.9 8.1Z"/></defs></svg>
 <svg id="sea" aria-hidden="true"></svg><svg id="fleet" aria-hidden="true"></svg><svg id="city" role="application" aria-label="Harbor board. Arrow keys move, Enter builds."></svg>
@@ -249,6 +251,8 @@ function tower(i){
     }
    }
    face+=line('M1 0v-'+H,accent,1.8);
+   if(!level&&kind===1){const a=n(W*.1),e=n(W*.8),m=n(W*.5);let bulbs='';for(let j=0;j<6;j++)bulbs+=ellipse(n(a+e*(j+.5)/6),-33,1.7,1.7,'#fff5b0');
+    face+=path('M'+a+' 0v-30h'+e+'v30Z','#ffe08a')+glow(m,-12,20)+path('M'+a+' 0v-30h'+n(e*.44)+'q-1 17 -'+n(e*.25)+' 30Z','#e23c5b')+path('M'+n(a+e)+' 0v-30h-'+n(e*.44)+'q1 17 '+n(e*.25)+' 30Z','#e23c5b')+path('M'+n(a-2)+' -29h'+n(e+4)+'v-8h-'+n(e+4)+'Z','#5a1f5e')+bulbs;}
    if(!level&&kind===3){
     for(let j=0;j<7;j++)face+=path('M'+n(j*W/7)+' -15h'+n(W/7+.3)+'l3 7h-'+n(W/7+.3)+'Z',j%2?'#fff0c6':'#ff6375');
    }
@@ -266,7 +270,7 @@ function tower(i){
  let z=h+9, peak=0;
  if(kind===5){
   s+=box(.31,z,26,lit,dark,cap);
-  for(const side of [-1,1]){
+  for(const side of [-1]){
    const d=.31*dx/2;
    s+='<g transform="matrix('+side+' '+(-dy/dx)+' 0 1 '+n(side*d)+' '+n(.155*dy-z-13)+')">'+ellipse(0,0,10,10,'#172751')+ellipse(0,0,8,8,'#ffe690')+line('M-5 -2L0 0V-6','#262044',2)+'</g>';
   }
@@ -356,7 +360,7 @@ const BOONS={
  choir:['Harbor Choir','Each Home gets +2 for every Stage next to it'],
  walls:['Thick Walls','A School still scores 8 next to one Market or Stage, but not next to two of them'],
  night:['Night Shift','Markets next to each other keep all their points'],
- walk:['Boardwalk','Every building next to the water gets +2'],
+ walk:['Boardwalk','Every building on the outer edge of the harbor gets +2'],
  tall:['Taller Towers','Buildings can grow to 4 levels, not 3'],
  lamp:['Lamp Oil','Use New cards two more times, whenever you like'],
  crane:['Harbor Crane','Remove two buildings, whenever you like']
@@ -432,7 +436,7 @@ function layout(){small=innerWidth<1000&&innerHeight>innerWidth;maxY=(small?8:4)
  order=plots.slice().sort((a,b)=>a.y-b.y||a.x-b.x);document.body.classList.toggle('upright',small)}
 layout();
 let ideas=[], g, sel=0, cursor=null, last=6, crane=false, muted=false, best=0, ac, touch=false;
-const HEIGHT=[0,4,7,9.7,12.3];
+const HEIGHT=[0,2.6,6.8,10.8,14.2];
 const store={get(k){try{return localStorage.getItem('starhaven.tides.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('starhaven.tides.'+k,v)}catch{}}};
 const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 // The New button asks first in the middle of a game. The question counts only while it can be read: any other message ends it.
@@ -453,8 +457,8 @@ function chime(k,low){
   o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.5)}}catch{}
 }
 function emptyLot(){return polygon([[-.2,-.2,1],[.2,-.2,1],[.2,.2,1],[-.2,.2,1]],'#ffffff10','stroke="#cfe0ff" stroke-width="1.5" stroke-dasharray="5 6"')+line('M-7 0h14M0 -5v10','#cfe0ff',1.6,'opacity=".6"')}
-// The number in the color of its building, with one dot for each level from the second on.
-function badge(v,color,up,k,level){let dots='';for(let d=0;level>1&&d<level;d++)dots+='<circle cx="'+(d-(level-1)/2)*7+'" cy="10" r="2.7" fill="#fff" stroke="#0d1440" stroke-width="1.3"/>';
+// The number in the color of its building, with one gold dot for each level from the second on. In a preview: what it would gain or lose.
+function badge(v,color,up,k,level){let dots='';for(let d=0;level>1&&d<level;d++)dots+='<circle cx="'+(d-(level-1)/2)*9.5+'" cy="13" r="4.2" fill="#ffd84d" stroke="#0d1440" stroke-width="1.8"/>';
  return '<g transform="translate(0 '+-up+') scale('+k+')"><rect x="-17" y="-11" width="34" height="21" rx="10" fill="'+color+'" stroke="#0d1440" stroke-width="2"/><text y="4" text-anchor="middle" font-size="14" font-weight="800" fill="#0d1440">'+v+'</text>'+dots+'</g>'}
 // A Garden is a stack of planted terraces, one for each level.
 function garden(n){
@@ -474,18 +478,18 @@ function scene(){
 }
 // Every number stands on its own building, this far below the top. Where two would meet, the one farther back moves up.
 const LOW=[22,34,74,36,36];
-function badges(){
+function badges(b=g.board){
  const at1=city.getScreenCTM(),k=Math.min(2,Math.max(1,11/13/(at1?at1.a:1))); // at least 11 pixels high on the screen
- const put=[];return order.filter(p=>g.board[p.id]).reverse().map(({x,y,id})=>{const c=g.board[id];
+ const put=[];return order.filter(p=>b[p.id]).reverse().map(({x,y,id})=>{const c=b[id],new1=b!==g.board&&id===cursor,d=b===g.board?0:new1?total(g,b)-total(g):cellScore(g,b,id)-cellScore(g,g.board,id),K=new1?k*1.4:k,dots=c.level>1?6:0;
   // A tall building in front hides the middle of a low one: its number stands beside that building.
-  const f=plots.find(p=>p.x===x&&p.y===y+2*dy),F=f&&g.board[f.id];if(F&&(F.level>3||F.level>2&&F.type===2)&&c.level<3){if(c.type===0)x-=50;else if(F.type===2&&c.level<2)x-=30}let at=y-building(id,c).top+LOW[c.type];
+  const f=plots.find(p=>p.x===x&&p.y===y+2*dy),F=f&&b[f.id];if(F&&(F.level>3||F.level>2&&F.type===2)&&c.level<3){if(c.type===0)x-=50;else if(F.level>3&&(F.type===2||c.type===2))x-=46;else if(F.type===2&&c.level<2)x-=30}let at=y-building(id,c).top+LOW[c.type];
   // The small margin matters: without it, rounding can call a number that was just moved too close again, forever.
-  for(let again=true;again;){again=false;for(const q of put)if(Math.abs(q.x-x)<38*k&&Math.abs(q.at-at)<23*k-.01){at=q.at-23*k;again=true}}
-  put.push({x,at});return group(x,y,badge(cellScore(g,g.board,id),themes[c.type][4],y-at,k,c.level))}).join('')}
+  for(let again=true;again;){again=false;for(const q of put){const apart=11.5*(q.k+K)+(dots&&dots*K);if(Math.abs(q.x-x)<19*(q.k+K)&&at>q.at-apart+.01&&at<q.at+11.5*(q.k+K)+q.dots*q.k-.01){at=q.at-apart;again=true}}}
+  put.push({x,at,k:K,dots});return group(x,y,badge(new1||d?sg(d):cellScore(g,b,id),new1?d<0?'#ff8a8a':'#ffdb73':d?d>0?'#fff':'#ff8a8a':themes[c.type][4],y-at,K,c.level))}).join('')}
 function blocks(){
  $('blocks').innerHTML=order.map(({x,y,id})=>{const c=g.board[id];
   return group(x,y,c?building(id,c).s+foreground(id):emptyLot(),c?'pointer-events="none"':'data-lot="'+id+'"')}).join('')+
-  '<g pointer-events="none">'+badges()+'</g>';
+  '<g id="nums" pointer-events="none">'+badges()+'</g>';
  overlay();
 }
 function tideHint(){if(g.phase!=='play'||g.tide!==TARGETS.length-1||total(g)<TARGETS[g.tide])return '';
@@ -496,12 +500,15 @@ const pts=n=>Math.abs(n)+(Math.abs(n)===1?' point':' points'), sg=n=>n===0?'0':(
 const split=(own,nb)=>nb<0?' ('+sg(own)+' here, '+sg(nb)+' next door)':'';
 // What the line says while no spot is chosen.
 function idle(){
- if(g.phase!=='play')return '';if(crane)return touch||coarse?'Tap the building you want to remove.':'Choose the building you want to remove.';
+ if(g.phase!=='play')return '';const last1=g.turn%PER_TIDE===PER_TIDE-1&&total(g)<TARGETS[g.tide],reach=q=>q.hand.some((t,h)=>CELLS.some((_,i)=>canPlace(q,i,t)&&total(q,after(q,i,t))>=TARGETS[g.tide])),can=last1&&reach(g);
+ // The last turn, no card is enough, but taking one building away helps: outline that building, also while the player chooses.
+ const clear=last1&&!can&&g.cranes?g.board.findIndex((c,j)=>c&&reach({...g,board:g.board.map((z,i)=>i===j?null:z)})):-1;
+ if(clear>=0){const p=plots[clear];$('over').innerHTML=group(p.x,p.y,polygon([[-.45,-.45,2],[.45,-.45,2],[.45,.45,2],[-.45,.45,2]],'none','stroke="#ffdb73" stroke-width="4"'))}
+ if(crane)return touch||coarse?'Tap the building you want to remove.':'Choose the building you want to remove.';
  const need=TARGETS[g.tide]-total(g);if(g.turn%PER_TIDE!==PER_TIDE-1||need<=0)return tideHint();
- const can=g.hand.some((t,h)=>CELLS.some((_,i)=>canPlace(g,i,t)&&gain(g,i,h)>=need));
- return 'Last turn before the tide, and you need '+need+' more point'+(need>1?'s':'')+'.'+(can?'':g.redraws?' Try the New cards button.':' None of your cards can earn enough points to reach the target.')}
+ return 'Last turn before the tide, and you need '+need+' more point'+(need>1?'s':'')+'.'+(can?'':clear>=0?' Remove the outlined '+KIND[g.board[clear].type].name+' first, and one of your cards can still reach the target.':g.redraws?' Try the New cards button.':' You can’t get new cards anymore, and none of the ones you have can reach the target. Place any card to finish, then try this harbor again.')}
 function overlay(){
- const o=$('over');if(!o)return;o.innerHTML='';$('near').innerHTML='';
+ const o=$('over');if(!o)return;o.innerHTML='';$('near').innerHTML='';$('nums').style.display='';
  if(g.phase!=='play')return;if(cursor===null){if(crane)note(idle());return}
  const {x,y}=plots[cursor], diamond=(c,w,p=plots[cursor])=>group(p.x,p.y,polygon([[-.45,-.45,2],[.45,-.45,2],[.45,.45,2],[-.45,.45,2]],'none','stroke="'+c+'" stroke-width="'+w+'"'));
  if(crane){o.innerHTML=diamond('#ff6375',4);const c=g.board[cursor];if(!c){note(idle());return}
@@ -513,10 +520,9 @@ function overlay(){
   $('near').innerHTML=NEAR[cursor].map(j=>diamond('#ffdb7390',2,plots[j])).join('');
   const b=g.board.slice(),c=b[cursor];b[cursor]={type,level:c?c.level+1:1};
   s+=group(x,y,building(cursor,b[cursor]).s,'opacity=".62"');
-  for(const j of NEAR[cursor])if(g.board[j]){const d=cellScore(g,b,j)-cellScore(g,g.board,j);
-   if(d)s+=group(plots[j].x,plots[j].y-building(j,g.board[j]).top-8,'<text text-anchor="middle" font-size="22" font-weight="800" stroke="#0b1031" stroke-width="5" paint-order="stroke" fill="'+(d>0?'#75fbd8':'#ff8a8a')+'">'+(d>0?'+':'')+d+'</text>')}
+  // The numbers stay on their buildings: the new spot shows the whole change in gold, a neighbor that changes shows its part.
+  $('nums').style.display='none';s+=badges(b);
   const gn=total(g,b)-total(g);
-  s+=group(x,y-building(cursor,b[cursor]).top-22,'<text text-anchor="middle" font-size="34" font-weight="800" stroke="#0b1031" stroke-width="7" paint-order="stroke" fill="'+(gn>0?'#ffdb73':'#ff8a8a')+'">'+(gn>=0?'+':'')+gn+'</text>');
   const own=cellScore(g,b,cursor)-(c?cellScore(g,g.board,cursor):0),nb=gn-own;
   note(tideHint()+(c?'Raise this '+KIND[type].name+' to level '+(c.level+1)+' of '+maxLevel(g):'Build a '+KIND[type].name)+': '+signed(gn)+split(own,nb)+again());
  }else note(tideHint()+(g.board[cursor].level>=maxLevel(g)?'This '+KIND[g.board[cursor].type].name+' is as tall as it can get.':'A '+KIND[g.board[cursor].type].name+' stands here. Another '+KIND[g.board[cursor].type].name+' card would make it taller.'));
@@ -577,7 +583,9 @@ function advice(){
  if(any((c,i)=>c.type===2&&near(i,[1,3])>(g.boons.includes('walls')?1:0)))return 'One of your Schools lost most of its points to the Markets or Stages next to it.';
  if(!any(c=>c.level>1))return 'Try a card on a building of the same kind: two levels double its points.';
  if(g.redraws)return 'You could still have pressed New cards.';
- return 'Put Homes next to Gardens, and Markets next to Homes.'}
+ if(any((c,i)=>c.type===4&&!near(i,[0])))return 'One of your Homes had no Garden next to it. A Home earns more for every Garden beside it.';
+ if(any((c,i)=>c.type===3&&!near(i,[4])))return 'One of your Markets had no Home next to it. A Market earns most of its points from Homes.';
+ return 'Next time, put matching cards on a building to raise it. A level 3 building earns three times as much as a level 1 building.'}
 // The game can also end between two tides: no card fits and no swap is left.
 const full=()=>g.phase==='lost'&&g.turn<PER_TIDE*(g.tide+1);
 function settle(){
@@ -623,19 +631,19 @@ addEventListener('keydown',e=>{
  else if((e.key==='Enter'||e.key===' ')&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();if(show())overlay();else act(cursor)}
  else if(e.key==='r'||e.key==='R')$('redraw').click();
  else if(e.key==='d'||e.key==='D')$('crane').click();
- else if(e.key==='h'||e.key==='H')$('help').showModal();
+ else if(e.key==='h'||e.key==='H')$('helpbtn').click();
  else if(e.key==='m'||e.key==='M')$('mute').click();
  else if(e.key==='n'||e.key==='N')$('new').click();
 });
 $('boon').addEventListener('close',()=>{if(g.phase==='boon')$('boon').showModal()});
 $('end').addEventListener('close',()=>{if(g.phase==='won'||g.phase==='lost')note('This game is over. The New button at the top starts another one.')});
-$('redraw').onclick=()=>{if(redraw(g)){crane=false;chime(2);hud();overlay();if(cursor===null)note(idle());if(g.phase==='lost')settle()}};
-$('crane').onclick=()=>{if(g.cranes&&g.phase==='play'){crane=!crane;hud();overlay();if(cursor===null)note(idle())}};
+$('redraw').onclick=()=>{if(redraw(g)){crane=false;cursor=null;chime(2);hud();overlay();note(idle()||'You have three new cards.');if(g.phase==='lost')settle()}};
+$('crane').onclick=()=>{if(g.cranes&&g.phase==='play'){playOn();crane=!crane;hud();overlay();if(cursor===null)note(idle())}};
 $('mute').onclick=()=>{muted=!muted;store.set('muted',muted?1:0);$('mute').textContent=muted?'Sound off':'Sound on'};
 $('helpbtn').onclick=()=>{playOn();$('help').showModal()};
 $('owned').onclick=()=>{playOn();$('help').showModal();document.querySelector('#help details').open=true;setTimeout(()=>$('mine').scrollIntoView({block:'center'}),30)};
 // In the middle of a game the first press only asks.
-$('new').onclick=e=>{if(g.phase==='play'&&g.turn&&(!asked||e.detail>1)){note('Your harbor is still here. To leave it and start another one, press New.');asked=true;return}another()};
+$('new').onclick=e=>{if(g.phase==='play'&&g.turn&&(!asked||e.detail>1)){note('Your harbor is still here. Press New again to leave this harbor and start a new one.');asked=true;return}another()};
 $('again').onclick=()=>start(g.seed);
 $('random').onclick=another;
 $('copy').onclick=async()=>{const s=total(g),won=g.phase==='won',t='Starhaven Tides, '+(g.seed===today()?new Date().toLocaleDateString('en-US',{month:'long',day:'numeric'}):'harbor '+g.seed)+': '+(won?'beat all five tides with '+s+' points '+'★'.repeat(1+(s>=185)+(s>=215)):'reached tide '+(g.tide+1)+' of 5')+'\n'+location.origin+location.pathname+(g.seed===today()?'':'?seed='+g.seed);
@@ -655,7 +663,8 @@ let resizing;addEventListener('resize',()=>{head();cancelAnimationFrame(resizing
 muted=store.get('muted')==='1';if(muted)$('mute').textContent='Sound off';best=+store.get('best')||0;
 seaArt();head();if(document.fonts)document.fonts.ready.then(head);
 const kept=link?(read('links')||[]).find(r=>r&&r.seed===link):read('run');
-const back=kept&&!q.has('demo')&&kept.turn>0&&(kept.phase==='play'||kept.phase==='boon')&&Array.isArray(kept.board)&&kept.board.length===CELLS.length;
+// New cards used before the first building counts too: a reload must not give it back.
+const back=kept&&!q.has('demo')&&(kept.turn>0||kept.redraws<newGame(kept.seed).redraws)&&(kept.phase==='play'||kept.phase==='boon')&&Array.isArray(kept.board)&&kept.board.length===CELLS.length;
 start(back?kept.seed:link||today(),back?kept:undefined);
 if(back){note('Welcome back. Your harbor is as you left it.');if(g.phase==='boon')settle()}
 if(!store.get('helped')&&!q.has('demo')){$('help').showModal();store.set('helped',1)}
