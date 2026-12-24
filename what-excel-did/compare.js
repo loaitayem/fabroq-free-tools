@@ -77,7 +77,7 @@ export function judge(o, v, { comma = false, book = false, head = '', number = f
   return ['other', 'other'];
 }
 
-export function compare(now, old) {
+export function compare(now, old, known = []) { // known: columns under a new heading, found by a first pass; null: do not look for any
   const book = 'path' in now, comma = old.sep === ';' || now.sep === ';', canon = canonOf(comma);
   const nv = (x, c) => entry(x.cells[c], book), ov = (x, c) => entry(x.cells[c], 'path' in old, true);
   const bareHeads = t => t.headRow < 0 && t.head.every(h => headKey(h) === '');
@@ -90,8 +90,9 @@ export function compare(now, old) {
   let removed = old.head.map((_, i) => i).filter(i => !taken.has(i));
   const few = shared.length < Math.max(1, Math.ceil(Math.min(now.head.length, old.head.length) / 2));
   if (few) return { ok: false, why: 'headings', shared: shared.length, cols: [now.head.length, old.head.length] };
+  for (const [c, oc] of known || []) { shared.push([c, oc]); added.splice(added.indexOf(c), 1); removed = removed.filter(i => i !== oc) }
   const A = now.rows, B = old.rows, ca = A.map(x => shared.map(([c]) => canon(nv(x, c)))), cb = B.map(x => shared.map(([, oc]) => canon(ov(x, oc))));
-  const SEP = '\u0001', pairs = [], usedA = new Set(), usedB = new Set(), tied = [], how = { whole: 0, key: 0, most: 0, order: 0 };
+  const SEP = '\u0001', pairs = [], usedA = new Set(), usedB = new Set(), tied = [], dup = [], odd = { a: new Set(), b: new Set() }, more = { a: [], b: [] }, how = { whole: 0, key: 0, most: 0, order: 0 };
   const pair = (a, b, by) => { pairs.push([a, b, by]); usedA.add(a); usedB.add(b); how[by]++ };
   // 1. rows that agree in every shared column once both are read as Excel reads them
   const groups = new Map(); const slot = s => { let g = groups.get(s); if (!g) groups.set(s, g = { a: [], b: [] }); return g };
@@ -100,7 +101,7 @@ export function compare(now, old) {
     if (!g.a.length || !g.b.length) continue;
     if (g.a.length === 1 && g.b.length === 1) { pair(g.a[0], g.b[0], 'whole'); continue }
     const raw = i => shared.map(([, oc]) => ov(B[i], oc)).join(SEP), one = new Set(g.b.map(raw)).size === 1;
-    if (one) { for (let i = 0; i < Math.min(g.a.length, g.b.length); i++) pair(g.a[i], g.b[i], 'whole') } else tied.push(g);
+    if (one) { for (let i = 0; i < Math.min(g.a.length, g.b.length); i++) { pair(g.a[i], g.b[i], 'whole'); if (g.b.length > 1) dup.push(g.a[i]) } const n = Math.min(g.a.length, g.b.length); more.a.push(...g.a.slice(n)); more.b.push(...g.b.slice(n)); if (g.a.length !== g.b.length) { g.a.forEach(i => odd.a.add(i)); g.b.forEach(i => odd.b.add(i)) } } else tied.push(g);
   }
   const inTie = { a: new Set(tied.flatMap(g => g.a)), b: new Set(tied.flatMap(g => g.b)) };
   const leftA = () => A.map((_, i) => i).filter(i => !usedA.has(i) && !inTie.a.has(i)), leftB = () => B.map((_, i) => i).filter(i => !usedB.has(i) && !inTie.b.has(i));
@@ -138,11 +139,17 @@ export function compare(now, old) {
     if (g.a.length === g.b.length && sorted()) { const mark = pairs.length; g.a.forEach((a, i) => pair(a, g.b[i], 'order')); if (sorted()) continue; for (const [a, b] of pairs.splice(mark)) { usedA.delete(a); usedB.delete(b); how.order-- } }
     loose.push(g);
   }
+  // check 45, blocker 1: when one file holds a row more often, which copies became partners is arbitrary, so those pairs say nothing about the order. Only the others show that the rows moved
+  const crossed = (() => { const p = loose.length ? pairs.filter(x => !odd.a.has(x[0]) && !odd.b.has(x[1])).sort((x, y) => x[0] - y[0]) : []; if (p.some((x, i) => i && p[i - 1][1] > x[1])) return () => true;
+    return g => g.a.some((a, i) => { let lo = 0, hi = p.length; while (lo < hi) { const m = (lo + hi) >> 1; if (p[m][0] < a) lo = m + 1; else hi = m } return lo > 0 && p[lo - 1][1] > g.b[i] || lo < p.length && p[lo][1] < g.b[i] }) })();
+  const moved = loose.length > 0 && loose.every(g => g.a.length === g.b.length && crossed(g));
   if (!pairs.length) return { ok: false, why: 'rows', shared: shared.length };
   // a column under a new heading: the same entries in at least four of five paired rows
-  const renamed = [];
-  for (const c of [...added]) { let top = null; for (const oc of removed) { let same = 0, full = 0; for (const [a, b] of pairs) { const x = canon(nv(A[a], c)), y = canon(ov(B[b], oc)); if (x !== '' || y !== '') { full++; if (x === y) same++ } } if (full >= 3 && same / full >= 0.8 && (!top || same > top.same)) top = { oc, same } }
+  const renamed = [...known || []];
+  if (known && !known.length) for (const c of [...added]) { let top = null; for (const oc of removed) { let same = 0, full = 0; const seen = new Set(); for (const [a, b] of pairs) { const x = canon(nv(A[a], c)), y = canon(ov(B[b], oc)); if (x !== '' || y !== '') { full++; if (x === y) { same++; seen.add(x) } } } if (full >= 3 && seen.size > 1 /* check 45, note 4: Y, Y, Y, Y under Active and under Taxable names no column */ && same / full >= 0.8 && (!top || same > top.same)) top = { oc, same } }
     if (top) { renamed.push([c, top.oc]); shared.push([c, top.oc]); added.splice(added.indexOf(c), 1); removed = removed.filter(i => i !== top.oc) } }
+  // check 44, blocker 1: the rows were paired without that column. Two rows alike in every other column were paired in the order they stand, although their entries under the new heading said which was which. So the rows are paired once more, with it among the shared columns
+  if (renamed.length && !known.length) { const again = compare(now, old, renamed); return again.ok ? again : compare(now, old, null) }
   // the cells of the paired rows
   const cells = []; let same = 0;
   // check 37, blocker 1: Excel turns 00123 and 000123 both into 123. A row that was edited as well is paired by a naming column or by most of its entries.
@@ -162,5 +169,5 @@ export function compare(now, old) {
   let back = 0; for (const x of cells) if (x.group === 'other' || x.group === 'form') { const j = judge(x.v, x.o, { comma, head: now.head[x.c] || '' }); if (j && j[1] === 'harm') back++ }
   const turned = back > 0 && back >= cells.filter(x => x.group === 'harm').length * 3;
   return { ok: true, turned, back, book, comma, oldHead: old.head, shared, added, removed, renamed, key, how, pairs, cells, same, heads,
-    onlyNow: A.map((_, i) => i).filter(i => !usedA.has(i)), onlyOld: B.map((_, i) => i).filter(i => !usedB.has(i)), tied: loose, kept: sorted() }; // onlyOld holds the original rows of the tied groups too: tied[].b names them
+    onlyNow: A.map((_, i) => i).filter(i => !usedA.has(i)), onlyOld: B.map((_, i) => i).filter(i => !usedB.has(i)), tied: loose, dup, moreNow: more.a.filter(i => !usedA.has(i)), moreOld: more.b.filter(i => !usedB.has(i)), moreFits: new Set(more.a.filter(i => !usedA.has(i)).map(i => groups.get(ca[i].join(SEP)))).size === 1 ? groups.get(ca[more.a.find(i => !usedA.has(i))].join(SEP)).b.length : 2, moreOldFits: new Set(more.b.filter(i => !usedB.has(i)).map(i => groups.get(cb[i].join(SEP)))).size, moved, kept: sorted() }; // onlyOld holds the original rows of the tied groups too: tied[].b names them; dup holds the rows paired whole with one of several originals that are the same in every shared column; moreNow and moreOld hold the rows left over because one file holds such a row more often
 }
