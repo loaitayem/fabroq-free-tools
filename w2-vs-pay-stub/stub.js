@@ -91,7 +91,7 @@ export const LABELS = Object.fromEntries([
   // repair 26, reader 26's note 4: a line that names its plan and says before tax, matched whole
   ...words('k', '401k pre tax|pre tax 401k|401k pre tax catch up|traditional 401k|401k traditional|401k pretax|pretax 401k|401k ee pre tax|401k pre tax ee'), ...words('b', '403b pre tax|pre tax 403b|traditional 403b|403b traditional|403b pretax|pretax 403b|403b ee pre tax|403b pre tax ee|403b pre tax catch up'), ...words('g', '457b pre tax|pre tax 457b|traditional 457b|457b traditional|457b pretax|pretax 457b|457b ee pre tax|457b pre tax ee|457b pre tax catch up'), /* repair 32, reader 32's note 1: plan before “traditional” */ /* repair 31, reader 31's note 3 */ ...words('s', 'pre tax simple ira|simple ira pre tax|simple ira ee pre tax|simple ira pre tax ee'), // repair 30, reader 30's note 3
   ...words('pre', 'medical ppo pre tax|dental ppo pre tax|medical pre tax|dental pre tax|vision pre tax|pre tax medical|pre tax dental|pre tax vision|medical pretax|dental pretax|vision pretax|pretax medical|pretax dental|pretax vision|medical pre tax ee|dental pre tax ee|vision pre tax ee|medical ee pre tax|dental ee pre tax|vision ee pre tax|health insurance pre tax|medical insurance pre tax|dental insurance pre tax|vision insurance pre tax|pre tax health insurance|pre tax medical insurance|pre tax dental insurance|pre tax vision insurance'), ...words('hsa', 'hsa ee pre tax|hsa pre tax ee|hsa pre tax|pre tax hsa|hsa pretax|pretax hsa|pre tax hsa employee|hsa pre tax employee|hsa employee pre tax'), // repair 31, reader 31's note 3
-  ...words('skip', 'check number|check no|advice number|employee id|employee number|hours|total hours|rate|pay rate|hourly rate'),
+  ...words('skip', 'check number|check no|advice number|employee id|employee number|hours|total hours|rate|pay rate|hourly rate|your federal taxable wages this period are'), // repair 64: ADP’s sentence under the deductions, about this check only
 ]);
 // A line with no amount on it whose name, without its digits, is exactly one of these is a date or a reference (the empty name: a line of digits alone). It is shown, and not counted.
 export const DATES = ['', 'pay date', 'check date', 'advice date', 'deposit date', 'pay period', 'period ending', 'period end', 'period beginning', 'period start', 'pay period end', 'pay period ending', 'pay period begin', 'pay begin date', 'pay end date'];
@@ -99,6 +99,7 @@ export const DATES = ['', 'pay date', 'check date', 'advice date', 'deposit date
 // column heading follows it. A name on the lists above settles what a line is, and a column heading settles what its numbers are, only where no
 // title says otherwise: under no title, or under one of these. Under any other title (“Employer taxes”, “Memo”) everything is asked.
 // “Hours and Earnings” is not on it: under a title that names hours, a column can hold hours as well as dollars, so nothing there is filled in (repair 14).
+const TITLEW = 'benefits benefit deductions deduction earnings taxes tax contributions withholdings your my employee pre post before after other voluntary statutory company paid and'.split(' '); // repair 66: the words of section titles off HEADS (“Benefits”, “Your Deductions”)
 export const HEADS = ['', 'earnings', 'pay', 'deductions', 'employee deductions', 'taxes', 'employee taxes', 'tax deductions', 'statutory deductions', 'deductions statutory', 'statutory', 'before tax deductions', 'pre tax deductions', 'before tax benefits', 'pre tax benefits', 'after tax deductions', 'post tax deductions', 'other deductions', 'voluntary deductions', 'withholdings'];
 // Repair 24: titles off the list that name only the person's own hours and pay, matched whole: a pay or earnings title after one still ends the caution
 const MINE = ['hours and earnings', 'earnings and hours', 'hours', 'hours worked', 'earnings and hours worked'];
@@ -164,11 +165,12 @@ let twice = new Set();
 const FICA = ['fica', 'fica tax', 'fica taxes', 'fica withholding']; // both taxes on one line (repair 23)
 // Repair 25, reader 25's #4: income tax names, federal and state. A line above the top rate of the gross pay (37% federal, 13.3% state, the
 // highest state rate) can't be the tax withheld: it can be the wages the tax is taken from (“Federal Income Tax 78500” beside “Federal Tax 9420”)
-const FED = ['federal income tax', 'federal tax', 'federal withholding', 'federal withholding tax', 'fed tax', 'fed withholding', 'fed income tax', 'fit', 'fitw', 'fit tax', 'fed w h', 'federal w h', 'fed wh', 'fed income tax w h', 'federal tax withholding', 'fed income tax wh', 'federal income tax wh', 'federal income tax w h', 'federal income tax withheld'], STATE = ['state income tax', 'state tax', 'state withholding', 'sit', 'sit tax', 'state w h', 'state wh', 'state withholding tax', 'swt', 'state tax withholding', 'state income tax wh', 'state income tax w h', 'state tax w h', 'state income tax withheld']; // repair 27, reader 27's #4: “State W/H”
+const FED = ['federal income tax', 'federal tax', 'federal withholding', 'federal withholding tax', 'fed tax', 'fed withholding', 'fed income tax', 'fit', 'fitw', 'fit tax', 'fed w h', 'federal w h', 'fed wh', 'fed income tax w h', 'federal tax withholding', 'fed income tax wh', 'federal income tax wh', 'federal income tax w h', 'federal income tax withheld'], STATE = ['state income tax', 'state tax', 'state withholding', 'sit', 'sit tax', 'state w h', 'state wh', 'state withholding tax', 'swt', 'state tax withholding', 'state income tax wh', 'state income tax w h', 'state tax w h', 'state income tax withheld',
+  ...'al ar az ca co ct dc de ga hi ia id il in ks ky la ma md me mi mn mo ms mt nc nd ne nj nm ny oh ok or pa ri sc ut va vt wi wv'.split(' ').flatMap(c => [`${c} state income tax`, `${c} state tax`, `${c} state withholding`])]; // repair 64: the name with the state’s letters before it, as ADP prints it // repair 27, reader 27's #4: “State W/H”
 // Repair 26, reader 26's #4: local taxes (5% of the pay is above any city's rate) and state disability insurance (2% is above any state's rate).
 // And two lines of one kind of tax (“Local Tax” and “City Tax”, “SDI” and “State Disability”, “State Income Tax” and “State Tax”) are both asked,
 // like two Social Security lines: one of them can be the wages the tax is taken from, at any amount
-const LOCAL = ['local tax', 'local income tax', 'city tax', 'city income tax', 'nyc tax', 'nyc income tax', 'local w h'], SDI = ['sdi', 'state disability', 'state disability insurance', 'ca sdi', 'casdi', 'ca sdi tax'], // repair 27, reader 27's #4: “CA SDI”, “NYC Tax”
+const LOCAL = ['local tax', 'local income tax', 'city tax', 'city income tax', 'nyc tax', 'nyc income tax', 'local w h'], SDI = ['sdi', 'state disability', 'state disability insurance', 'ca sdi', 'casdi', 'ca sdi tax', ...['ca', 'hi', 'nj', 'ny', 'ri'].map(c => `${c} sui sdi tax`) /* repair 64 */, 'ny sdi', 'nj sdi', 'ny sdi tax', 'nj sdi tax' /* repair 65, reader 60's note 2 */], // repair 27, reader 27's #4: “CA SDI”, “NYC Tax”
       ADDMED = ['additional medicare tax'], ALIKE = [...KINDS, FED, STATE, LOCAL, SDI, ADDMED];
 // Repair 32, reader 32's note 1: every tax name on these lists (“Fed WH”, “SWT”, “CA SDI”, “NYC Tax”, “SocSec”) is on the closed list as tax
 for (const n of [...ALIKE.flat(), ...FICA]) if (!LABELS[n]) LABELS[n] = 'tax'; // repair 27, reader 27's #4: the extra Medicare tax is 0.9% of pay above $200,000, so a line above 0.9% of the pay is the wages
@@ -179,7 +181,7 @@ const marked = l => !!l.foot || /[*†‡§¹²³⁴⁵⁶⁷⁸⁹]/.test(Strin
 // Under a title that names hours (“Hours and Earnings”), a line with one number can be hours as well as money: asked (repair 13).
 // repair 20, reader 20's #1: a pay word under a title that names deductions or taxes (“Employee deductions”, then “Bonus 384”) can be a basis or a
 // deduction named after the pay it comes from, not pay: asked, never filled in
-const CUTS = /\b(deductions?|taxes|withholdings?)\b/, PERKS = t => /\bbenefits?\b/.test(t) && !/\b(earnings|pay|wages)\b/.test(t); // repair 54, reader 50's B4: “Bonus” under “Pre-Tax Benefits” is no pay line
+const CUTS = /\b(deductions?|taxes|withholdings?|statutory)\b/ /* repair 64: “Bonus” under “Statutory” is no pay line */, PERKS = t => /\bbenefits?\b/.test(t) && !/\b(earnings|pay|wages)\b/.test(t); // repair 54, reader 50's B4: “Bonus” under “Pre-Tax Benefits” is no pay line
 // The title without its column words, when the rest is on the list (“Pay Current YTD” is “pay”), else the title (repair 24)
 const bareTitle = h => { const n = norm(h), t = n.split(' ').filter(w => w && !NAMECOL.includes(w)); for (let k = 1; k < t.length; k++) { const a = t.slice(0, k).join(' '), b = t.slice(k).join(' ');
   if (HEADS.includes(a) && cells(b)) return a; if (HEADS.includes(b) && cells(a)) return b } return n };
@@ -189,7 +191,7 @@ const listed = t => onList(t) || !MARK.test(String(t)) && HEADS.includes(bareTit
 // Repair 43, reader 40's B3: “Net” or “Net Amount” under a title of deductions or taxes can be the total of that part: asked. “Net Pay” is take-home by its name
 const isNet = l => !marked(l) /* repair 44, reader 41's B3: “Net Pay*” has a note, so it is asked */ && ['net pay', 'take home pay'].includes(norm(l.label)); // take-home by its name: never a title, and its period is the one answered for the lines with one number (reader 40's N2)
 const sumNet = l => ['net', 'net amount'].includes(norm(l.label)); // repair 44, reader 41's B2: “Net” and “Net Amount” name no pay: under “Earnings” they can be pay less pay taken back, so they are asked wherever they stand
-const TAXHEAD = ['', 'taxes', 'employee taxes', 'tax deductions', 'statutory deductions', 'withholdings'];
+const TAXHEAD = ['', 'taxes', 'employee taxes', 'tax deductions', 'statutory deductions', 'deductions statutory', 'statutory', 'withholdings'];
 const sure = l => { const a = LABELS[norm(l.label)]; return marked(l) || ['fit', 'sit', 'sdi', 'state disability', 'state disability insurance'].includes(norm(l.label)) && !TAXHEAD.includes(bareTitle(eff(l))) /* repair 56 */ /* repair 51, reader 47's note 3: “FIT” under “Pre-Tax Benefits” can be a fitness benefit */ || (CUTS.test(norm(eff(l))) || l.late || (a !== 'gross' || !/\b(pay|earnings|wages)\b/.test(norm(l.label))) /* repair 56, reader 52's B4: “Gross” under “Pre-Tax Benefits” is asked; “Gross Pay” says what it is */ && (l.lateP || PERKS(norm(eff(l))))) && EARN.includes(a) || a === 'net' && (l.nums.length === 1 || sumNet(l)) || twice.has(norm(l.label)) || l.nums.length === 1 && /\bhours?\b/.test(norm(l.title)) ? undefined : a }; // “Net Pay” with one number: this check’s or the year’s? The label can’t say, so it is asked
 export const plain = l => safe(l) && (l.head === l.title || !!cells(l.head)?.every(r => r === 'ytd' || r === 'now' || r === 'no'));
 // A line with one number is a year-to-date amount only under no column heading, or under a heading that names one column, the year to date.
@@ -333,6 +335,7 @@ export function parse(text) {
 }
 function read(text, want) {
   const out = [], seen = {}; let head = '', title = '', headAt = -1, titleAt = -1, above = '', hours = false, fresh = false, outer = '', outers = [], bare = false, dh = null, prev = -1, before = '';
+  const raw = [], pos = new Map(); // the lines as printed, without the page numbers and the like that are left out below
   String(text ?? '').split(/\r?\n/).forEach((line, i) => {
     if (/^(page\s*\d{1,3}|(pg|p)\.?\s*\d{1,3}(?=\s*(of|\/)))(\s*(of|\/)\s*\d{1,3})?$/i.test(line.trim())) return; // repair 40, reader 38's #9: a page number (“Page 1 of 2”) is the paper's, not a line or a title; repair 45: “PG 250” alone can be a parking garage
     if (/^(pay\s+)?(frequency|freq\.?)\s*:[^\d]*(\(\d{1,3}\)|\d{1,3})?$/i.test(line.trim())) return; // and “Pay Frequency: Biweekly” says how often pay comes, over the whole stub: no section's title
@@ -340,7 +343,7 @@ function read(text, want) {
     // dollar amount and are no section's title. A rate of the employer's (“Employer Match Rate 4%”) isn't on this list: it can be the title of the employer's money
     if (/^((my|employee|ee)\s+)?((pre-?\s?tax|roth|after-?\s?tax|traditional)\s+)?((401\s?\(?k\)?|403\s?\(?b\)?|457\s?\(?b\)?|retirement|savings|deferral|contribution)\s+){0,3}(rate|percent|percentage|pct\.?)\s*:?\s*\d{1,3}(\.\d{1,4})?\s?%$/i.test(line.trim())) return;
     if (/^(checking|account|acct\.?|savings\s+(account|acct\.?))(\s+(account|acct\.?))?\s*:?\s*[*x•·]{2,}\d{3,4}$/i.test(line.trim())) return; // repair 43, reader 40's B1: only a real mask right before three or four digits, and never the bare word “Savings”: “Savings ..... 2500” is money put away, and was dropped without a word
-    const un = unfoot(line.trim()), gaps = empties(un.line, want.get(i)), toks = join(tie(gaps.line).split(/\s+/).filter(Boolean)); if (!toks.length) return; const last = prev, over = before; prev = i; before = line.trim();
+    const un = unfoot(line.trim()), gaps = empties(un.line, want.get(i)), toks = join(tie(gaps.line).split(/\s+/).filter(Boolean)); if (!toks.length) return; pos.set(i, raw.length); raw.push(line.trim()); const last = prev, over = before; prev = i; before = line.trim();
     const odd = toks.find(ODD), nums = [], label = []; toks.forEach((t, ti) => { const c = money(t); if (c !== null && Number.isFinite(c) && !toks.loose && !odd) nums.push({ text: t, cents: c, ti }); else label.push(t) });
     // A line with no digit is a heading, unless it is the name of a date. A title right after a heading of this check’s columns alone (“Current”,
     // then “Deductions”) is a section of that heading: its lines keep the heading, and a line with one number there is this check’s amount, not
@@ -353,7 +356,7 @@ function read(text, want) {
     // Repair 17: every title in such a run is kept (outers), not the one just above: “Employer contributions”, “Deductions”, “Other deductions” keeps
     // the employer title over the lines of the last one, and a line is filled in only when every title over it is on the list.
     for (const n of nums) if (String(n.text).includes(NIL)) Object.assign(n, { text: '\u2013', dash: true }); // repair 55: whichever rule read the dash
-    const law = /^sec(tion|\.)?\s*125(\s+(cafeteria|plan|deductions?|benefits?|pre-?\s?tax))*\s*:?$|^(pay(\s+(period|run))?|period|check|paycheck)\s*(#|no\.?)?\s*\d{1,2}\s+of\s+\d{1,2}$/i.test(line.trim()); // repair 42: “Section 125 Plan” is a title, 125 the section of the tax law, and so is “Pay 26 of 26”
+    const law = /^sec(tion|\.)?\s*125(\s+(cafeteria|plan|deductions?|benefits?|pre-?\s?tax))*\s*:?$|^(pay(\s+(period|run))?|period|check|paycheck)\s*(#|no\.?)?\s*\d{1,2}\s+of\s+\d{1,2}$|^(roth\s+)?(401\s?\(?k\)?|403\s?\(?b\)?|457\s?\(?b\)?)$/i.test(line.trim()); // repair 42: “Section 125 Plan” is a title, 125 the section of the tax law, and so is “Pay 26 of 26”
     if (law || !/\d/.test(toks.join(' '))) { dh = DATES.includes(norm(line)) || cells(line)?.join() === 'now' /* repair 49, reader 45's B7: any heading of this check alone (“This Period”, “Current”) right above dates with no name of their own can be the name of those dates */ ? { head, headAt, fresh, hours, at: i, bare: !DATES.includes(norm(line)), col: !!cells(line) } : null; if (!DATES.includes(norm(line)) || cells(line)) { /* repair 28, reader 28's #5: “Pay Period” alone is a column heading, not the name of a date */ const h = law ? line.trim() : label.join(' '), c = cells(h);
       if (!c) { const keep = fresh && !!cells(head)?.every(r => r === 'now') && !period(h); outers = (fresh || bare) && title ? [...outers, title] : []; outer = outers.at(-1) || ''; above = title; title = h; titleAt = i; hours = false; if (!keep) { head = h; headAt = i } fresh = keep; bare = true }
       else { head = h; headAt = i; fresh = true; bare = false; if (c.every(r => r === 'no')) hours = true } } return }
@@ -368,6 +371,13 @@ function read(text, want) {
     const reg = !gaps.ask && nums.every((n, j) => n.ti === toks.length - nums.length + j && (n.dash || CENTS.test(n.text)));
     out.push({ i, over, raw: line.trim(), toks, label: label.join(' '), nums, foot: un.foot, odd, loose: !!toks.loose, dash: !!gaps.dash, reg, head, title, above, outer, outers, headAt, titleAt, hours, key, gkey: nums.length > 1 ? (reg ? gk(title, head, nums.length) : 'line:' + key) : null });
   });
+  // repair 67, readers 60 to 62: names and amounts on separate lines. An amount on a line of its own can belong to the line above it or to the line
+  // under it, and no list of titles tells which. Both are kept, and build() asks. An amount right beside another one gets no name
+  const bareA = s => s !== undefined && (/\d/.test(s) && /^[\s$()\-\u2212\u2013\d.,]+$/.test(s) || /^\$?\s*[\-\u2212\u2013\u2014]+$/.test(s)), nameA = s => s !== undefined && !bareA(s) && !/\d\.\d\d|\d,\d{3}|\d\/\d/.test(s);
+  const dollars = !raw.some(s => /\d\.\d\d(?!\d)/.test(s)); // a stub written without cents
+  for (const l of out) l.row = pos.get(l.i);
+  for (const l of out) if (!norm(l.label) && l.nums.length) { const j = l.row, beside = bareA(raw[j - 1]) || bareA(raw[j + 1]);
+    l.up = !beside && nameA(raw[j - 1]) ? raw[j - 1] : ''; l.down = !beside && nameA(raw[j + 1]) ? raw[j + 1] : ''; l.cash = l.nums.some(n => n.cents && (dollars || /\.\d\d|[$,]/.test(n.text))) }
   // short: another line under the same heading has more numbers written the same way, so the table has a column this line leaves blank or the
   // heading doesn’t name. Such a line is never read by its heading.
   const most = {}; for (const l of out) if (l.reg && l.nums.length > 1) most[l.headAt] = Math.max(most[l.headAt] || 0, l.nums.length);
@@ -388,7 +398,7 @@ function read(text, want) {
 // What a heading on the lists says each number of a line is, or null
 const byHeading = l => safe(l) && !l.short ? headRoles(l.head, l.nums.length) : null;
 
-/** Turns the lines and the answers into what is counted. ans: { treat: Map(key → answer), cols: Map(gkey → [role]), dup: Map(dkey → 'all' | index) }.
+/** Turns the lines and the answers into what is counted. ans: { treat: Map(key → answer), cols: Map(gkey → [role]), dup: Map(dkey → 'all' | index), names: Map(key → 'above' | 'below' | 'none') }.
  * hand: rows typed by hand, [{ key, label, amount, treat }].
  * Returns { entries, groups, dups, open }. An entry is one amount: { key, label, head, amount, payer, treat, auto, now, low, dropped, unread, line }.
  * open lists what is still to be answered: rows (entries with no answer), groups (columns with no usable answer), dups (names that come up twice). */
@@ -398,7 +408,7 @@ const OWNBACK = ['k', 'b', 'g', 's', 'pre', 'care', 'hsa', 'kback', 'bback', 'gb
 // Repair 53, reader 49's B2: life insurance cost already in the gross pay is no money taken from the pay, so its sign says nothing about a deduction's
 const CUT = k => TREAT[k]?.cash === -1 && k !== 'lifein';
 export const lineKey = e => 'back|' + (e.hand ? 'hand:' + norm(e.label) + ':' + e.signed.amount : e.key);
-const BACK = /\b(void|voided|cancel|cancelled|canceled|cancellation|reversal|reversed|reverse|refund|refunds|refunded|correction|corrections|adjustment|adjustments|adj|recredit|credit|credits|return|returned|recovery|clawback|rev|rfd|overpayment|overpayments|overpaid|ovpmt|repay|repaid|repayment|rfnd|cxl|cxld|cncl|canc|corr|rebate|cr)\b/; // repair 27, reader 27's #5: RFND, CXL, CNCL // repair 26, reader 26's #5: RFD, overpayment
+const BACK = /\b(void|voided|cancel|cancelled|canceled|cancellation|reversal|reversed|reverse|refund|refunds|refunded|correction|corrections|adjustment|adjustments|adj|recredit|credit(?! card| tips)|credits|return|returned|recovery|clawback|rev|rfd|overpayment|overpayments|overpaid|ovpmt|repay|repaid|repayment|rfnd|cxl|cxld|cncl|canc|corr|rebate|cr)\b/; // repair 27, reader 27's #5: RFND, CXL, CNCL // repair 26, reader 26's #5: RFD, overpayment // repair 65, reader 60's note 3: “Credit Card Tips” is pay, not money given back
 // Repair 32, reader 32's #1 and #5: two lines of one plan: one kind, and for taxes one tax (“Federal Income Tax” and “Fed WH”), for health premiums
 // one benefit (“Medical Pre-Tax” and “Pre-Tax Medical”), or one name with more words or a word for money given back
 const ben = e => norm(e.label).split(' ').filter(w => !['pre', 'tax', 'pretax', 'before', 'ee', 'employee'].includes(w)).sort().join(' '); /* repair 35, reader 35's #4: “Medical Pre-Tax EE” is the plan of “Medical Pre-Tax” */
@@ -485,11 +495,23 @@ export function build(lines, ans = {}, hand = []) {
     else if (at('ernow') !== null) entries.push({ key: l.key + '#er', label: l.label, shown, head: l.head, amount: at('ernow'), at: g.roles.indexOf('ernow'), now: at('ernow'), payer: 'er', line: l, nowOnly: true, noYear: at('ernow') === 0 && (at('erytd') !== null || none0) });
   }
   for (const h of hand) { const ok = Number.isFinite(h.amount) && h.amount !== null; entries.push({ key: h.key, label: h.label, shown: h.label, head: '', amount: ok ? h.amount : null, unread: !ok, payer: 'you', hand: true, own: h.treat }) }
-  // repair 62, reader 56's N3: an amount under its name, on a line of its own (“401(k)”, then “3,480.00”), is called by that name on the page and in the note to payroll
-  // w2-reader-58: only when names and amounts take turns. A paste that gives the names first and the amounts after (“401(k)”, “Dental”, “3,480.00”, “240.00”)
-  // says nothing about which name goes with which amount, so no name is taken from a heading there
-  const bareE = entries.filter(e => !e.hand && !e.unread && !norm(e.shown || '')), turns = bareE.every(e => norm(e.line.over) === norm(e.head || ''));
-  for (const e of bareE) e.shown = turns && e.head && !colHead(e.head) ? e.head : 'Amount with no name';
+  // repair 62, reader 56's N3: an amount on a line of its own (“401(k)”, then “3,480.00”) is called by its name on the page and in the note to payroll.
+  // repair 67, readers 58 to 62: which line holds the name is asked once for the paste, never worked out: titles, dates and a “Net Pay” line at the end
+  // made one order look like the other. With a name on one side only there is nothing to ask, unless that line is a section's title
+  const bareE = entries.filter(e => !e.hand && !e.unread && !norm(e.shown || '')), alike = lines.filter(l => l.up !== undefined), eg = alike.find(l => l.cash && l.up && l.down);
+  const nkey = 'names|' + alike.map(l => l.key).join('||'), na = ans.names?.get(nkey), order = eg ? { key: nkey, line: eg, answer: ['above', 'below', 'none'].includes(na) ? na : null } : null;
+  const calls = l => { if (order) return order.answer === 'above' ? l.up : order.answer === 'below' ? l.down : ''; const one = l.up || l.down; return one && !onList(one) && !colHead(one) ? one : '' };
+  for (const l of alike) l.called = calls(l) || '';
+  // the order can change on one stub (net pay under its name after amounts over theirs): a line this page knows as the name of an amount, right beside
+  // this one and used by no other amount, can be its name, so this amount gets none
+  if (order?.answer && order.answer !== 'none') { const up = order.answer === 'above', taken = new Set(alike.filter(l => l.called).map(l => l.row + (up ? -1 : 1)));
+    for (const l of alike) { const other = up ? l.down : l.up; if (l.called && other && LABELS[norm(other)] && !taken.has(l.row + (up ? 1 : -1))) l.called = '' } }
+  // a name with a number in it (“401(k) Match”) is no line of its own once it names the amount beside it; until the question is answered it waits
+  const near = new Map(); for (const l of alike) for (const [t, d] of [[l.up, -1], [l.down, 1]]) if (t && (order && !order.answer || l.called && l.called === t && (!order || order.answer === (d < 0 ? 'above' : 'below')))) near.set(l.row + d, true);
+  const nameOnly = l => !l.nums.length && near.has(l.row), used = order && !order.answer ? [] : lines.filter(nameOnly);
+  if (used.length) { lines = lines.filter(l => !used.includes(l)); for (let i = entries.length; i--;) if (used.includes(entries[i].line)) entries.splice(i, 1) }
+  if (order && !order.answer) for (const e of entries) if (e.unread && nameOnly(e.line)) e.wait = true;
+  for (const e of bareE) e.shown = e.line.called || 'Amount with no name';
   // Each amount is kept as its size, as it was before repair 11; the minus it was written with is kept beside it in `signed`, for ledger() (repair 11).
   for (const e of entries) if (e.amount !== null && e.amount !== undefined) { e.signed = { amount: e.amount, now: e.now }; e.amount = Math.abs(e.amount); if (e.now !== null && e.now !== undefined) e.now = Math.abs(e.now)
     // split: a minus on one of the line’s two amounts and not the other. Whether this check’s amount was taken out or given back can’t be read (repair 12).
@@ -498,7 +520,7 @@ export function build(lines, ans = {}, hand = []) {
     e.whole = !!e.line && e.line.nums.every(n => !n.text.includes('.')) } // written without cents
   // a name that comes up twice with an amount: asked, showing each amount
   const said = e => (e.hand ? e.own : treat.get(e.key)) || LABELS[norm(e.label)];
-  const sets = new Map(); for (const e of entries) if (e.amount && norm(e.label) /* repair 61, reader 55's B3: lines with no name aren't one name twice */ && !['skip', 'head'].includes(e.hand ? e.own : treat.get(e.key)) /* reader 57: a line left out is never offered, and one line left is no question */) { const k = norm(e.label) + (String(e.label).match(MARKS) || []).join('') + '|' + e.payer; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(e) }
+  const sets = new Map(); for (const e of entries) if (e.amount && norm(e.label) /* repair 61, reader 55's B3: lines with no name aren't one name twice */ && !['skip', 'head'].includes(e.hand ? e.own : treat.get(e.key) || LABELS[norm(e.label)]) /* reader 59: nor is a line the page itself leaves out */ /* reader 57: a line left out is never offered, and one line left is no question */) { const k = norm(e.label) + (String(e.label).match(MARKS) || []).join('') + '|' + e.payer; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(e) }
   // Copies written both with and without a minus: 'all' takes the ones with a minus off the others, 'add' adds them all by size (repair 12).
   const dups = []; for (const [k, list] of sets) if (list.length > 1) { const key = k + '|' + list.map(e => e.amount).join(','), mixed = list.some(e => e.signed.amount < 0) && list.some(e => e.signed.amount > 0), a0 = dupAns.get(key), a = a0 === 'add' && !mixed ? undefined : a0, d = { key, list, mixed, answer: a ?? null }; dups.push(d);
     // 'all' keeps every copy; which of the ones with a minus give money back is then asked line by line, like any other line (repair 14: choosing
@@ -512,7 +534,7 @@ export function build(lines, ans = {}, hand = []) {
       // w2-reader-56: “Count it once” (one amount on every copy) kept the first line also when the person had left that one out, and dropped their own
       // 401(k), HSA or Social Security line. A line left out is never the one kept, and lines answered in two different ways are both kept
       const counts = list.filter(e => !['skip', 'head'].includes(said(e))), keep = new Set([list[one]]);
-      if (list.every(e => e.signed.amount === list[0].signed.amount) && counts.length) { keep.clear(); const by = new Map(); for (const e of [...(counts.includes(list[one]) ? [list[one]] : []), ...counts]) if (!by.has(said(e))) by.set(said(e), e); for (const e of by.values()) keep.add(e) }
+      if (list.every(e => e.signed.amount === list[0].signed.amount) && counts.length) { keep.clear(); const by = new Map(); for (const e of [...(counts.includes(list[one]) ? [list[one]] : []), ...counts]) if (!by.has(said(e))) by.set(said(e), e); for (const e of by.values()) keep.add(e); if (keep.size > 1) d.split = keep.size /* repair 64: the page says so */ }
       list.forEach(e => { if (!keep.has(e)) e.dropped = true }) } }
   // A Social Security line above 6.2% of the gross pay line, or a Medicare line above 2.35% of it, can’t be the tax: it can be the wages the tax is
   // taken from. It is asked, never filled in (repair 13).
@@ -596,7 +618,8 @@ export function build(lines, ans = {}, hand = []) {
   // repair 52: “Medical:” is shown as “Medical”, and a dash left behind by an empty column isn't part of the name (“Medical Adj -”)
   for (const e of entries) if (!e.hand) e.shown = String(e.shown).replace(/(\S)\s*\.{3,}$/, '$1') /* repair 54: the dots between a name and its amount are no part of the name */.replace(/(\S)(?:\s+n\/a(?:\s+cr)?)+$/i, '$1') /* repair 59: nor is “n/a” */.replace(/(\S)\s*:+$/, '$1').replace(/(\S)\s+[-\u2212\u2013\u2014]+$/, '$1');
   // nothing left to answer above a line that waits (the line above it is a copy that isn’t counted): the line that waits is asked itself
-  let o = open(); if (!o.rows.length && !o.groups.length && !o.dups.length) { for (const e of entries) e.held = false; for (const g of all) g.held = false; o = open() }
+  for (const e of entries) if (e.wait && !e.treat) e.held = true;
+  let o = open(); if (!(order && !order.answer) && !o.rows.length && !o.groups.length && !o.dups.length) { for (const e of entries) e.held = false; for (const g of all) g.held = false; o = open() }
   // Lines with one answer, some written with a minus and some without (“Roth 401(k) 3,300.00” and “401(k) Roth -150.00”). A minus can mark money
   // given back, or be the way one part of the stub writes every deduction: which is never read from the stub, it is asked (repair 12).
   // A question about copies of one name answers it, when every line of the set is one of those copies.
@@ -674,10 +697,11 @@ export function build(lines, ans = {}, hand = []) {
   for (const [k, list] of by) if (asks(list) || alone(list)) { mkSign(k, list); unsure.delete(list) }
   // Repair 53: two lines of one plan with different signs are asked first; their answer nearly always settles the others, which are asked only when it doesn't
   if (!signs.some(s => !s.answer && s.list.some(pair))) for (const [k, list] of by) if (unsure.has(list)) mkSign(k, list);
-  o.signs = o.rows.length || o.groups.length || o.dups.length ? [] : signs.filter(s => s.answer === null);
+  o.orders = order && !order.answer ? [order] : []; // repair 67
+  o.signs = o.orders.length || o.rows.length || o.groups.length || o.dups.length ? [] : signs.filter(s => s.answer === null);
   // Repair 28, reader 28's #3: the repair 27 rule that asked lines when the take-home gap matched their amounts is gone: it decided from amounts.
   // Money given back is now a choice of its own for taxes, after-tax payments and an HSA after tax.
-  return { lines /* repair 52, reader 48's B1: the page draws these, so a line read again after an answer keeps its menu */, entries, groups: all, dups, signs, open: o };
+  return { lines /* repair 52, reader 48's B1: the page draws these, so a line read again after an answer keeps its menu */, entries, groups: all, dups, signs, order, open: o };
 }
 
 /** What the answers add up to. Returns { gross, added, clash, lines, tipLines, alloc, net, netSkip }: gross is null when no line is gross pay and no line is
@@ -774,7 +798,7 @@ function forYear(s, year) {
   const cap = CAPS[2026 - year], most = CARE(year), every = s.lines, lines = every.filter(l => l.amount); // every: with the lines of 0.00, which prove a box 12 code or the tips are zero
   // With no gross pay line, each pay line is its own part, so the reader sees which lines made the wages (repair 14: “Your pay lines, added up”
   // hid 85.50 hours of overtime counted as dollars).
-  const start = { name: s.added ? 'Your pay lines, added up' : 'Gross pay', amount: Math.abs(s.gross), sign: s.gross < 0 ? -1 : 1, ...(s.gross < 0 ? { pay: true } : {}) }, starts = s.added && s.pay?.length ? s.pay.map(p => ({ name: p.name, amount: Math.abs(p.amount), sign: p.amount < 0 ? -1 : 1, ...(p.amount < 0 ? { pay: true } : {}) })) : [start], one = [...starts], five = [...starts], part = (l, sign = 1) => ({ roth: ROTHS.includes(l.treat), ...(l.amount < 0 ? { name: l.name, amount: -l.amount, sign: -sign } : { name: l.name, amount: l.amount, sign }), ...(TREAT[l.treat]?.back || l.amount < 0 && TREAT[l.treat]?.cash < 0 ? { back: true } : l.amount < 0 ? { corr: true } : {}) }); /* repair 34, reader 34's #6: a minus on a line that never came out of the pay (“Employer HSA -540.00”) is a correction */ /* repair 33, reader 33's #6: a deduction answered “payroll gave back” is money given back too */ // repair 29, reader 29's note 1: money given back is named so on the page // a reversal works the other way
+  const start = { name: s.added ? 'Your pay lines, added up' : 'Gross pay', amount: Math.abs(s.gross), sign: s.gross < 0 ? -1 : 1, ...(s.gross < 0 ? { pay: true } : {}) }, starts = s.added && s.pay?.length ? s.pay.map(p => ({ name: p.name, amount: Math.abs(p.amount), sign: p.amount < 0 ? -1 : 1, ...(p.amount < 0 ? { pay: true } : {}) })) : [start], one = [...starts], five = [...starts], part = (l, sign = 1) => ({ roth: ROTHS.includes(l.treat), ...(l.name === 'Amount with no name' ? { marked: l.treat } : {}) /* repair 64: the note to payroll says what the person says it is */, ...(l.amount < 0 ? { name: l.name, amount: -l.amount, sign: -sign } : { name: l.name, amount: l.amount, sign }), ...(TREAT[l.treat]?.back || l.amount < 0 && TREAT[l.treat]?.cash < 0 ? { back: true } : l.amount < 0 ? { corr: true } : {}) }); /* repair 34, reader 34's #6: a minus on a line that never came out of the pay (“Employer HSA -540.00”) is a correction */ /* repair 33, reader 33's #6: a deduction answered “payroll gave back” is money given back too */ // repair 29, reader 29's note 1: money given back is named so on the page // a reversal works the other way
   for (const l of lines) { const m = TREAT[l.treat].m || [0, 0]; if (m[0]) one.push(part(l, m[0])); if (m[1]) five.push(part(l, m[1])) }
   // dependent care money over the year’s limit is taxed in boxes 1, 3 and 5
   const paid = lines.filter(l => TREAT[l.treat].care).reduce((t, l) => t + (TREAT[l.treat].back ? -l.amount : l.amount), 0); // repair 21: money given back comes off what was set aside
