@@ -92,7 +92,7 @@ export function compare(now, old, known = []) { // known: columns under a new he
   if (few) return { ok: false, why: 'headings', shared: shared.length, cols: [now.head.length, old.head.length] };
   for (const [c, oc] of known || []) { shared.push([c, oc]); added.splice(added.indexOf(c), 1); removed = removed.filter(i => i !== oc) }
   const A = now.rows, B = old.rows, ca = A.map(x => shared.map(([c]) => canon(nv(x, c)))), cb = B.map(x => shared.map(([, oc]) => canon(ov(x, oc))));
-  const SEP = '\u0001', pairs = [], usedA = new Set(), usedB = new Set(), tied = [], dup = [], odd = { a: new Set(), b: new Set() }, more = { a: [], b: [] }, how = { whole: 0, key: 0, most: 0, order: 0 };
+  const SEP = '\u0001', pairs = [], usedA = new Set(), usedB = new Set(), tied = [], dup = [], odd = { a: new Set(), b: new Set() }, odds = [], more = { a: [], b: [] }, how = { whole: 0, key: 0, most: 0, order: 0 };
   const pair = (a, b, by) => { pairs.push([a, b, by]); usedA.add(a); usedB.add(b); how[by]++ };
   // 1. rows that agree in every shared column once both are read as Excel reads them
   const groups = new Map(); const slot = s => { let g = groups.get(s); if (!g) groups.set(s, g = { a: [], b: [] }); return g };
@@ -101,7 +101,7 @@ export function compare(now, old, known = []) { // known: columns under a new he
     if (!g.a.length || !g.b.length) continue;
     if (g.a.length === 1 && g.b.length === 1) { pair(g.a[0], g.b[0], 'whole'); continue }
     const raw = i => shared.map(([, oc]) => ov(B[i], oc)).join(SEP), one = new Set(g.b.map(raw)).size === 1;
-    if (one) { for (let i = 0; i < Math.min(g.a.length, g.b.length); i++) { pair(g.a[i], g.b[i], 'whole'); if (g.b.length > 1) dup.push(g.a[i]) } const n = Math.min(g.a.length, g.b.length); more.a.push(...g.a.slice(n)); more.b.push(...g.b.slice(n)); if (g.a.length !== g.b.length) { g.a.forEach(i => odd.a.add(i)); g.b.forEach(i => odd.b.add(i)) } } else tied.push(g);
+    if (one) { for (let i = 0; i < Math.min(g.a.length, g.b.length); i++) { pair(g.a[i], g.b[i], 'whole'); if (g.b.length > 1) dup.push(g.a[i]) } const n = Math.min(g.a.length, g.b.length); more.a.push(...g.a.slice(n)); more.b.push(...g.b.slice(n)); if (g.a.length !== g.b.length) { odds.push(g); g.a.forEach(i => odd.a.add(i)); g.b.forEach(i => odd.b.add(i)) } } else tied.push(g);
   }
   const inTie = { a: new Set(tied.flatMap(g => g.a)), b: new Set(tied.flatMap(g => g.b)) };
   const leftA = () => A.map((_, i) => i).filter(i => !usedA.has(i) && !inTie.a.has(i)), leftB = () => B.map((_, i) => i).filter(i => !usedB.has(i) && !inTie.b.has(i));
@@ -142,7 +142,14 @@ export function compare(now, old, known = []) { // known: columns under a new he
   // check 45, blocker 1: when one file holds a row more often, which copies became partners is arbitrary, so those pairs say nothing about the order. Only the others show that the rows moved
   const crossed = (() => { const p = loose.length ? pairs.filter(x => !odd.a.has(x[0]) && !odd.b.has(x[1])).sort((x, y) => x[0] - y[0]) : []; if (p.some((x, i) => i && p[i - 1][1] > x[1])) return () => true;
     return g => g.a.some((a, i) => { let lo = 0, hi = p.length; while (lo < hi) { const m = (lo + hi) >> 1; if (p[m][0] < a) lo = m + 1; else hi = m } return lo > 0 && p[lo - 1][1] > g.b[i] || lo < p.length && p[lo][1] < g.b[i] }) })();
-  const moved = loose.length > 0 && loose.every(g => g.a.length === g.b.length && crossed(g));
+  // check 46, note 1: two undecided groups that changed places show it too, and so does a row with an unequal number of copies when no way of matching its copies keeps the order
+  const swapped = (() => { if (!loose.length || loose.some(g => g.a.length !== g.b.length)) return () => false;
+    const q = loose.flatMap(g => g.a.map((a, i) => [a, g.b[i]])).sort((x, y) => x[0] - y[0]), bad = new Set(); let top = -1, low = Infinity, spend = 5e6;
+    for (const [a, b] of q) { if (top > b) bad.add(a); else top = b } for (let i = q.length; i--;) { if (low < q[i][1]) bad.add(q[i][0]); else low = q[i][1] }
+    const before = (l, x) => { let lo = 0, hi = l.length; while (lo < hi) { const m = (lo + hi) >> 1; if (l[m] < x) lo = m + 1; else hi = m } return lo };
+    const forced = (a, b) => odds.some(d => { if (--spend < 0) return false; const x = before(d.a, a), y = before(d.b, b); return Math.min(x, y) + Math.min(d.a.length - x, d.b.length - y) < Math.min(d.a.length, d.b.length) });
+    return g => g.a.some((a, i) => bad.has(a) || forced(a, g.b[i])) })();
+  const moved = loose.length > 0 && loose.every(g => g.a.length === g.b.length && (crossed(g) || swapped(g)));
   if (!pairs.length) return { ok: false, why: 'rows', shared: shared.length };
   // a column under a new heading: the same entries in at least four of five paired rows
   const renamed = [...known || []];
