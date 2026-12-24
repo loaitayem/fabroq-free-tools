@@ -29,6 +29,15 @@ export function retable(tab, first) { const { name, head, headRow, headCells, ab
 
 // ---- CSV and pasted cells
 const SEPS = [',', ';', '\t', '|'], SEPNAME = { ',': 'commas', ';': 'semicolons', '\t': 'tabs', '|': 'vertical bars' };
+// thirteenth release: a list with one column whose numbers hold commas nobody put in quotation marks (Amount, 231.29, 1,234.50). Read as columns, 1,234.50 is two cells. The page asks. ONE stands for "no separator": a mark no text holds
+export const ONE = '\x01';
+// cutUp: every comma of the line stands right between two digits
+const cutUp = c => c.length > 1 && c.every((x, i) => (!i || /^\p{Nd}/u.test(x)) && (i === c.length - 1 || /\p{Nd}$/u.test(x)));
+function oneColumn(t) {
+  if (t.includes('"') || t.includes(ONE)) return null;
+  const l = t.split(/\r\n|\r|\n/).filter(x => x.trim()), cut = l.filter(x => x.includes(',')); if (!cut.length || cut.length === l.length || !cut.every(x => cutUp(x.split(',')))) return null;
+  const rows = [...new Set([l[0], ...cut.slice(0, 2)])]; return { ask: [{ sep: ONE, name: 'one', rows: rows.map(x => [x]) }, { sep: ',', name: SEPNAME[','], rows: rows.map(x => x.split(',')) }], eg: cut[0].trim() };
+}
 // how many cells each filled line has when the text is split at d. A quoted field is kept whole; a quote that never closes is an ordinary character
 function counts(t, d) {
   const out = [], m = Math.min(t.length, 4e6); let n = 1, any = false, start = true;
@@ -57,7 +66,8 @@ function pick(t) {
 export function readCsv(t, name = '', cut = false, sep0 = null) {
   if (t.charCodeAt(0) === 0xfeff) t = t.slice(1);
   if (t.includes('\0')) return { ok: false, why: 'The page couldn’t read this file as an Excel workbook or CSV.' };
-  const named = /^sep=(.)(?:\r\n|\n|\r)/i.exec(t), got = named ? { sep: named[1] } : sep0 ? { sep: sep0 } : /\.(tsv|tab)$/i.test(name) ? { sep: '\t' } : pick(t);
+  const named = /^sep=(.)(?:\r\n|\n|\r)/i.exec(t), got = named ? { sep: named[1] } : sep0 ? { sep: sep0 } : /\.(tsv|tab)$/i.test(name) ? { sep: '\t' } : pick(t), one = !named && !sep0 && got.sep === ',' ? oneColumn(t) : null;
+  if (one) return { ok: true, kind: 'csv', cut, ...one, tables: [], src: { text: t, sep: null } };
   // more than one separator fits: nothing is found, counted or saved until the person has chosen. Each choice comes with the first three rows read that way
   if (got.ask) return { ok: true, kind: 'csv', cut, ask: got.ask.map(d => { const g = readCsv(t.length > 20000 ? t.slice(0, t.lastIndexOf('\n', 20000) + 1 || 20000) : t, '', false, d).tables?.[0]; return { sep: d, name: SEPNAME[d], rows: g ? [...g.above, ...(g.headRow >= 0 ? [{ cells: g.headCells }] : []), ...g.rows].slice(0, 3).map(x => Array.from(x.cells, c => c?.v ?? '')) : [] } }), tables: [], src: { text: t, sep: null } };
   const sep = got.sep, grid = [], joins = [], lit = []; let i = named ? named[0].length : 0, r = named ? 1 : 0, row = [], open = 0, stray = 0, strayV = '', strays = [], split = null, rest = false, flatTo = -1, flatAt = -1; const n = t.length;
@@ -87,6 +97,7 @@ export function readCsv(t, name = '', cut = false, sep0 = null) {
     if (t[i] === sep) { i++; if (i >= n) { row.length++; grid.push({ r, cells: row }); row = [] } } else { if (t[i] === '\r' && t[i + 1] === '\n') i++; i++; if (row.some(x => x)) grid.push({ r, cells: row }); r++; row = [] }
   }
   const joined = joins.find(x => !x[5])?.slice(0, 4) ?? null; // the first note kept whole: its lines, whether rows are offered, whether it closes after a number
+  if (sep === ONE) for (const g of grid) for (const x of g.cells) if (x?.v.includes(',') && !lit.includes(x)) lit.push(x);
   return grid.length ? { ok: true, kind: 'csv', cut, open, stray, strayV, strays, split, joined, joins, rest, tables: [table(name, grid, { sep })], src: { text: t, sep, lit } } : { ok: false, why: 'The page found no filled cells in this file.' };
 }
 // A file that isn't UTF-8 doesn't say which alphabet it uses. One byte is one letter in windows-1252, so nothing is lost while the person decides.
@@ -111,7 +122,7 @@ export function decode(b) {
   try { return new TextDecoder(kind, { fatal: true }).decode(b) } catch { return null }
 }
 export function saveCsv(src, changes) { // changes: Map "r,c" -> { cell, to }. Every other character stays as it was, except the quote marks of a note read as rows
-  const list = [...changes.values()].map(({ cell, to }) => [cell.a, cell.z, /["\r\n]/.test(to) || to.includes(src.sep) || src.text[cell.a] === '"' ? `"${to.replace(/"/g, '""')}"` : to]), mine = new Set(list.map(x => x[0]));
+  const list = [...changes.values()].map(({ cell, to }) => [cell.a, cell.z, /["\r\n]/.test(to) || to.includes(src.sep === ONE ? ',' : src.sep) || src.text[cell.a] === '"' ? `"${to.replace(/"/g, '""')}"` : to]), mine = new Set(list.map(x => x[0]));
   for (const x of src.lit || []) if (!mine.has(x.a)) list.push([x.a, x.z, `"${x.v.replace(/"/g, '""')}"`]); list.sort((a, b) => a[0] - b[0]); let o = 0; const s = [];
   for (const [a, b, v] of list) { s.push(src.text.slice(o, a), v); o = b }
   s.push(src.text.slice(o)); const all = s.join(''), same = src.guess && toBytes(all); if (same) return same; // an alphabet nobody confirmed: the bytes stay as they were

@@ -455,7 +455,7 @@ export function refill(now, old) {
 // form: the same value written another way (day: 2026-03-04 as 3/4/2026, ends: 19.50 as 19.5, word: true as TRUE).
 // A file with semicolons between its cells comes from a computer set up for decimal commas, where Excel reads dates and decimals by other rules than the model's.
 // There only an entry made of digits alone is judged: a zero in front is dropped and a number longer than 11 digits is cut short under every setting.
-export const AHEAD = { harm: ['zeros', 'long', 'date', 'time', 'seconds', 'number', 'formula', 'letters'], form: ['day', 'clock', 'ends', 'word'] };
+export const AHEAD = { harm: ['cut', 'zeros', 'long', 'date', 'time', 'seconds', 'number', 'formula', 'letters'], form: ['day', 'clock', 'ends', 'word'] };
 const xMonth = w => { const k = w.toLowerCase(); return MONTHS.findIndex(M => { const m = M.toLowerCase(); return k === m || k === m.slice(0, 3) || k === 'sept' && m === 'september' }) }; // two and MONTHS are declared above
 // a time of day as Excel reads it: [hours, minutes, seconds or null, 'AM', 'PM' or '']. Excel 16's own lines in test/truth.tsv: 3:15 and 10:30 stay, 1:2 becomes 1:02, 25:00 becomes 25:00:00, 2 PM becomes 2:00 PM
 function xClock(t) {
@@ -539,14 +539,14 @@ export function fate(v, comma = false) { // [kind, what Excel would show] for on
 }
 // the forecast for one table of a CSV or of pasted cells. taken: "row,column" of every cell a finding of look() already speaks about, which is left out here.
 // Gives { harm, form, kinds: Map kind -> [{ r, c, v, to }] in reading order }, counted in entries. plain: the file is UTF-8 without the mark, so Excel for Windows reads every letter outside ASCII wrong.
-export function ahead(table, taken = new Set(), comma = false, plain = false) {
+export function ahead(table, taken = new Set(), comma = false, plain = false, one = false) {
   // release check 28: only plain spaces and tabs are cut from an entry here. A no-break space is a letter outside ASCII, and Excel shows Â in front of it
   // An entry made of nothing a person can see (a lone no-break space) is left out: the page has nothing of it to show, and the copy has an empty cell there
   // release check 33: an entry that starts with =, + or - and holds letters outside ASCII (="José", +José, -Müller) is read by Excel as a formula after the letters are garbled, and the page has no record of the result: no line for it (odd)
   const kinds = new Map(), bare = s => s.replace(/^[ \t]+|[ \t]+$/g, ''), odd = v => /[^\x00-\x7f]/.test(v) && !/^[ \t]*[=+-]/.test(v) && v.replace(/[\s\u00ad\u200b-\u200f\u2060\ufeff]+/g, '') !== ''; let harm = 0, form = 0;
   if (plain && table.headRow >= 0) (table.headCells || []).forEach((y, c) => { const v = String(y?.raw ?? y?.v ?? ''); if (!y || taken.has(`${table.headRow},${c}`) || !odd(v)) return; if (!kinds.has('letters')) kinds.set('letters', []); kinds.get('letters').push({ r: table.headRow, c, v: bare(v), to: west(bare(v)) }); harm++ });
   for (const x of table.rows) x.cells.forEach((y, c) => {
-    if (!y || taken.has(`${x.r},${c}`)) return; const v = String(y.raw ?? y.v ?? ''), f = plain && /[^\x00-\x7f]/.test(v) ? odd(v) ? ['letters', west(bare(v))] : null : fate(v, comma); if (!f) return;
+    if (!y || taken.has(`${x.r},${c}`)) return; const v = String(y.raw ?? y.v ?? ''), f = one && v.includes(',') ? ['cut', v.split(',').length] : plain && /[^\x00-\x7f]/.test(v) ? odd(v) ? ['letters', west(bare(v))] : null : fate(v, comma); if (!f) return;
     // three numbers with a short year, as 1-2-3 or 1/2/26, are a date only under a heading that names one. Under any other heading the entry is a code that Excel would turn into a date
     if (f[0] === 'day' && /^\d{1,2}[-/]\d{1,2}[-/]\d{1,2}$/.test(v.trim()) && !dated(table.head[c] || '')) f[0] = 'date';
     if (!kinds.has(f[0])) kinds.set(f[0], []); kinds.get(f[0]).push({ r: x.r, c, v: bare(v), to: f[1] }); if (AHEAD.harm.includes(f[0])) harm++; else form++;
