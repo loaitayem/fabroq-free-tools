@@ -1,8 +1,9 @@
-# Twenty-four small free tools
+# Twenty-five small free tools
 
 They run in your browser, with no account. Nothing you paste or open is sent anywhere.
 
 - [Spend Scanner](https://loaitayem.github.io/fabroq-free-tools/spend-scanner/): open a bank or card CSV and see the charges that keep coming back.
+- [Foot & Tie](https://loaitayem.github.io/fabroq-free-tools/foot-and-tie/): a year of bank and card statement PDFs, each added up against its own printed balances, with missing months and pages named.
 - [What did the total miss?](https://loaitayem.github.io/fabroq-free-tools/total-check/): which amounts an Excel total left out, and how far off it is.
 - [Why can’t VLOOKUP find it?](https://loaitayem.github.io/fabroq-free-tools/lookup/): the character that stops a match, and a formula that finds the row.
 - [Is it really blacked out?](https://loaitayem.github.io/fabroq-free-tools/under-the-bar/): which black bars on a PDF still have words under them, and a copy that has none.
@@ -38,3 +39,5 @@ Is it really blacked out? cannot judge what is left in plain sight, and it does 
 Which invoices did they pay? finds invoices paid in full. If none fit, it tries one discount on all of them and half of one invoice; other part payments it can’t see. Is the interest right? follows loans where interest is worked out on what is still owed, not credit cards. A charge that does not fit is a question for the lender, not proof of a mistake.
 
 Did Excel swap your dates? needs a trace to go by: dates that stayed text, none past the 12th, or a list out of order. If every date moved and no trace is left, it finds nothing.
+
+Foot & Tie reads the PDF files you download from your bank, not scans or photos. It does not know every bank's layout: a statement that does not add up is marked. In the last blind test, on 100 made-up statements it had never seen, it read 88 completely right, marked 9, and passed 3 with the right amounts in the wrong year. That fault is repaired; a new blind test has not been run since. It reads PDFs with Mozilla's pdf.js (Apache 2.0 licence, in `foot-and-tie/LICENSE`).
