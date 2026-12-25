@@ -18,3 +18,10 @@ for (const dt of document.querySelectorAll('dt[id]')) {
   })
   dd.append(b)
 }
+// Whoever opens a sent proverb sees our Instagram right under it, not only at the end of the page.
+function near () {
+  document.querySelector('.near')?.remove()
+  const got = document.getElementById(location.hash.slice(1)), meaning = got?.matches('dt') && got.nextElementSibling
+  if (meaning && meaning.nextElementSibling) { const card = document.querySelector('a.follow').cloneNode(true); card.classList.add('near'); meaning.append(card) }
+}
+near(); addEventListener('hashchange', () => { near(); document.querySelector('dt:target')?.scrollIntoView() })
