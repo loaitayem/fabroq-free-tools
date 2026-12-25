@@ -425,6 +425,8 @@ export async function newBook(tab, changes, sheet) {
 export function open(bytes, name, alphabet, cut = false, sep = null) {
   // the whole signature, not its first two letters (repair 36): a CSV may begin with the heading PK, and in an older Cyrillic alphabet with the letters that share the other two bytes
   if (bytes[0] === 0x50 && bytes[1] === 0x4b && [0x0304, 0x0506, 0x0708].includes(bytes[2] << 8 | bytes[3]) || bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) return readBook(bytes);
+  // a name that promises a workbook and bytes that are none: said, never read as a list (December 25, 2026). Excel itself refuses such a file. A text file named .xls stays a list, because many programs export that.
+  if (/\.xls[xm]$/i.test(name || '')) return { ok: false, why: 'This file is named like an Excel workbook, but it isn’t one. The file may be damaged. Try downloading it again or ask for a new copy. If it is a plain list, change the end of its name to .csv and choose it again.' };
   const t = alphabet ? new TextDecoder(alphabet).decode(bytes) : decode(bytes), r = readCsv(t ?? new TextDecoder('windows-1252').decode(bytes), name, cut, sep); if (t === null && r.ok) { r.src.guess = true; if (r.tables[0]) r.tables[0].guess = true }
   if (r.ok && r.src && (bytes[0] === 0xff && bytes[1] === 0xfe || bytes[0] === 0xfe && bytes[1] === 0xff)) r.src.wide = true; /* release check 33: UTF-16. Excel reads such a file as Unicode text and splits it at tabs, whatever its name */
   if (r.ok && r.src && !alphabet && t !== null && noMark(bytes)) r.src.bare = true; /* UTF-8 with no mark at its start: Excel for Windows reads its accented letters wrong */ return r;
