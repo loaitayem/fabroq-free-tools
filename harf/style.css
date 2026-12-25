@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#123f36;color:#fffef9;font:1.125rem/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+main{flex:1;width:100%;max-width:30rem;margin:0 auto;padding:1.5rem 1rem 1rem}
+h1{font-size:clamp(1.9rem,9.5vw,2.9rem);line-height:1.35;margin:.5rem 0 .25rem;text-align:center}
+.lead{margin:0 auto 1rem;text-align:center;color:#cfe3db;max-width:24rem}
+.dare{margin:0 0 1rem;padding:.75rem 1rem;border-radius:.9rem;background:#c6f78a;color:#123f36;font-weight:700;text-align:center}
+.grid{display:grid;gap:.375rem;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.grid>*{aspect-ratio:1;min-width:0;border:0;border-radius:.7rem;background:#fffef9;color:#142b28;font:600 1.8rem/1 "Geeza Pro","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,sans-serif;padding:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.grid button{cursor:pointer}
+.grid button:active{background:#e6f3dc}
+.grid .good{background:#c6f78a;outline:3px solid #fffef9}
+.grid .bad{background:#ffb4a6;text-decoration:line-through}
+.demo{max-width:15rem;margin:0 auto 1.25rem}
+.main,.second{display:block;width:100%;min-height:3.5rem;margin:0 0 .75rem;padding:.6rem 1rem;border-radius:1rem;font-family:inherit;font-size:1.25rem;line-height:1.4;font-weight:700;cursor:pointer}
+.main{border:0;background:#c6f78a;color:#123f36}
+.second{border:2px solid #7fb5a4;background:transparent;color:#fffef9}
+button:focus-visible,a:focus-visible{outline:3px solid #fffef9;outline-offset:3px}
+.small{margin:0;text-align:center;color:#cfe3db;font-size:1rem}
+.hud{display:flex;justify-content:space-between;gap:1rem}
+.hud p{margin:0}
+.hud b{font-size:1.7rem;font-variant-numeric:tabular-nums;margin-inline-start:.35rem}
+.bar{height:.5rem;border-radius:1rem;background:#0b2b25;margin:.35rem 0 1rem;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#c6f78a;border-radius:1rem}
+.bar.low i{background:#ffb4a6}
+.say{min-height:1.8rem;margin:.6rem 0;text-align:center;font-weight:600}
+.final{margin:0;text-align:center;font-size:6rem;line-height:1.05;font-weight:800;color:#c6f78a}
+.note{min-height:1.8rem;margin:.25rem 0 1.25rem;text-align:center}
+.shot{display:block;width:100%;max-width:18rem;height:auto;margin:0 auto 1.25rem;border:2px solid #7fb5a4;border-radius:1rem}
+.follow{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:1rem;border-radius:1rem;background:#fffef9;color:#142b28;text-decoration:none;text-align:center}
+.follow b{font-size:1.25rem}
+.follow bdi{color:#0d6b54;font-weight:700}
+footer{max-width:30rem;margin:0 auto;padding:1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));text-align:center;color:#cfe3db;font-size:.9375rem}
+footer p{margin:.3rem 0}
+footer a{color:#c6f78a;display:inline-block;padding:.35rem .1rem}
