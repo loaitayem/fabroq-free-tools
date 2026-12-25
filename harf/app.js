@@ -60,7 +60,7 @@ function finish () {
   show('end')
 }
 const link = () => day ? `${PAGE}?s=${score}&d=${day}` : `${PAGE}?s=${score}&b=${boards}`
-const words = () => day && score ? `تحدي اليوم: وين الحرف المختلف؟ 👀 نتيجتي ${score} في 45 ثانية، ونفس الحروف بتطلع للكل. مين بيجيب أكثر؟` : score ? `وين الحرف المختلف؟ 👀 نتيجتي ${score} في 45 ثانية. مين بيجيب أكثر؟` : 'وين الحرف المختلف؟ 👀 مين بيلاقي الحرف أسرع؟'
+const words = () => day && score ? `${day === today() ? 'تحدي اليوم: ' : ''}وين الحرف المختلف؟ 👀 نتيجتي ${score} في 45 ثانية، ونفس الحروف بتطلع للكل. مين بيجيب أكثر؟` : score ? `وين الحرف المختلف؟ 👀 نتيجتي ${score} في 45 ثانية. مين بيجيب أكثر؟` : 'وين الحرف المختلف؟ 👀 مين بيلاقي الحرف أسرع؟'
 async function send () {
   const url = score ? link() : PAGE
   if (navigator.share) { try { await navigator.share({ text: words(), url }); return } catch (e) { if (e.name === 'AbortError') return } }
