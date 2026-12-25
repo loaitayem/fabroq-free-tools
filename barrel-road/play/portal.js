@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 /* Barrel Road: the one place that talks to the page around the game.
    On CrazyGames it uses their SDK v3. Anywhere else it contacts nobody.
    Rule of this file: a missing, refusing or silent SDK never stops the game. No ads: Basic Launch has none. */

@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 /* Barrel Road: sound from files. The names and calls are the ones the game already used. */
 (function () {
   'use strict';
