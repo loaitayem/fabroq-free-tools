@@ -1,4 +1,4 @@
-# Nineteen small free tools
+# Twenty-one small free tools
 
 They run in your browser, with no account. Nothing you paste or open is sent anywhere.
 
@@ -18,6 +18,8 @@ They run in your browser, with no account. Nothing you paste or open is sent any
 - [Diff Lens](https://loaitayem.github.io/fabroq-free-tools/difflens/): what changed between two versions of a CSV, JSON or text.
 - [Spreadsheet Check](https://loaitayem.github.io/fabroq-free-tools/spreadsheet-check/): the macros, outside links and web formulas in an Excel file, before you open it.
 - [PDF Check](https://loaitayem.github.io/fabroq-free-tools/pdf-check/): the scripts, auto-run actions, hidden files and links in a PDF, before you open it.
+- [LoopForge](https://loaitayem.github.io/fabroq-free-tools/loopforge/): make a looping 8-bit song for a game. Free demo; the full version is one payment of $9.99 and saves WAV and MIDI files.
+- [ShaderForge](https://loaitayem.github.io/fabroq-free-tools/shaderforge/): see your pixel art with ten retro looks. Free demo; the full version is one payment of $9.99 and exports shaders for Godot and Unity.
 - [Barrel Road](https://loaitayem.github.io/fabroq-free-tools/barrel-road/): the barrel and gate game from the zombie ads, free in the browser.
 - [Mothlight](https://loaitayem.github.io/fabroq-free-tools/mothlight/): tap when the moth meets the flower, a one-button game that lasts 60 seconds, free in the browser.
 - [Starhaven Tides](https://loaitayem.github.io/fabroq-free-tools/starhaven-tides/): build a harbor one building at a time and beat five rising tides, free in the browser.
