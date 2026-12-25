@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { read, count, usd, manages, eitherMD } from './pay.js';
 const $ = id => document.getElementById(id), out = $('out');
 const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids.filter(k => k !== null && k !== undefined)); return n };

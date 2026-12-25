@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // report.js: the report a person can send on (eighth release). The page tells a person what Excel did to a file; the person who has to act on it is often someone else,
 // the supplier or colleague who made the file. The report is what the screen holds, in full, as an Excel workbook: every cell of every card with the row's own name beside it,
 // and the rows that hold an entry the page can't repair, complete. Nothing in it is worked out anew: app.js hands over the same findings and the same words it shows.

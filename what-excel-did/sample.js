@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // An invented price list for an invented shop, as Excel saved it after somebody opened the CSV and pressed Save.
 export const name = 'price-list.csv';
 export const text = `SKU,Product,Barcode,Pack,Supplier,State,ZIP

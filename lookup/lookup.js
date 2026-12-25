@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Works out every VLOOKUP, HLOOKUP, XLOOKUP, MATCH and XMATCH of a workbook again and says why a search missed or took the wrong row.
 import { openBook, resolve, at, key, colName, colNo, rangeName, outside } from './book.js';
 import { N, S, general, asText, valueOf, trim, toNumber, num, compare, equal, setBase, base, parse, run, area } from './formula.js';

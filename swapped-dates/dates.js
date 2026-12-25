@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Finds dates whose day and month Excel exchanged, and dates it left as text. No network, no library.
 import { unzip, rels, styles, readSheet, attr, tag, opens, texts, at, colName, colNo, rezip } from './book.js';
 

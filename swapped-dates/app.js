@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { check, right, repairBook, repairCsv, parts, days, words, iso, monthName } from './dates.js';
 import { sample } from './sample.js';
 const $ = id => document.getElementById(id), out = $('out');

@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { checkLookups } from './lookup.js';
 import { base } from './formula.js';
 import { sample } from './sample.js';

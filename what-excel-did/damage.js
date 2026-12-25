@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Finds what Excel changed in a saved table and what can be put back. A value goes back unasked only when the rest of the file shows what it was. Everything else is a question.
 import { saved, accents, MON } from './excel.js';
 

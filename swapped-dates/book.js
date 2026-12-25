@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Opens an .xlsx in memory, reads its cells, and writes a copy with some parts replaced. No network, no library.
 import { inflate } from './inflate.js';
 const MAX_PART = 96 * 1024 * 1024, MAX_ALL = 256 * 1024 * 1024, ROWS = 1048576, COLS = 16384;

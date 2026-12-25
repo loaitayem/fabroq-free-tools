@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { money, weeks, check, worth, CAP } from './rule.js';
 const $ = id => document.getElementById(id), usd = c => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), D = c => '$' + usd(c);
 const el = (t, cls, ...kids) => { const e = document.createElement(t); if (cls) e.className = cls; e.append(...kids.filter(k => k !== null && k !== undefined)); return e };

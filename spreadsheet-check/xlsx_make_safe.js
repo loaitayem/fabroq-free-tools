@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Client-side spreadsheet Make-Safe sanitizer. Runs 100% in the visitor's browser (zero network calls).
 // Pairs directly with ./xlsx_check.js: strips macros, Excel 4 macro sheets, external relationships, DDE/external links,
 // embedded OLE/ActiveX/web-addins/connections, and external/web/DDE/XLM formulas while keeping cell values and normal formulas,

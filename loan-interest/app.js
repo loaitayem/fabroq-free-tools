@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { table, columns, statement, groups, show } from './statement.js';
 import { check, sums, neat } from './rule.js';
 const $ = id => document.getElementById(id), text = $('text'), told = $('told'), out = $('out'), wait = $('wait'), how = $('how');

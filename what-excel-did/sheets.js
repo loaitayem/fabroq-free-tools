@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Which sheet of the checked workbook belongs to which sheet of the original.
 // Neither the name nor the headings prove it: Sheet1 is in every workbook, and twelve months share one line of headings. In this order:
 //   1. the same name, and at least half of the rows match in full (read as Excel reads them)

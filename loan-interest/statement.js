@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // From a pasted table to loan rows: which column is the interest, the balance, the payment; oldest first; which lines were left out.
 import { table, money, decimalOf, grouped, dates, dateParts, plain, coin, TOTAL, show } from './read.js';
 export { table, show, money };

@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // pdf-safety, in-browser checker, v0.6. The PDF never leaves the visitor's browser.
 // It reads names the way a PDF reader does: whole names only ("/AAAAAB+Calibri" is a font, not "/AA"),
 // in the objects and in packed object streams, never in the pixels of a photo.

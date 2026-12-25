@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Finds words and pictures that a PDF still holds although the page does not show them.
 // Each page is drawn three times: as it is, without its words, and with its pictures alone.
 // Where a word changes nothing on the page, nobody can see it, and yet it is in the file.

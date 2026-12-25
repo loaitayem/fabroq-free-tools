@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // What belongs in box 12 next to TT, and which slip gives the number that was printed instead. All money in cents.
 // Source: IRS fact sheet FS-2026-13 (August 2026), questions 10, 12, 16, 17, 20 to 23.
 

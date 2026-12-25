@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // When no set of whole invoices adds up: the same discount on every invoice in a set, or one invoice paid in part.
 import { solve } from './sums.js';
 export const OFF = [10, 15, 20, 25, 30, 40, 50, 100];             // tenths of a percent

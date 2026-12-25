@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { money, parse, build, ledger, expected, compare, feeds, usd, YEARS, TREAT, ROLES, CHECKED, lineKey, yearly, onList } from './stub.js';
 // The page lists every stub line that holds a number. It fills in what a line is only when the line’s whole name is on a closed list in stub.js,
 // and asks about every other line. It compares nothing while a question is open, and no box that depends on the tax year until the year is chosen.

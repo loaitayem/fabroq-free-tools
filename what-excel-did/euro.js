@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // A file in the European form (semicolons, 19,50, 03.04.2026) becomes a standard comma file.
 // look(entries) says what a column holds; turn(entry, how) changes one entry; toCsv(rows) writes the file.
 // A column is changed only when every filled entry fits one form. Where two readings fit, look() returns kind 'ask'.

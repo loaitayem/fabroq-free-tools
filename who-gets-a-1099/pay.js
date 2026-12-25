@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Reads what a bank or an accounting program exports, and works out who was paid, how, and what counts towards a 1099.
 // Rules: IRS Instructions for Forms 1099-MISC and 1099-NEC (Rev. December 2026) and for Form 1099-K (Rev. December 2026).
 

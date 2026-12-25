@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Eleventh release: a semicolon file from a European Excel, saved with commas, points and year-first dates.
 // Reads the table the page already has, says column by column what changes, asks where two readings fit, and writes nothing before that.
 import { look, turn, toCsv, parts } from './euro.js';

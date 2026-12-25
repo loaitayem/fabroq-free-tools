@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Reads a CSV, pasted cells or a workbook into tables, and writes the repaired copies.
 import { unzip, rels, styles, readSheet, rezip, parse, kid, kids, link, words as textOf, retag, tagOf, splice, at, colNo, colName, key } from './book.js';
 import { accents, saved, MON } from './excel.js'; import { codes, bars, amounts, money, dated, summed, unsummed, label, phones, noMark } from './damage.js';

@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import * as pdfjs from './pdf/pdf.min.mjs';
 import { readPage, olderWords, olderPictures, flatten, picturePdf } from './bars.js';
 const url = p => new URL(p, import.meta.url).href;

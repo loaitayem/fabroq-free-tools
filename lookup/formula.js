@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Reads a formula and works it out for one cell. undefined always means: this page cannot say.
 import { resolve, at, key } from './book.js';
 

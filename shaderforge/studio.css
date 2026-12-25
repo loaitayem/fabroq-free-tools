@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 :root{color-scheme:dark;--bg:#141518;--panel:#1a1b20;--well:#101114;--line:#34363c;--text:#f1efea;--muted:#aaaab3;--accent:#d8f477;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:13px system-ui,sans-serif}

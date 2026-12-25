@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { solve, inOrder, skipped } from './sums.js';
 import { others } from './other.js';
 // The same question for the orderly sets: how many amounts close by can be made that way?

@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // What turns the gross pay on a stub into the boxes of a W-2. All amounts in cents.
 // The rule of this file: a fact it calculates with is either an exact match of a whole label or a whole heading against one of the closed lists
 // below, or the person’s own choice from a closed list. Anything else is asked, and stays open until answered. Some rules look at words inside a

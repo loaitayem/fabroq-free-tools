@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 /* Cash Runway: twelve month-end balances from a list of money in and out. All money is whole cents. */
 (function (root) {
   'use strict';

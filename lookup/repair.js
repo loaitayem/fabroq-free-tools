@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // A formula that finds the missing rows. Each idea is worked out on every row of the column before it is offered.
 export function makeRepair(h) {
   const { asText, general, valueOf, num, trim, find, wild, canon, looks, serial, base, equal, sheetOf, ODD, GHOST, N, S, key, colName, colNo, at, outside } = h;

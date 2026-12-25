@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 'use strict';
 const C = globalThis.CashRunway, KEY = 'fabroq-cash-runway-1', $ = (id) => document.getElementById(id);
 const now = new Date(), THIS = now.getFullYear() * 12 + now.getMonth();

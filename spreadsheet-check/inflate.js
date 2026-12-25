@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Own inflate: keeps what it has unpacked when the data ends badly, as PDF readers do. The browser's
 // DecompressionStream throws everything away on a wrong checksum or a byte too many, and the script stays hidden.
 const LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];

@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { checkTotals } from './totals.js';
 import { sample } from './sample.js';
 const $ = id => document.getElementById(id), out = $('out');

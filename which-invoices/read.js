@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Turns pasted lines into invoices: what each column is, which comma is a comma, which rows are not invoices.
 const CURRENCY = /[$€£¥₹₪₺₩₽฿]|\b(?:USD|EUR|GBP|CAD|AUD|NZD|CHF|SEK|NOK|DKK|PLN|CZK|HUF|RON|ZAR|AED|SAR|QAR|KWD|BHD|OMR|JOD|EGP|ILS|TRY|INR|PKR|SGD|HKD|MYR|THB|PHP|IDR|JPY|CNY|MXN|BRL)\b|\b(?:C|A|US|CA|AU|NZ|HK|S|R|MX)(?=\$)|\bkr\b|\bz\u0142|\bRs\.?/gi;
 const NUMBER = /^\d{1,3}(?:([.,'\u2019 ])\d{3})(?:\1\d{3})*(?:[.,]\d{1,4})?$|^\d+(?:[.,]\d{1,4})?$|^[.,]\d{1,4}$|^\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d{1,4})?$/;

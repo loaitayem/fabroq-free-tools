@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { look, fixed, refill, way, dateWords, ahead, AHEAD, west, fate } from './damage.js';
 import { ONE, open, readCsv, saveCsv, saveBook, newBook, skips, where, previews, colName, retable, tabName, copied } from './files.js'; import { saved } from './excel.js';
 import * as sample from './sample.js'; import { compare } from './compare.js'; import { reportBook, nameCol, heading, wholeRows, ROWS } from './report.js';

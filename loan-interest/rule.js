@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Finds the rule a lender used for the interest from the charges themselves, then the charges that don't follow it.
 // Rows come oldest first: { day: whole days, interest: cents or null, balance: cents after the row }.
 const DAY = 864e5, leap = y => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);

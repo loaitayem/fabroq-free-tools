@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Which sets of invoices add up to a payment, and how many there are.
 // Every amount is a whole number of the smallest unit (cents).
 const EXACT = 2 ** 53, MOST = 2e7, WORK = 5e9, LIST = 2000;

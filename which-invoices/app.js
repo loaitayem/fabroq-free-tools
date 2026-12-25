@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { table, invoices, show, money, units } from './read.js';
 const $ = id => document.getElementById(id), paid = $('paid'), fee = $('fee'), open = $('open'), out = $('out'), wait = $('wait'), how = $('how');
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k !== null && k !== undefined && k !== '')); return e };

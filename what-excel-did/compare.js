@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Seventh release: the copy saved from Excel (now) beside the file as it was before Excel opened it (old).
 // Neither file says who changed a cell. Each difference between two paired rows is put in a group by what Excel is on record to do with the original entry
 // (fate() in damage.js, the model checked against Excel 16 line by line in test/truth.tsv):

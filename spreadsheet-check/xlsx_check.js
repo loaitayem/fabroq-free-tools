@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Spreadsheet checker that runs in the visitor's browser. The file never leaves the computer and is never opened as a
 // workbook: it is read as a zip. It says "nothing found by these checks", never "safe", and it says what it could not read.
 import { inflate } from './inflate.js';
