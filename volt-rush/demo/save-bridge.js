@@ -1,3 +1,4 @@
+/* © 2026 FABROQ LLC. Free to play here. Do not copy, resell or share the files. Terms: https://fabroq.com/legal/terms */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
