@@ -95,4 +95,4 @@ async function save () {
 }
 draw($('demo'), { side: 3, common: 'ح', other: 'خ', place: 4 }, 'span')
 if (goal) { $('dare').hidden = false; $('dare').textContent = `وصلكم تحدي بنتيجة ${goal}. بتقدروا تجيبوا أكثر؟` }
-$('go').onclick = start; $('again').onclick = start; $('send').onclick = send; $('pic').onclick = save
+$('go').onclick = start; $('demo').onclick = start; $('again').onclick = start; $('send').onclick = send; $('pic').onclick = save

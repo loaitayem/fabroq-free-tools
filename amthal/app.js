@@ -115,4 +115,4 @@ async function save () {
 }
 draw($('demo'), { list: ['وارتاحت الكنبة', 'العب يا فار', 'مين أكل السمكة؟'] }, 'span')
 if (goal) { $('dare').hidden = false; $('dare').textContent = `وصلكم تحدي بنتيجة ${goal}. بتقدروا تجيبوا أكثر؟` }
-$('go').onclick = start; $('again').onclick = start; $('send').onclick = send; $('pic').onclick = save
+$('go').onclick = start; $('demo').onclick = start; $('again').onclick = start; $('send').onclick = send; $('pic').onclick = save

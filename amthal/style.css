@@ -39,3 +39,5 @@ footer a{color:#c6f78a;display:inline-block;padding:.35rem .1rem}
 .grid.list>*{aspect-ratio:auto;min-height:4rem;padding:.5rem 1rem;font:700 1.25rem/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;border-radius:1rem;text-align:center}
 .grid.list.demo{max-width:none}
 .grid.demo>*{min-height:3.25rem}
+.more{display:block;margin:.75rem 0 0;padding:.75rem 1rem;color:#c6f78a;font-weight:700;text-align:center}
+#demo{cursor:pointer}
