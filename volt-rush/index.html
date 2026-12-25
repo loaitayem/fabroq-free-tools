@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="copyright" content="© 2026 FABROQ LLC">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060916">
+  <meta name="description" content="A fast arcade game in three lanes. Your ship fires by itself. You steer, dodge, and set off a blast when it gets tight.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://loaitayem.github.io/fabroq-free-tools/volt-rush/">
+  <meta property="og:title" content="Volt Rush">
+  <meta property="og:description" content="A fast arcade game in three lanes. Your ship fires by itself. You steer, dodge, and set off a blast when it gets tight.">
+  <meta property="og:image" content="https://loaitayem.github.io/fabroq-free-tools/share/volt-rush.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://loaitayem.github.io/fabroq-free-tools/share/volt-rush.jpg">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2036%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%229%22%20fill%3D%22%23090d16%22%20stroke%3D%22%2338bdf8%22%20stroke-width%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M20.5%207L11%2020h7l-2.5%209L25%2016h-7l2.5-9z%22%20fill%3D%22%23facc15%22%2F%3E%3C%2Fsvg%3E">
+  <title>Volt Rush</title>
+  <style>
+    :root {
+      --bg: #060916;
+      --panel: #0c1328;
+      --panel-deep: #090f22;
+      --border: rgba(120, 210, 255, 0.2);
+      --border-strong: rgba(0, 245, 212, 0.44);
+      --text: #f0f6ff;
+      --muted: #b6c7e2;
+      --cyan: #00f5d4;
+      --blue: #3a86ff;
+      --gold: #ffbe0b;
+      --pink: #ff2a85;
+      --purple: #c77dff;
+      --radius: 16px;
+      --max-w: 1020px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--text);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(860px 420px at 50% -90px, rgba(24, 200, 255, 0.17), transparent 65%),
+        radial-gradient(640px 360px at 88% 20%, rgba(199, 125, 255, 0.12), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding-top: var(--safe-top);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    main {
+      padding: 40px 0 28px;
+    }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 34px;
+      align-items: center;
+      padding-bottom: 44px;
+    }
+
+    .hero-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(36px, 5.4vw, 56px);
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .hero-lead {
+      margin: 0 0 22px;
+      font-size: clamp(17px, 2.1vw, 20px);
+      color: #dce9fc;
+      max-width: 48ch;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      padding: 14px 22px;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.2;
+      font-family: inherit;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.12s ease, filter 0.12s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan) 0%, #24c6ff 100%);
+      color: #04101f;
+      box-shadow: 0 8px 26px rgba(0, 245, 212, 0.25);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-shop {
+      background: linear-gradient(135deg, rgba(255, 190, 11, 0.2), rgba(255, 42, 133, 0.16));
+      border-color: rgba(255, 190, 11, 0.62);
+      color: #fff6db;
+    }
+
+    .btn-shop:hover {
+      border-color: var(--gold);
+      filter: brightness(1.08);
+    }
+
+    .btn-shop[disabled],
+    .btn-shop[aria-disabled="true"] {
+      background: rgba(158, 179, 209, 0.08);
+      border-color: rgba(158, 179, 209, 0.28);
+      color: #95a9c7;
+      cursor: not-allowed;
+      opacity: 0.72;
+      transform: none;
+      filter: none;
+    }
+
+    .shop-notice {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .shop-notice[hidden] {
+      display: none !important;
+    }
+
+    .hero-note {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 52ch;
+    }
+
+    /* Hero Stage showcasing VoltLooks figures */
+    .hero-stage {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #070b1a 0%, #0e1738 62%, #131135 100%);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.56), inset 0 0 40px rgba(0, 245, 212, 0.08);
+      aspect-ratio: 520 / 420;
+      min-height: 260px;
+    }
+
+    .hero-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 2;
+    }
+
+    .hero-svg-fallback {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Sections */
+    .section {
+      padding: 30px 0;
+      border-top: 1px solid rgba(120, 210, 255, 0.12);
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: clamp(23px, 3.2vw, 31px);
+      line-height: 1.18;
+      color: #ffffff;
+    }
+
+    .prose-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .prose-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin: 0;
+      font-size: 15px;
+      color: #dce9fc;
+    }
+
+    .edition-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .edition-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin: 0;
+      font-size: 15px;
+      color: #dce9fc;
+    }
+
+    .edition-card--highlight {
+      border-color: rgba(0, 245, 212, 0.42);
+      background: linear-gradient(180deg, rgba(0, 245, 212, 0.08), var(--panel));
+    }
+
+    /* Boss Cards with VoltLooks-accurate SVG figures */
+    .boss-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .boss-card {
+      background: linear-gradient(180deg, #0b1228 0%, #101936 100%);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--boss-accent, var(--cyan));
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .boss-figure {
+      width: 100%;
+      height: 120px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05), #070b1a 76%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .boss-figure svg {
+      width: 112px;
+      height: 112px;
+      display: block;
+    }
+
+    .boss-card p {
+      margin: 0;
+      font-size: 15px;
+      color: #dce9fc;
+    }
+
+    .save-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin: 0;
+      font-size: 16px;
+      color: #dce9fc;
+      max-width: 74ch;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 0 calc(30px + var(--safe-bottom));
+      background: rgba(4, 7, 18, 0.72);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px 24px;
+    }
+
+    .footer-notes {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .footer-note {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 68ch;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 860px) {
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+
+      .prose-grid,
+      .edition-grid,
+      .boss-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .container {
+        padding: 0 14px;
+      }
+
+      main {
+        padding: 24px 0 20px;
+      }
+
+      h1 {
+        font-size: 34px;
+      }
+
+      .cta-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .cta-row .btn {
+        width: 100%;
+        padding: 13px 16px;
+        font-size: 15px;
+      }
+
+      .prose-card,
+      .edition-card,
+      .boss-card,
+      .save-card {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="container">
+      <section class="hero">
+        <div>
+          <div class="hero-brand">
+            <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <rect x="2" y="2" width="32" height="32" rx="9" fill="#0b1533" stroke="#00f5d4" stroke-width="2"/>
+              <path d="M20.5 7L11 20h7l-2.5 9L25 16h-7l2.5-9z" fill="#00f5d4"/>
+            </svg>
+            <h1>Volt Rush</h1>
+          </div>
+          <p class="hero-lead">A fast arcade game in three lanes. Your ship fires by itself. You steer, dodge, and set off a blast when it gets tight.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" id="playDemoBtn" href="./demo/index.html">Play the free demo</a>
+            <!-- SHOP_CTA_START --><button class="btn btn-shop" id="buyFullBtn" type="button" disabled aria-disabled="true">Get the full game for $2.99</button><!-- SHOP_CTA_END -->
+          </div>
+          <!-- SHOP_NOTICE_START --><p class="shop-notice" id="shopNotice">The full game isn't available to buy yet.</p><!-- SHOP_NOTICE_END -->
+          <p class="hero-note">The free demo runs in your browser, on a phone or a computer. You don't need an account.</p>
+        </div>
+
+        <div class="hero-stage" aria-hidden="true">
+          <svg class="hero-svg-fallback" viewBox="0 0 520 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="stageBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#070b1a"/>
+                <stop offset="60%" stop-color="#0e1738"/>
+                <stop offset="100%" stop-color="#141136"/>
+              </linearGradient>
+              <linearGradient id="laneLine" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#18c8ff" stop-opacity="0.1"/>
+                <stop offset="60%" stop-color="#00f5d4" stop-opacity="0.38"/>
+                <stop offset="100%" stop-color="#3a86ff" stop-opacity="0.7"/>
+              </linearGradient>
+            </defs>
+            <rect width="520" height="420" fill="url(#stageBg)"/>
+            <path d="M174 30 L52 396" stroke="url(#laneLine)" stroke-width="2.5"/>
+            <path d="M231 30 L188 396" stroke="url(#laneLine)" stroke-width="2" stroke-dasharray="8 9"/>
+            <path d="M289 30 L332 396" stroke="url(#laneLine)" stroke-width="2" stroke-dasharray="8 9"/>
+            <path d="M346 30 L468 396" stroke="url(#laneLine)" stroke-width="2.5"/>
+            <!-- Volt Overlord (crowned hexagon + bolt) center top -->
+            <g transform="translate(260, 108)">
+              <polygon points="-38,-19 -45,-50 -19,-33 0,-55 19,-33 45,-50 38,-19" fill="#00f5d4" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+              <polygon points="45,0 22,39 -22,39 -45,0 -22,-39 22,-39" fill="#512c70" stroke="#c77dff" stroke-width="4" stroke-linejoin="round"/>
+              <polygon points="6,-26 -15,5 -1,5 -6,29 15,-4 1,-4" fill="#00f5d4"/>
+            </g>
+            <!-- Arc Warden (two horns + lightning) left -->
+            <g transform="translate(132, 168)">
+              <polygon points="-32,-16 -20,29 -10,8 10,8 20,29 32,-16 14,-26 -14,-26" fill="#0d5b76" stroke="#00e5ff" stroke-width="3" stroke-linejoin="round"/>
+              <polyline points="-19,25 -8,18 0,27 8,18 19,25" fill="none" stroke="#ff2a85" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="0" cy="-8" r="8.5" fill="#ff2a85" stroke="#ffffff" stroke-width="2"/>
+            </g>
+            <!-- Saw Drone (12-tooth saw blade + glowing weak core) right -->
+            <g transform="translate(388, 168)">
+              <polygon points="35,0 25,7 30,17 18,18 17,30 7,25 0,35 -7,25 -17,30 -18,18 -30,17 -25,7 -35,0 -25,-7 -30,-17 -18,-18 -17,-30 -7,-25 0,-35 7,-25 17,-30 18,-18 30,-17 25,-7" fill="#633f22" stroke="#ff9f1c" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="0" cy="0" r="17" fill="#1c1733" stroke="#ff9f1c" stroke-width="2.5"/>
+              <circle cx="0" cy="0" r="10" fill="#ffffff" stroke="#ffd166" stroke-width="2.5"/>
+            </g>
+            <!-- Scout Drone & Armored Core enemies -->
+            <g transform="translate(168, 250)">
+              <polygon points="0,19 18,-12 5,-6 0,-14 -5,-6 -18,-12" fill="#1c1733" stroke="#ffbe0b" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="0" cy="3" r="3.5" fill="#ffbe0b"/>
+            </g>
+            <g transform="translate(350, 252)">
+              <polygon points="18,10 0,20 -18,10 -18,-10 0,-20 18,-10" fill="#3b3350" stroke="#adb5bd" stroke-width="3" stroke-linejoin="round"/>
+              <polygon points="9,5 0,10 -9,5 -9,-5 0,-10 9,-5" fill="#1c1733" stroke="#ff9f1c" stroke-width="2"/>
+              <circle cx="0" cy="0" r="4" fill="#ff9f1c"/>
+            </g>
+            <!-- Player shots -->
+            <rect x="256" y="186" width="8" height="24" rx="4" fill="#00f5d4"/>
+            <rect x="256" y="230" width="8" height="24" rx="4" fill="#ffbe0b"/>
+            <!-- Player Ship (exact in-game geometry + shield ring) -->
+            <g transform="translate(260, 332)">
+              <circle cx="0" cy="0" r="32" fill="none" stroke="#00f5d4" stroke-width="2.2" opacity="0.72"/>
+              <polygon points="0,-24 18,14 6,10 0,18 -6,10 -18,14" fill="#00f5d4" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+            </g>
+          </svg>
+          <canvas class="hero-canvas" id="heroCanvas" width="520" height="420"></canvas>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>How it plays</h2>
+        <div class="prose-grid">
+          <p class="prose-card">Drag to steer, or use the arrow keys. Tap Blast, or press Space, to clear the screen when you're in trouble.</p>
+          <p class="prose-card">You choose one of four powers before you start. Overcharge gives you three shots at once. Magnet Field pulls pickups toward you. Phase Shield takes a hit for you. Blast gives you an extra shockwave.</p>
+          <p class="prose-card">There's also a daily run. It's the same for everybody, so you can compare scores with a friend.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Free demo or full game?</h2>
+        <div class="edition-grid">
+          <p class="edition-card">The free demo has 10 sectors, three bosses, and the daily run.</p>
+          <p class="edition-card edition-card--highlight">The full game has 50 sectors, ten bosses, and an endless run. It costs $2.99 once. There are no ads and no subscription.</p>
+          <p class="edition-card">The full game downloads as a ZIP file. Unzip it, then open index.html in any up-to-date browser on Windows, Mac, or Linux. After that you don't need the internet.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>The first three bosses</h2>
+        <div class="boss-grid">
+          <article class="boss-card" style="--boss-accent:#00e5ff;">
+            <div class="boss-figure" aria-hidden="true">
+              <svg viewBox="-64 -64 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="-44,-22 -27,40 -13,11 13,11 27,40 44,-22 20,-35 -20,-35" fill="#0d5b76" stroke="#00e5ff" stroke-width="3.5" stroke-linejoin="round"/>
+                <polyline points="-26,35 -11,24 0,38 11,24 26,35" fill="none" stroke="#ff2a85" stroke-width="3.2" stroke-linejoin="round"/>
+                <circle cx="0" cy="-11" r="12" fill="#ff2a85" stroke="#ffffff" stroke-width="2.2"/>
+              </svg>
+            </div>
+            <p>Arc Warden waits in sector 3. It locks two lanes with lightning, so find the open one.</p>
+          </article>
+
+          <article class="boss-card" style="--boss-accent:#ff9f1c;">
+            <div class="boss-figure" aria-hidden="true">
+              <svg viewBox="-64 -64 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="48,0 34,9 41,24 25,25 24,41 9,34 0,48 -9,34 -24,41 -25,25 -41,24 -34,9 -48,0 -34,-9 -41,-24 -25,-25 -24,-41 -9,-34 0,-48 9,-34 24,-41 25,-25 41,-24 34,-9" fill="#633f22" stroke="#ff9f1c" stroke-width="3" stroke-linejoin="round"/>
+                <circle cx="0" cy="0" r="23" fill="#1c1733" stroke="#ff9f1c" stroke-width="3"/>
+                <circle cx="0" cy="0" r="19" fill="rgba(255,209,102,0.42)"/>
+                <circle cx="0" cy="0" r="13" fill="#ffffff" stroke="#ffd166" stroke-width="3"/>
+              </svg>
+            </div>
+            <p>Saw Drone shows up in sector 7. Its center glows when it's weak, so line up under it then.</p>
+          </article>
+
+          <article class="boss-card" style="--boss-accent:#c77dff;">
+            <div class="boss-figure" aria-hidden="true">
+              <svg viewBox="-64 -64 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="-36,-18 -43,-47 -18,-31 0,-52 18,-31 43,-47 36,-18" fill="#00f5d4" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+                <polygon points="43,0 21,37 -21,37 -43,0 -21,-37 21,-37" fill="#512c70" stroke="#c77dff" stroke-width="4" stroke-linejoin="round"/>
+                <polygon points="5,-25 -14,5 -1,5 -5,27 14,-4 1,-4" fill="#00f5d4"/>
+              </svg>
+            </div>
+            <p>Volt Overlord guards sector 10. Save a blast for the end of that fight.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Take your progress with you</h2>
+        <p class="save-card">After a run in the free demo, tap Copy Save Code. Then open the full game, tap Import Free Demo Save, and paste the code. Your sectors, best score, and medals come with you.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-notes">
+        <p class="footer-note">Volt Rush is made by Fabroq. We used AI tools to make the code, the graphics, and this page.</p>
+        <p class="footer-note">Volt Rush saves your progress in your own browser and sends nothing to us.</p>
+        <p class="footer-note fabroq-owner">© 2026 FABROQ LLC. <a href="../terms/" style="color:inherit">Terms of use</a></p>
+      </div>
+      <nav class="footer-links" aria-label="Legal">
+        <a href="https://fabroq.com/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var VOLT_RUSH_SHOP_URL = "";
+      var TAU = Math.PI * 2;
+      var DARK = '#1c1733';
+
+      function isSafeHttpsUrl(url) {
+        if (typeof url !== 'string') return false;
+        var trimmed = url.trim();
+        if (!trimmed || trimmed.indexOf('https://') !== 0) return false;
+        if (/\s/.test(trimmed)) return false;
+        var host = trimmed.slice(8).split('/')[0];
+        if (!host || host.indexOf('.') === -1 || host.charAt(0) === '.' || host.charAt(host.length - 1) === '.') return false;
+        return !/["'<>`]/.test(trimmed);
+      }
+
+      function applyShopState() {
+        if (typeof document === 'undefined') return;
+        var hasShop = isSafeHttpsUrl(VOLT_RUSH_SHOP_URL);
+        var btn = document.getElementById('buyFullBtn');
+        var notice = document.getElementById('shopNotice');
+
+        if (btn) {
+          if (hasShop) {
+            btn.removeAttribute('disabled');
+            btn.removeAttribute('aria-disabled');
+            if (btn.tagName && btn.tagName.toUpperCase() === 'A') {
+              btn.setAttribute('href', VOLT_RUSH_SHOP_URL.trim());
+              btn.setAttribute('target', '_blank');
+              btn.setAttribute('rel', 'noopener noreferrer');
+            } else {
+              btn.onclick = function () {
+                if (typeof window !== 'undefined' && typeof window.open === 'function') {
+                  window.open(VOLT_RUSH_SHOP_URL.trim(), '_blank', 'noopener,noreferrer');
+                }
+              };
+            }
+          } else {
+            btn.setAttribute('disabled', '');
+            btn.setAttribute('aria-disabled', 'true');
+            btn.removeAttribute('href');
+          }
+        }
+
+        if (notice) {
+          if (hasShop) {
+            notice.setAttribute('hidden', '');
+          } else {
+            notice.removeAttribute('hidden');
+          }
+        }
+      }
+
+      /* VoltLooks-matching showcase shapes */
+      function poly(c, pts, fill, stroke, w) {
+        c.beginPath();
+        c.moveTo(pts[0], pts[1]);
+        for (var i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+        c.closePath();
+        if (fill) { c.fillStyle = fill; c.fill(); }
+        if (stroke) { c.strokeStyle = stroke; c.lineWidth = w || 2.5; c.stroke(); }
+      }
+
+      function disc(c, x, y, r, fill, stroke, w) {
+        c.beginPath();
+        c.arc(x, y, r, 0, TAU);
+        if (fill) { c.fillStyle = fill; c.fill(); }
+        if (stroke) { c.strokeStyle = stroke; c.lineWidth = w || 2.5; c.stroke(); }
+      }
+
+      function line(c, pts, stroke, w) {
+        c.beginPath();
+        c.moveTo(pts[0], pts[1]);
+        for (var i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+        c.strokeStyle = stroke;
+        c.lineWidth = w || 2.5;
+        c.stroke();
+      }
+
+      function ngon(c, n, r, turn, fill, stroke, w, r2) {
+        var p = [];
+        var m = r2 ? n * 2 : n;
+        for (var i = 0; i < m; i++) {
+          var a = turn + i * TAU / m;
+          var q = r2 && i % 2 ? r2 : r;
+          p.push(Math.cos(a) * q, Math.sin(a) * q);
+        }
+        poly(c, p, fill, stroke, w);
+      }
+
+      function drawArcWarden(c, x, y, r, t) {
+        c.save();
+        c.translate(x, y);
+        c.lineJoin = 'round';
+        poly(c, [-r, -r * 0.5, -r * 0.62, r * 0.9, -r * 0.3, r * 0.25, r * 0.3, r * 0.25, r * 0.62, r * 0.9, r, -r * 0.5, r * 0.45, -r * 0.8, -r * 0.45, -r * 0.8], '#0d5b76', '#00e5ff', 3);
+        var k = Math.sin(t * 14) * 4;
+        line(c, [-r * 0.6, r * 0.8, -r * 0.25, r * 0.62 + k, 0, r * 0.84 - k, r * 0.25, r * 0.6 + k, r * 0.6, r * 0.8], '#ff2a85', 3);
+        disc(c, 0, -r * 0.25, r * 0.27, '#ff2a85', '#ffffff', 2);
+        c.restore();
+      }
+
+      function drawSawDrone(c, x, y, r, t) {
+        c.save();
+        c.translate(x, y);
+        c.lineJoin = 'round';
+        c.save();
+        c.rotate(t * 2.8);
+        ngon(c, 12, r * 1.08, 0, '#633f22', '#ff9f1c', 2.8, r * 0.8);
+        c.restore();
+        disc(c, 0, 0, r * 0.52, DARK, '#ff9f1c', 2.6);
+        var glow = 0.5 + 0.5 * Math.sin(t * 9);
+        disc(c, 0, 0, r * (0.4 + glow * 0.08), 'rgba(255,209,102,0.42)');
+        disc(c, 0, 0, r * 0.28, '#ffffff', '#ffd166', 2.6);
+        c.restore();
+      }
+
+      function drawVoltOverlord(c, x, y, r, t) {
+        c.save();
+        c.translate(x, y);
+        c.lineJoin = 'round';
+        poly(c, [-r * 0.8, -r * 0.4, -r * 0.95, -r * 1.05, -r * 0.4, -r * 0.7, 0, -r * 1.15, r * 0.4, -r * 0.7, r * 0.95, -r * 1.05, r * 0.8, -r * 0.4], '#00f5d4', '#ffffff', 1.5);
+        ngon(c, 6, r * 0.95, 0, '#512c70', '#c77dff', 3.8);
+        poly(c, [r * 0.12, -r * 0.55, -r * 0.32, r * 0.1, -r * 0.03, r * 0.1, -r * 0.12, r * 0.6, r * 0.32, -r * 0.08, r * 0.03, -r * 0.08], Math.sin(t * 7) > 0 ? '#ffffff' : '#00f5d4');
+        c.restore();
+      }
+
+      function drawScoutDrone(c, x, y, r) {
+        c.save();
+        c.translate(x, y);
+        c.lineJoin = 'round';
+        poly(c, [0, r * 1.1, r * 1.05, -r * 0.7, r * 0.3, -r * 0.35, 0, -r * 0.8, -r * 0.3, -r * 0.35, -r * 1.05, -r * 0.7], DARK, '#ffbe0b', 2.4);
+        disc(c, 0, r * 0.15, r * 0.2, '#ffbe0b');
+        c.restore();
+      }
+
+      function drawHomingSpark(c, x, y, r, t) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(t * 3.8);
+        ngon(c, 4, r * 1.2, 0, '#ff7b00', '#ffd166', 2, r * 0.42);
+        disc(c, 0, 0, r * 0.25, '#ffffff');
+        c.restore();
+      }
+
+      function drawArmoredCore(c, x, y, r) {
+        c.save();
+        c.translate(x, y);
+        c.lineJoin = 'round';
+        ngon(c, 6, r * 1.06, Math.PI / 6, '#3b3350', '#adb5bd', 3.2);
+        ngon(c, 6, r * 0.55, Math.PI / 6, DARK, '#ff9f1c', 2.2);
+        disc(c, 0, 0, r * 0.22, '#ff9f1c');
+        c.restore();
+      }
+
+      function drawPlayerShip(c, x, y, t) {
+        c.save();
+        c.translate(x, y);
+        c.lineJoin = 'round';
+        var bank = Math.sin(t * 1.8) * 0.09;
+        c.rotate(bank);
+        disc(c, 0, 0, 30, null, 'rgba(0, 245, 212, 0.78)', 2.2);
+        poly(c, [0, -24, 18, 14, 6, 10, 0, 18, -6, 10, -18, 14], '#00f5d4', '#ffffff', 2);
+        c.restore();
+      }
+
+      function startHeroShowcase() {
+        if (typeof document === 'undefined' || typeof window === 'undefined') return;
+        var canvas = document.getElementById('heroCanvas');
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        var reduced = false;
+        if (window.matchMedia) {
+          reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        }
+
+        var w = canvas.width;
+        var h = canvas.height;
+
+        function render(t) {
+          ctx.clearRect(0, 0, w, h);
+
+          var bg = ctx.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, '#070b1a');
+          bg.addColorStop(0.6, '#0e1738');
+          bg.addColorStop(1, '#141136');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = 'rgba(180, 230, 255, 0.42)';
+          for (var s = 0; s < 24; s++) {
+            ctx.fillRect((s * 97 + 29) % w, (s * 59 + 17) % 150, 2, 2);
+          }
+
+          var scroll = (t * 0.35) % 1;
+          ctx.strokeStyle = 'rgba(24, 200, 255, 0.22)';
+          ctx.lineWidth = 1.25;
+          for (var i = 0; i < 11; i++) {
+            var p = ((i / 11) + scroll) % 1;
+            var y = 34 + (p * p) * (h - 54);
+            var spread = 0.33 + 0.67 * (p * p);
+            ctx.beginPath();
+            ctx.moveTo(w * 0.5 - w * 0.46 * spread, y);
+            ctx.lineTo(w * 0.5 + w * 0.46 * spread, y);
+            ctx.stroke();
+          }
+
+          // Three perspective lanes
+          ctx.strokeStyle = 'rgba(0, 245, 212, 0.45)';
+          ctx.lineWidth = 2.2;
+          line(ctx, [174, 30, 52, 396], 'rgba(0, 245, 212, 0.45)', 2.4);
+          line(ctx, [346, 30, 468, 396], 'rgba(0, 245, 212, 0.45)', 2.4);
+          ctx.save();
+          ctx.setLineDash([8, 9]);
+          line(ctx, [231, 30, 188, 396], 'rgba(24, 200, 255, 0.45)', 2);
+          line(ctx, [289, 30, 332, 396], 'rgba(24, 200, 255, 0.45)', 2);
+          ctx.restore();
+
+          // Three bosses from VoltLooks
+          drawVoltOverlord(ctx, 260, 108 + Math.sin(t * 2.1) * 4, 44, t);
+          drawArcWarden(ctx, 130, 172 + Math.cos(t * 2.3) * 4, 32, t);
+          drawSawDrone(ctx, 390, 172 + Math.sin(t * 2.5) * 4, 32, t);
+
+          // Enemies from VoltLooks
+          drawScoutDrone(ctx, 168, 252 + Math.sin(t * 3.1) * 5, 17);
+          drawHomingSpark(ctx, 260, 216 + Math.cos(t * 3.4) * 5, 12, t);
+          drawArmoredCore(ctx, 352, 252 + Math.cos(t * 2.7) * 5, 18);
+
+          // Player plasma bolts
+          var shotOff = (t * 90) % 48;
+          ctx.fillStyle = '#00f5d4';
+          ctx.fillRect(256, 286 - shotOff, 8, 20);
+          ctx.fillStyle = '#ffbe0b';
+          ctx.fillRect(256, 236 - shotOff, 8, 20);
+
+          // Player ship steering gently in the center lane
+          var shipX = 260 + Math.sin(t * 1.8) * 20;
+          drawPlayerShip(ctx, shipX, 336, t);
+        }
+
+        render(0.4);
+        if (reduced || typeof window.requestAnimationFrame !== 'function') return;
+
+        var start = null;
+        function tick(ts) {
+          if (start === null) start = ts;
+          render((ts - start) / 1000);
+          window.requestAnimationFrame(tick);
+        }
+        window.requestAnimationFrame(tick);
+      }
+
+      if (typeof window !== 'undefined') {
+        window.VOLT_RUSH_LANDING = {
+          shopUrl: VOLT_RUSH_SHOP_URL,
+          isSafeHttpsUrl: isSafeHttpsUrl
+        };
+      }
+
+      applyShopState();
+      startHeroShowcase();
+    })();
+  </script>
+</body>
+</html>
