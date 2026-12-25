@@ -1,4 +1,4 @@
-// © 2026 FABROQ LLC. Find the one different letter. No network, no account; only the best score stays on the device.
+// © 2026 FABROQ LLC. Find the one different letter. No network, no account; only the best score and the score of the day stay on the device.
 'use strict'
 const PAGE = 'https://loaitayem.github.io/fabroq-free-tools/harf/', SECONDS = 45, COST = 3
 // Pairs differ only in their dots. The later ones are harder to tell apart.
@@ -7,7 +7,11 @@ const $ = id => document.getElementById(id)
 const query = new URLSearchParams(location.search)
 const whole = (name, most) => { const v = query.get(name); return /^\d{1,6}$/.test(v || '') && +v >= 1 && +v <= most ? +v : 0 }
 const goal = whole('s', 99)
-let boards = whole('b', 99999), first = boards > 0
+const given = whole('b', 99999), dayOfLink = whole('d', 99999), DAYS = 100000
+let boards = given, first = given > 0, day = 0
+// Day 1 is December 25, 2026, by the clock of the player. A link carries its day, so a friend in another country gets the same letters.
+const today = () => { const n = new Date(Date.now()); return Math.max(1, Math.round((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(2026, 11, 24)) / 864e5)) }
+const played = () => { try { const [d, s] = (localStorage.getItem('harf-day') || '').split(':'); return +d === today() && /^\d+$/.test(s) ? +s : -1 } catch { return -1 } }
 let next, score, round, endAt, timer, locked, odd
 
 const random = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
@@ -39,20 +43,24 @@ function tick () {
   $('left').parentNode.classList.toggle('low', left < 10000)
   if (!left) finish()
 }
-function start () {
-  if (!first) boards = 1 + Math.floor(Math.random() * 99999)
-  first = false; score = 0; round = 0; $('score').textContent = 0; $('say').textContent = ''; $('told').textContent = ''
+function start (number) {
+  day = number
+  if (day) boards = DAYS + day; else { boards = first ? given : 1 + Math.floor(Math.random() * 99999); first = false }
+  score = 0; round = 0; $('score').textContent = 0; $('say').textContent = ''; $('told').textContent = ''
   endAt = Date.now() + SECONDS * 1000; hideShot(); show('play'); deal(); tick(); timer = setInterval(tick, 100)
 }
 function finish () {
   clearInterval(timer); clearTimeout(next); locked = true
   let best = 0; try { best = +localStorage.getItem('harf-best') || 0; if (score > best) localStorage.setItem('harf-best', score) } catch { /* private window: no best score */ }
+  if (day === today() && played() < 0) try { localStorage.setItem('harf-day', `${day}:${score}`) } catch { /* private window: the day can be played again */ }
+  $('done').hidden = !day || day !== today()
+  const rival = day === dayOfLink ? goal : 0
   $('final').textContent = score
-  $('note').textContent = goal && score > goal ? `فزتوا بالتحدي! نتيجة صاحبكم كانت ${goal}` : goal && score === goal ? 'تعادل! كمان جولة؟' : goal ? `نتيجة صاحبكم ${goal}. جربوا مرة ثانية.` : best && score > best ? 'أحسن نتيجة لكم لحد الآن!' : best ? `أحسن نتيجة لكم: ${best}` : ''
+  $('note').textContent = rival && score > rival ? `فزتوا بالتحدي! نتيجة صاحبكم كانت ${rival}` : rival && score === rival ? (day ? 'تعادل!' : 'تعادل! كمان جولة؟') : rival ? (day ? `نتيجة صاحبكم ${rival}.` : `نتيجة صاحبكم ${rival}. جربوا مرة ثانية.`) : best && score > best ? 'أحسن نتيجة لكم لحد الآن!' : best ? `أحسن نتيجة لكم: ${best}` : ''
   show('end')
 }
-const link = () => `${PAGE}?s=${score}&b=${boards}`
-const words = () => score ? `وين الحرف المختلف؟ 👀 نتيجتي ${score} في 45 ثانية. مين بيجيب أكثر؟` : 'وين الحرف المختلف؟ 👀 مين بيلاقي الحرف أسرع؟'
+const link = () => day ? `${PAGE}?s=${score}&d=${day}` : `${PAGE}?s=${score}&b=${boards}`
+const words = () => day && score ? `تحدي اليوم: وين الحرف المختلف؟ 👀 نتيجتي ${score} في 45 ثانية، ونفس الحروف بتطلع للكل. مين بيجيب أكثر؟` : score ? `وين الحرف المختلف؟ 👀 نتيجتي ${score} في 45 ثانية. مين بيجيب أكثر؟` : 'وين الحرف المختلف؟ 👀 مين بيلاقي الحرف أسرع؟'
 async function send () {
   const url = score ? link() : PAGE
   if (navigator.share) { try { await navigator.share({ text: words(), url }); return } catch (e) { if (e.name === 'AbortError') return } }
@@ -95,4 +103,14 @@ async function save () {
 }
 draw($('demo'), { side: 3, common: 'ح', other: 'خ', place: 4 }, 'span')
 if (goal) { $('dare').hidden = false; $('dare').textContent = `وصلكم تحدي بنتيجة ${goal}. بتقدروا تجيبوا أكثر؟` }
-$('go').onclick = start; $('demo').onclick = start; $('again').onclick = start; $('send').onclick = send; $('pic').onclick = save
+// A link of the day starts the letters of that day, unless this device has already played them.
+const mine = () => dayOfLink === today() ? played() : -1
+const begin = () => start(dayOfLink && mine() < 0 ? dayOfLink : 0)
+function daily () {
+  const had = played(); $('daily').hidden = had >= 0 || dayOfLink === today()
+  $('same').hidden = $('daily').hidden && had < 0
+  if (had >= 0) $('same').textContent = `نتيجتكم بتحدي اليوم: ${had}. بكرا في تحدي جديد.`
+  if (goal && mine() >= 0) $('dare').textContent = `نتيجة صاحبكم بتحدي اليوم: ${goal}`
+}
+daily(); addEventListener('pageshow', daily); document.addEventListener('visibilitychange', daily)
+$('go').onclick = begin; $('demo').onclick = begin; $('again').onclick = () => start(0); $('daily').onclick = () => start(today()); $('send').onclick = send; $('pic').onclick = save

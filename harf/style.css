@@ -18,6 +18,7 @@ h1{font-size:clamp(1.9rem,9.5vw,2.9rem);line-height:1.35;margin:.5rem 0 .25rem;t
 .second{border:2px solid #7fb5a4;background:transparent;color:#fffef9}
 button:focus-visible,a:focus-visible{outline:3px solid #fffef9;outline-offset:3px}
 .small{margin:0;text-align:center;color:#cfe3db;font-size:1rem}
+.gap{margin:0 0 1rem}
 .hud{display:flex;justify-content:space-between;gap:1rem}
 .hud p{margin:0}
 .hud b{font-size:1.7rem;font-variant-numeric:tabular-nums;margin-inline-start:.35rem}
