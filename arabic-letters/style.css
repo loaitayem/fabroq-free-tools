@@ -1,0 +1,4 @@
+a.main,a.second{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.sheet{display:block;margin:0 auto 1rem;max-width:20rem}
+.sheet img{display:block;width:100%;height:auto;background:#fff;border-radius:.6rem}
+.small{margin:0 0 1rem}
