@@ -1,4 +1,4 @@
-# Twenty-five small free tools
+# Small free tools and games
 
 They run in your browser, with no account. Nothing you paste or open is sent anywhere.
 
@@ -27,6 +27,7 @@ They run in your browser, with no account. Nothing you paste or open is sent any
 - [وين الحرف المختلف؟](https://loaitayem.github.io/fabroq-free-tools/harf/): an Arabic game. Find the one different letter, 45 seconds, free in the browser.
 - [أوراق حروف مجانية للطباعة](https://loaitayem.github.io/fabroq-free-tools/arabic-letters/): three free Arabic letter sheets to print, with answers. Find the one different letter in each box.
 - [كمّلوا المثل](https://loaitayem.github.io/fabroq-free-tools/amthal/): an Arabic game. Finish the popular proverb, 45 seconds, free in the browser.
+- [معاني الأمثال الشعبية](https://loaitayem.github.io/fabroq-free-tools/amthal-maani/): what 24 popular Arabic proverbs mean, one short line each, in Arabic.
 
 The samples are invented. The scanner makes estimates; check them against your own statement. Cash Runway shows month-end balances and is a planning aid, not financial advice.
 
