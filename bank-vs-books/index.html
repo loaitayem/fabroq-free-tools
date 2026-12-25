@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Compare your bank transactions with your books · Bank vs Books</title><meta name="copyright" content="© 2026 FABROQ LLC">
+<meta name="description" content="Compare the transactions from your bank with your bookkeeping, line by line. See what is missing, what was entered twice, and what makes up the difference. Your lists never leave your computer.">
+<link rel="canonical" href="https://loaitayem.github.io/fabroq-free-tools/bank-vs-books/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Fabroq"><meta property="og:url" content="https://loaitayem.github.io/fabroq-free-tools/bank-vs-books/">
+<meta property="og:title" content="Compare your bank transactions with your books"><meta property="og:description" content="Compare the transactions from your bank with your bookkeeping, line by line. See what is missing, what was entered twice, and what makes up the difference. Your lists never leave your computer.">
+<meta property="og:image" content="https://loaitayem.github.io/fabroq-free-tools/share/bank-vs-books.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--ground:#fff;--ink:#12141c;--soft:#565b6b;--line:#d9dce5;--bank:#1d39c4;--bankbg:#eaeefc;--onbank:#fff;--books:#ffc61a;--booksbg:#fff5d1;--onbooks:#1c1500;--bad:#b42318;--ok:#0b6b3a;--pick:#12141c;--onpick:#fff;--f:"Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--ground:#101219;--ink:#eef0f7;--soft:#a5abbd;--line:#30343f;--bank:#2f4fe0;--bankbg:#1a2140;--books:#ffc61a;--booksbg:#332b10;--bad:#ff9a8d;--ok:#7fd6a4;--pick:#fff;--onpick:#12141c;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}body{font:16px/1.4 var(--f);background:var(--ground);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+button,select,input{font:inherit;color:inherit}button,.btn{min-height:44px;border-radius:6px;padding:9px 16px;border:1px solid var(--line);background:var(--ground);cursor:pointer;font-weight:600}button:hover{border-color:var(--ink)}:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}
+select,input{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--ground);padding:8px 10px;width:100%}.dark{background:var(--pick);color:var(--onpick);border-color:var(--pick)}.link{border:0;background:none;padding:8px 4px;text-decoration:underline;text-underline-offset:3px;font-weight:500}
+header{display:flex;align-items:center;gap:10px;padding:12px 24px;flex-wrap:wrap;border-bottom:1px solid var(--line)}h1{font-size:22px;letter-spacing:-.02em;font-weight:700;margin-right:auto}h1 i{font-style:normal;background:var(--bank);color:var(--onbank);padding:2px 8px;border-radius:4px}h1 b{background:var(--books);color:var(--onbooks);padding:2px 8px;border-radius:4px}h1 span{font-weight:500;padding:0 5px}
+#say{padding:0 24px}#say:not(:empty){padding-block:12px;border-bottom:1px solid var(--line);font-weight:600}
+.two{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:min(72vh,680px)}.half{padding:clamp(24px,5vw,72px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:18px;min-width:0}.half.bank{background:var(--bank);color:var(--onbank)}.half.books{background:var(--books);color:var(--onbooks)}.half h2{font-size:clamp(30px,4.6vw,64px);line-height:1.02;letter-spacing:-.035em;font-weight:700;max-width:11ch;text-wrap:balance}.half p{font-size:18px;max-width:40ch}.half .go{display:flex;gap:10px;flex-wrap:wrap}.half button{background:#fff;color:#12141c;border-color:#fff}.half button.link{background:none;color:inherit;border:0}.half.over{outline:6px dashed currentColor;outline-offset:-18px}.half .got{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.under{padding:20px 24px;display:flex;gap:10px 28px;align-items:center;flex-wrap:wrap}.under p{max-width:74ch;color:var(--soft);flex:1 1 380px}
+main{flex:1;display:flex;flex-direction:column;min-width:0}.in{padding:26px 24px 60px;max-width:1500px;width:100%;margin:0 auto}
+.sum{font-size:clamp(27px,3.4vw,46px);line-height:1.08;letter-spacing:-.03em;font-weight:700;max-width:24ch;text-wrap:balance}.files{display:flex;gap:6px 18px;flex-wrap:wrap;color:var(--soft);margin-top:10px;align-items:center}.files .link{min-height:36px;padding:4px 0;color:var(--ink)}
+.proof{margin:24px 0 8px;border-top:2px solid var(--ink);max-width:760px;font-variant-numeric:tabular-nums}.proof div{display:flex;gap:16px;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}.proof p{padding:12px 0 2px;color:var(--soft)}.proof .end{border-bottom:5px double var(--ink);font-weight:700}.proof .end.no{color:var(--bad)}.bal{max-width:760px;margin-top:8px}.bal summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:3px}.bal .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 12px}.bal label{display:grid;gap:4px;font-size:15px;color:var(--soft)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 4px}.tabs button[aria-pressed=true]{background:var(--pick);color:var(--onpick);border-color:var(--pick)}
+section{margin-top:26px}section>h3{font-size:21px;letter-spacing:-.015em}section>p{color:var(--soft);max-width:76ch;margin:3px 0 10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);margin-bottom:6px}.side{display:grid;gap:2px;align-content:stretch}.ln{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:baseline;text-align:left;border-radius:0;border:0;border-left:4px solid var(--bank);background:var(--bankbg);font-weight:400;padding:10px 12px;width:100%}.books .ln{border-left:0;border-right:4px solid var(--books);background:var(--booksbg)}.ln .d{font-size:15px;color:var(--soft);white-space:nowrap}.ln .t{overflow-wrap:anywhere}.ln .t small{color:var(--soft);font-size:14px}.ln .m{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}.ln:hover{box-shadow:inset 0 0 0 1px var(--ink)}.ln[aria-pressed=true]{background:var(--pick);color:var(--onpick)}.ln[aria-pressed=true] .d,.ln[aria-pressed=true] small{color:inherit}
+.none{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px dashed var(--line);padding:6px 12px;color:var(--soft);min-height:44px}.none button{padding:5px 12px;min-height:36px;color:var(--ink)}.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:var(--ok)}.mid.q{color:var(--bad)}.note{grid-column:1/-1;display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;padding:2px 12px 8px;color:var(--soft);font-size:15px}.note b{color:var(--ink);font-weight:600}.warn{border-left:4px solid var(--bad);padding:6px 12px;margin:10px 0;max-width:90ch}.note .link{min-height:36px;padding:4px 0}
+.bar{position:sticky;bottom:0;background:var(--pick);color:var(--onpick);display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap;padding:12px 24px;font-variant-numeric:tabular-nums}.bar span{flex:1 1 300px}.bar button{color:#12141c;background:#fff}.bar .link{background:none;color:inherit}
+dialog{margin:auto;border:0;border-radius:10px;padding:24px;width:min(720px,94vw);background:var(--ground);color:var(--ink);max-height:92vh}dialog::backdrop{background:#0009}dialog h2{font-size:24px;letter-spacing:-.02em;margin-bottom:4px}dialog .grid{display:grid;align-items:end;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}dialog label{display:grid;gap:4px;font-size:15px;color:var(--soft)}dialog label.c{display:flex;gap:10px;align-items:center;color:var(--ink);min-height:44px}dialog label.c input{width:22px;min-height:22px}dialog p{margin:10px 0 6px}dialog details{margin-bottom:6px}dialog .go{margin-top:16px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}.see{overflow:auto;border:1px solid var(--line);max-height:220px}.see table{border-collapse:collapse;font-size:14px;width:100%}.see td,.see th{padding:5px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.see td.r{text-align:right;font-variant-numeric:tabular-nums}
+footer{padding:16px 24px;border-top:1px solid var(--line);color:var(--soft);font-size:15px}footer a{color:inherit}footer p{max-width:88ch;margin:3px 0}
+@media(max-width:760px){.two{grid-template-columns:1fr}.half{padding:28px 18px}.in{padding:20px 14px 50px}header{padding:10px 14px}.row{grid-template-columns:minmax(0,1fr);margin-bottom:14px}.mid{flex-direction:row;height:26px;font-size:16px}.ln{grid-template-columns:50px minmax(0,1fr) auto}.books .ln{border-right:0;border-left:4px solid var(--books)}.bal .pair{grid-template-columns:1fr}.none:empty,.only .mid{display:none}}
+@media print{header button,.tabs,.bar,.link,footer,.bal summary,.none button{display:none!important}.row{break-inside:avoid}body{font-size:12px}}
+</style></head><body>
+<header><h1><i>Bank</i><span>vs</span><b>Books</b></h1><button id="again" hidden>Start over</button><button id="print" hidden>Print</button><button id="save" class="dark" hidden>Save Excel file</button></header>
+<div id="say" role="status" aria-live="polite"></div><main id="m"></main><footer id="f"></footer><input id="pick" type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.ofx,.qfx,.qbo,.qif" hidden><dialog id="dlg"></dialog>
+<script type="text/plain" id="w">/* Bank vs Books: which lines of two lists belong together. Amounts are whole cents, dates are whole days. No line is ever dropped: every one ends in exactly one group. */
+(function (root) {
+'use strict';
+const WINDOW = 10, ALONE = 12, MARGIN = 2.5, NONE = 8, WEAK = 3, INF = 1e9;
+const STOP = new Set('POS DEBIT CREDIT CARD PURCHASE PAYMENT PAYMENTS PMT PYMT ACH ONLINE TRANSFER XFER INC LLC LTD CORP CO COMPANY THE AND FOR FROM WWW COM NET ORG HTTP HTTPS BILL BILLPAY AUTOPAY AUTO RECURRING DEPOSIT DEP WITHDRAWAL WITHDRAWL CHECK CHEQUE CHK CHQ PAID PAY REF REFERENCE INVOICE INV NUMBER DATE USA USD EUR GBP WEB PPD CCD TEL ID TST SQ PAYPAL VISA MASTERCARD MC DEBITCARD EXPENSE JOURNAL ENTRY GENERAL SPEND RECEIVE MONEY DIRECT ELECTRONIC EXTERNAL MOBILE BANK SUPPLIER CUSTOMER VENDOR PAYABLE RECEIVABLE TRANSACTION AUTHORIZED CONSUMER INDN ORIG DESC SEC CASH SALE SALES RECEIPT TILL ATM COUNTER WIRE ORDER IN OUT TO BY OF AT ON MISC VIA PURCHASED ZELLE VENMO CASHAPP'.split(' '));
+/* words that many different payments share: they agree only when nothing else is said */
+const SOFT = new Set('MONTHLY ANNUAL YEARLY WEEKLY QUARTERLY FEE FEES SERVICE SERVICES CHARGE CHARGES SUBSCRIPTION MEMBERSHIP PLAN'.split(' '));
+/* whoever pays out the takings of a shop is not the customer in the books */
+const PAYOUT = new Set('SQUARE STRIPE SHOPIFY CLOVER TOAST ETSY EBAY AMAZON AMZN SUMUP ZETTLE IZETTLE ADYEN WORLDPAY KLARNA MERCHANT MERCH BANKCARD BKCD SETTLEMENT BATCH PAYOUT PAYOUTS TAKINGS REMOTE BRANCH TELLER LODGEMENT LODGMENT'.split(' '));
+const words = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/['’]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/* a year, a date or the last digits of a card is no check or invoice number */
+const plainNo = t => String(t || '').replace(/\b\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}\b/g, ' ').replace(/\b(card|ending|ending in|acct|account|x{2,}|\*{2,})\s*(no\.?|number|#|in)?\s*[x*]*\s*\d{3,4}\b/gi, ' ').replace(/[x*]{2,}\d{3,4}\b/gi, ' ').replace(/(\b(?:check|cheque|chk|ck|chq|no|nr|number|inv|invoice)\b[ .:#-]*|#\s*)?\b(19[5-9]\d|20[0-4]\d)\b/gi, (m, before) => before ? m : ' ');
+const refNo = t => /^\W*\d+\W*$/.test(String(t || '')) ? String(t) : String(t || '').replace(/(^|[^\d])(19[5-9]\d|20[0-4]\d)(?=[^\d])/g, '$1 ');
+const numbers = t => [...new Set((String(t || '').match(/\d[\d]*/g) || []).filter(x => x.length >= 3 && x.length <= 18).map(x => x.replace(/^0+/, '')).filter(x => x.length >= 3))];
+const bones = w => w[0] + w.slice(1).replace(/[AEIOUY]/g, '');
+/* do two words mean the same name? 2: the same word, 1: one is a short form of the other */
+function alike(a, b) {
+  if (a === b) return 2; const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  if (s.length >= 4 && l.startsWith(s)) return 1.5; if (s.length >= 5 && l.length >= 5 && s.slice(0, 5) === l.slice(0, 5)) return 1.2;
+  if (s.length >= 3 && l.length >= 5 && s[0] === l[0] && !/[AEIOU]/.test(s.slice(1))) { const x = bones(l); if (x === s || (s.length >= 4 && x.startsWith(s))) return 1; }
+  return 0;
+}
+function prepare(rows, side) {
+  return rows.map((r, i) => { const w = words(r.text).filter(x => !/\d/.test(x) && x.length > 1 && !STOP.has(x)), n = numbers(refNo(r.ref) + ' ' + plainNo(r.text)), segs = String(r.text || '').split(' · ').map(t => words(t).filter(x => !/\d/.test(x) && x.length > 1 && !STOP.has(x))).filter(l => l.length); return { side, i, no: +(numbers(r.ref)[0] || 0), check: /\b(check|cheque|chk|chq|ck)\b[^\d]*\d{3,}/i.test(r.text || ''), segs, key: segs.map(l => l.join(' ')).join('/'), amt: r.amt, day: r.day === undefined ? null : r.day, w: [...new Set(w)], n, fam: w.join(' ') || words(r.text).filter(x => !/^\d+$/.test(x)).join(' ') }; });
+}
+/* a word that stands beside many different names (a town, a bank's own term) says little */
+function weigh(A, B) {
+  const seen = new Map(), fams = new Set(); for (const L of [A, B]) { const F = new Map(L.map(r => [r.fam, r.w])); for (const [f, w] of F) { fams.add(f); for (const x of w) seen.set(x, (seen.get(x) || 0) + 1); } }
+  const many = Math.max(6, fams.size * .08); return x => SOFT.has(x) || (seen.get(x) || 0) > many ? 0 : 1;
+}
+function rare(L) { const m = new Map(); for (const r of L) for (const x of r.n) m.set(x, (m.get(x) || 0) + 1); return x => m.get(x) <= 3; }
+/* cheapest pairing of n rows with n columns */
+function assign(C) {
+  const n = C.length, u = new Float64Array(n + 1), v = new Float64Array(n + 1), p = new Int32Array(n + 1), way = new Int32Array(n + 1);
+  for (let i = 1; i <= n; i++) { p[0] = i; let j0 = 0; const min = new Float64Array(n + 1).fill(Infinity), used = new Uint8Array(n + 1);
+    do { used[j0] = 1; const i0 = p[j0]; let d = Infinity, j1 = 0; for (let j = 1; j <= n; j++) if (!used[j]) { const c = C[i0 - 1][j - 1] - u[i0] - v[j]; if (c < min[j]) { min[j] = c; way[j] = j0; } if (min[j] < d) { d = min[j]; j1 = j; } }
+      for (let j = 0; j <= n; j++) if (used[j]) { u[p[j]] += d; v[j] -= d; } else min[j] -= d; j0 = j1; } while (p[j0]);
+    do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0); }
+  const to = new Int32Array(n); for (let j = 1; j <= n; j++) to[p[j] - 1] = j - 1; return to;
+}
+class Sets { constructor(n) { this.p = Array.from({ length: n }, (_, i) => i); } find(x) { while (this.p[x] !== x) x = this.p[x] = this.p[this.p[x]]; return x; } join(a, b) { this.p[this.find(a)] = this.find(b); } }
+
+function match(bank, books, opt = {}) {
+  const A = prepare(bank, 0), B = prepare(books, 1), win = opt.window || WINDOW, groups = [], byHand = opt.links || [], apart = new Set((opt.apart || []).map(x => x.join('-')));
+  const weight = weigh(A, B), ra = rare(A), rb = rare(B), memo = new Map();
+  /* 2: the names agree. 1: they agree in part. 0: they share nothing. -1: each side names somebody the other list knows as somebody else. */
+  const vocab = L => { const m = new Set(); for (const r of L) for (const x of r.w) m.add(x); return m; }, knowA = vocab(A), knowB = vocab(B);
+  const near = (a, b) => {
+    const k = a.key + '\n' + b.key + '\n' + a.fam + '\n' + b.fam; if (memo.has(k)) return memo.get(k); const wa = a.w.filter(weight), wb = b.w.filter(weight), ha = new Set(), hb = new Set(); let n = 0, whole = 0, stem = 0, long = 0, s = 0;
+    const hit = (x, y) => { ha.add(x); hb.add(y); n++; }; for (const x of wa) if (wb.includes(x)) { hit(x, x); whole++; }
+    /* HOMEDEPOT and HOME DEPOT */
+    for (const [p, q, hp, hq] of [[wa, wb, ha, hb], [wb, wa, hb, ha]]) for (let i = 0; i + 1 < p.length; i++) if (!hp.has(p[i]) && !hp.has(p[i + 1])) { const y = q.find(z => !hq.has(z) && z === p[i] + p[i + 1]); if (y) { hp.add(p[i]); hp.add(p[i + 1]); hq.add(y); n += 2; whole++; } }
+    for (const x of wa) if (!ha.has(x)) for (const y of wb) { if (hb.has(y)) continue; const q = alike(x, y); if (!q) continue; const [short, others] = x.length < y.length ? [x, wa.filter(z => z !== x)] : [y, wb.filter(z => z !== y)]; if (q === 1.5 && short.length < 5 && others.length) continue; hit(x, y); if (q === 1.2) stem++; if (q === 1.5) { const first = x === a.w[0] && y === b.w[0]; /* HILL is not Hillsborough, CENTRALIA is not Central, Willow Creek is not Willowbrook; but a bank cuts long names short */ if (short.length < 5 || first && x.length - y.length > 1) stem++; else if (first && y.length - x.length > 2 || first && short === y) long++; } break; }
+    const la = a.w.filter(x => !ha.has(x) && !SOFT.has(x) && !b.w.includes(x) && (weight(x) || knowB.has(x))), lb = b.w.filter(y => !hb.has(y) && !SOFT.has(y) && !a.w.includes(y) && (weight(y) || knowA.has(y))), clean = (r, h, l) => r.segs.some(g => g.some(x => h.has(x)) && !g.some(x => l.includes(x)));
+    const known = la.some(x => knowB.has(x)) && lb.some(y => knowA.has(y)), full = !la.length || !lb.length;
+    if (long && (la.length || lb.length)) stem++;
+    if (n && !stem && (full || n > 2 || n > 1 && (clean(a, ha, la) || clean(b, hb, lb)))) s = 2; else if (!n && a.w.length && a.w.length === b.w.length && a.w.some(x => SOFT.has(x)) && a.w.every(x => b.w.includes(x))) s = 2; else if (known) s = -1; else if (n || a.w.some(x => b.w.includes(x))) s = 1; memo.set(k, s); return s; };
+  const sameNo = (a, b) => a.n.some(x => ra(x) && rb(x) && b.n.includes(x));
+  const gap = (a, b) => a.day === null || b.day === null ? null : a.day - b.day, freeA = () => A.filter(r => !r.g), freeB = () => B.filter(r => !r.g);
+  const put = (a, b, kind, more = {}) => { const g = { a: a.map(r => r.i), b: b.map(r => r.i), kind, diff: a.reduce((s, r) => s + r.amt, 0) - b.reduce((s, r) => s + r.amt, 0), ...more }; for (const r of [...a, ...b]) r.g = g; groups.push(g); return g; };
+  const no = (a, b) => apart.has(a.i + '-' + b.i);
+  for (const l of byHand) put(l.a.map(i => A[i]), l.b.map(i => B[i]), 'hand', { by: 'hand' });
+  const byAmt = L => { const m = new Map(); for (const r of L) { const k = r.amt; m.has(k) ? m.get(k).push(r) : m.set(k, [r]); } return m; };
+
+  /* 1. the same number (check, invoice, order) and the same amount */
+  { const M = byAmt(freeB()); const C = []; for (const a of freeA()) for (const b of M.get(a.amt) || []) if (!no(a, b) && sameNo(a, b) && Math.abs(gap(a, b) || 0) <= 190 && near(a, b) >= 0 && (near(a, b) > 0 || Math.abs(gap(a, b) || 0) <= win || !a.w.some(weight) || !b.w.some(weight))) C.push([a, b]);
+    const S = new Sets(A.length + B.length), P = new Map(); for (const [a, b] of C) S.join(a.i, A.length + b.i); for (const [a, b] of C) { const k = S.find(a.i), p = P.get(k) || P.set(k, [new Set(), new Set()]).get(k); p[0].add(a); p[1].add(b); }
+    for (const [x, y] of P.values()) { const a = [...x], b = [...y]; if (a.length === 1 && b.length === 1) put(a, b, 'pair', { by: 'number' }); else if (a.every(p => b.every(q => sameNo(p, q)))) put(a, b, a.length === b.length ? 'set' : 'either', { by: 'number' }); } }
+
+  /* the usual days between the books and the bank, learned from the clear cases */
+  let lag = 0; { const MA = byAmt(freeA()), MB = byAmt(freeB()), d = []; for (const [k, x] of MA) { const y = MB.get(k); if (y && x.length === 1 && y.length === 1 && near(x[0], y[0]) === 2) { const g = gap(x[0], y[0]); if (g !== null && Math.abs(g) <= win) d.push(g); } } if (d.length >= 5) { d.sort((p, q) => p - q); lag = Math.max(-3, Math.min(5, d[d.length >> 1])); } }
+
+  /* 2. one line and one line with the same amount. All lines with that amount are weighed together, never one after the other. */
+  { const MA = byAmt(freeA()), MB = byAmt(freeB());
+    const cost = (a, b) => { if (no(a, b)) return INF; const g = gap(a, b); if (g !== null && Math.abs(g) > win) return INF; const s = near(a, b), x = sameNo(a, b); if (s < 0 && !x) return INF; return (g === null ? 4 : Math.abs(g - lag) * .9) + (x ? 0 : s === 2 ? 0 : s === 1 ? WEAK : NONE); };
+    for (const [k, X] of MA) { const Y = MB.get(k); if (!Y) continue; const S = new Sets(X.length + Y.length), E = X.map(a => Y.map(b => cost(a, b))); X.forEach((_, i) => Y.forEach((_, j) => { if (E[i][j] < INF) S.join(i, X.length + j); }));
+      const part = new Map(); X.forEach((_, i) => { const r = S.find(i); (part.get(r) || part.set(r, [[], []]).get(r))[0].push(i); }); Y.forEach((_, j) => { const r = S.find(X.length + j); (part.get(r) || part.set(r, [[], []]).get(r))[1].push(j); });
+      for (const [ia, ib] of part.values()) if (ia.length && ib.length) solve(ia.map(i => X[i]), ib.map(j => Y[j]), ia.map(i => ib.map(j => E[i][j]))); } }
+  function solve(X, Y, E) {
+    const m = X.length, n = Y.length, N = m + n;
+    if (N > 160) { /* too many equal amounts at once: first those whose names agree, then the rest */
+      const S = new Sets(N), parts = new Map(); X.forEach((x, i) => Y.forEach((y, j) => { if (E[i][j] < INF && near(x, y) === 2) S.join(i, m + j); })); for (let k = 0; k < N; k++) { const q = S.find(k); (parts.get(q) || parts.set(q, [[], []]).get(q))[k < m ? 0 : 1].push(k < m ? k : k - m); }
+      for (const [p, q] of parts.values()) if (p.length && q.length && p.length + q.length <= 160) solve(p.map(i => X[i]), q.map(j => Y[j]), p.map(i => q.map(j => near(X[i], Y[j]) === 2 ? E[i][j] : INF)));
+      const x = X.filter(r => !r.g), y = Y.filter(r => !r.g); if (x.length && y.length) put(x, y, x.length === y.length ? 'set' : 'either', { by: 'many' }); return; }
+    const C = Array.from({ length: N }, (_, i) => Array.from({ length: N }, (_, j) => i < m ? j < n ? E[i][j] : j - n === i ? ALONE : INF : j < n ? i - m === j ? ALONE : INF : 0));
+    const to = assign(C), at = new Int32Array(N); to.forEach((c, r) => { at[c] = r; });
+    /* could another pairing be nearly as good? the cheapest way round for every line */
+    const D = Array.from({ length: N }, (_, i) => Float64Array.from({ length: N }, (_, k) => i === k ? INF : C[i][to[k]] >= INF ? INF : C[i][to[k]] - C[i][to[i]])), next = Array.from({ length: N }, (_, i) => Int32Array.from({ length: N }, (_, k) => k));
+    const W = D.map(r => r.slice());
+    for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const d = D[i][k]; if (d >= INF / 2) continue; for (let j = 0; j < N; j++) if (d + D[k][j] < D[i][j] - 1e-9) { D[i][j] = d + D[k][j]; next[i][j] = next[i][k]; } }
+    const S = new Sets(m + n), open = new Set(), loose = new Set();
+    for (let i = 0; i < m; i++) { let best = INF, k0 = -1; for (let k = 0; k < N; k++) if (k !== i && W[i][k] < INF && D[k][i] < INF / 2 && W[i][k] + D[k][i] < best) { best = W[i][k] + D[k][i]; k0 = k; }
+      if (best >= MARGIN) continue; const ring = [i]; for (let k = k0, t = 0; k !== i && t++ < N * 2; k = next[k][i]) ring.push(k);
+      ring.forEach((r, x) => { const c = to[r], c2 = to[ring[(x + 1) % ring.length]], ids = []; if (r < m) ids.push(r); if (c < n) ids.push(m + c); if (c2 < n) ids.push(m + c2); if (r < m && (c >= n || c2 >= n)) open.add(r); if (r >= m && c2 < n) open.add(m + c2); if (r >= m && c < n) open.add(m + c); ids.push(i); for (const y of ids) { S.join(y, i); loose.add(y); } }); }
+    const P = new Map(); for (const y of loose) { const r = S.find(y); P.has(r) ? P.get(r).add(y) : P.set(r, new Set([y])); }
+    for (const s of P.values()) for (const y of [...s]) { if (y < m && to[y] < n) s.add(m + to[y]); if (y >= m && at[y - m] < m) s.add(at[y - m]); }
+    const done = new Set(); for (const s of P.values()) { const L = [...s].filter(y => !done.has(y)); L.forEach(y => done.add(y)); const x = L.filter(y => y < m).map(y => X[y]), z = L.filter(y => y >= m).map(y => Y[y - m]); if (!x.length || !z.length) continue;
+      const sure = x.length === z.length && !L.some(y => open.has(y)), one = x.length === 1 && z.length === 1; put(x, z, one ? 'pair' : sure ? 'set' : 'either', { by: ['name', 'part'].find((_, q) => x.every(a => z.some(b => near(a, b) >= 2 - q || sameNo(a, b))) && z.every(b => x.some(a => near(a, b) >= 2 - q || sameNo(a, b)))) || 'date' }); }
+    for (let i = 0; i < m; i++) if (!done.has(i) && to[i] < n) { const a = X[i], b = Y[to[i]]; put([a], [b], 'pair', { by: sameNo(a, b) && near(a, b) >= 0 ? 'number' : ['date', 'part', 'name'][Math.max(0, near(a, b))] }); }
+  }
+
+  /* 3. one line that is the sum of several in the other list */
+  const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+  const search = (x, C, most) => { /* every set of 2 or more lines, up to a size that keeps chance out */
+    let k = 1, all = C.length, c = C.length; while (k < most && k < C.length) { c = c * (C.length - k) / (k + 1); if (all + c > 150000) break; all += c; k++; } if (k < 2) return null;
+    const t = x.amt, g = C.reduce((s, r) => gcd(s, Math.abs(r.amt)), Math.abs(t)) || 1, span = 60 * g, hits = []; let round = 0; C = C.slice().sort((p, q) => Math.abs(q.amt) - Math.abs(p.amt));
+    const go = (from, sum, set) => { if (set.length >= 2) { const d = Math.abs(sum - t); if (d === 0) { if (hits.length < 40) hits.push(set.slice()); } else if (d <= span) round++; } if (set.length === k) return; for (let i = from; i < C.length; i++) { set.push(C[i]); go(i + 1, sum + C[i].amt, set); set.pop(); } };
+    go(0, 0, []); return { hits, chance: round / 120, size: k };
+  };
+  for (let again = true, turn = 0; again && turn < 4; turn++) { again = false; const claims = []; for (const r of [...A, ...B]) r.hint = undefined;
+  for (const [L, R] of [[freeA(), freeB()], [freeB(), freeA()]]) for (const x of L) {
+    const pair = y => x.side ? [y, x] : [x, y], fits = y => { const [a, b] = pair(y), g = gap(a, b); return y.amt && !no(a, b) && (g === null || Math.abs(g) <= win); };
+    const named = R.filter(y => { const [a, b] = pair(y), g = gap(a, b); return y.amt && !no(a, b) && (g === null || Math.abs(g) <= 45) && (near(a, b) === 2 || sameNo(a, b)); });
+    let found = null;
+    if (named.length > 1) { const whole = named.filter(fits); if (whole.length > 1 && whole.reduce((s, r) => s + r.amt, 0) === x.amt) found = { hits: [whole], chance: 0, by: 'name' }; else { const s = search(x, named.length <= 24 ? named : whole.slice(0, 24), 12); if (s && s.hits.length) found = { ...s, by: 'name' }; } }
+    if (!found) { /* all lines of one day, or of one day and one kind */
+      const day = new Map(); for (const y of R.filter(fits)) for (const k of [y.day + '', y.day + '|' + y.fam]) day.has(k) ? day.get(k).push(y) : day.set(k, [y]); const H = [...day.values()].filter(s => s.length > 1 && s.reduce((t, r) => t + r.amt, 0) === x.amt), keys = new Set(H.map(s => s.map(r => r.i).join())); if (keys.size === 1) found = { hits: [H[0]], chance: Math.min(.02, day.size / 5000), by: 'day' };
+      if (!found) { let hits = [], chance = 0, tries = 0; for (const [k, s] of day) if (!k.includes('|') && s.length > 2 && s.length <= 18) { const f = search(x, s, 12); if (f) { tries++; hits.push(...f.hits); chance += f.chance; } } if (hits.length) found = { hits, chance, by: 'day' }; } }
+    if (!found) { /* lines entered one after the other: in the order of the file, or of their numbers */
+      const F = R.filter(fits), hits = new Map(); let round = 0, tries = 0; for (const O of [F.slice().sort((p, q) => p.i - q.i), F.filter(y => y.no).sort((p, q) => p.no - q.no)]) for (let i = 0; i < O.length; i++) { let sum = O[i].amt, lo = O[i].day, hi = lo; for (let j = i + 1; j < O.length && j < i + 80; j++) { sum += O[j].amt; lo = Math.min(lo, O[j].day); hi = Math.max(hi, O[j].day); if (hi - lo > 2) break; tries++; const d = Math.abs(sum - x.amt); if (!d) { const h = O.slice(i, j + 1); hits.set(h.map(r => r.i).sort((p, q) => p - q).join(), h); } else if (d <= 2000) round++; } }
+      if (hits.size) found = { hits: [...hits.values()], chance: Math.max(round / 4000, tries / 2e6), by: 'run' }; }
+    if (!found) { const s = search(x, R.filter(fits).filter(y => Math.sign(y.amt) === Math.sign(x.amt)), 5); if (s && s.hits.length) found = { ...s, by: 'sum' }; }
+    if (!found) { /* a payout of several days, with its fee: it is said, never decided */
+      const F = R.filter(fits).sort((p, q) => p.day - q.day || p.i - q.i), hits = new Map(); for (let i = 0; i < F.length; i++) { let sum = F[i].amt; for (let j = i + 1; j < F.length && j < i + 40 && F[j].day - F[i].day <= 6; j++) { sum += F[j].amt; if (sum === x.amt) { const h = F.slice(i, j + 1); hits.set(h.map(r => r.i).join(), h); } } } if (hits.size && hits.size <= 3) found = { hits: [...hits.values()], chance: .2, by: 'run', wide: true }; }
+    if (found) claims.push({ x, ...found });
+  }
+  claims.sort((p, q) => ({ name: 0, day: 1, run: 2, sum: 3 }[p.by] - { name: 0, day: 1, run: 2, sum: 3 }[q.by]) || p.hits.length - q.hits.length || p.chance - q.chance);
+  const wants = new Map(); for (const c of claims) if (c.hits.length === 1) for (const y of c.hits[0]) { const k = y.side + '-' + y.i; wants.has(k) ? wants.get(k).push(c) : wants.set(k, [c]); }
+  for (const c of claims) { if (c.x.g) continue; const H = c.hits.filter(h => h.every(y => !y.g)); if (!H.length) continue; const [a, b] = c.x.side ? [H[0], [c.x]] : [[c.x], H[0]];
+    const rival = H.length === 1 && H[0].some(y => wants.get(y.side + '-' + y.i)?.some(o => o !== c && !o.x.g && o.by === c.by && o.x.side === c.x.side)), limit = c.by === 'name' ? .1 : c.by === 'run' ? .01 : .03;
+    const kin = H[0].some(y => (c.x.side ? near(y, c.x) : near(c.x, y)) > 0 || sameNo(...(c.x.side ? [y, c.x] : [c.x, y]))), other = H[0].some(y => (c.x.side ? near(y, c.x) : near(c.x, y)) < 0), mixed = c.wide || c.by !== 'name' && !kin && (other || !c.x.side && c.x.check || c.by === 'day' && c.x.w.some(w => weight(w) && !PAYOUT.has(w))) || c.x.side === 1 && c.by !== 'name' && H[0].some(y => y.fam !== H[0][0].fam) || (c.by === 'sum' || c.by === 'run') && c.x.w.some(weight) && !H[0].some(y => (c.x.side ? near(y, c.x) : near(c.x, y)) > 0 || sameNo(...(c.x.side ? [y, c.x] : [c.x, y]))); /* one entry for several bank lines of different names: say it, do not decide it */
+    if (H.length === 1 && c.hits.length === 1 && c.chance <= limit && !rival && !mixed) { put(a, b, 'split', { by: c.by, chance: c.chance }); again = true; }
+    else if (c.by !== 'sum' && H.length <= 12 || H.length <= 3 && c.chance <= .3) { c.x.hint = { kind: 'sum', sets: H.map(h => h.map(y => y.i)), by: c.by }; for (const h of H) for (const y of h) if (!y.hint) y.hint = { kind: 'part', of: c.x.i }; } } }
+
+  /* 4. what is left: a slip of the pen, a wrong sign, a line far away in time */
+  const digits = c => String(Math.abs(c)); const swapped = (p, q) => { const s = digits(p), t = digits(q); if (s.length !== t.length || s === t) return false; for (let i = 0; i + 1 < s.length; i++) if (s[i] !== s[i + 1] && s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2) === t) return true; return false; };
+  const slip = (p, q) => { if (Math.sign(p) !== Math.sign(q)) return p === -q ? 'sign' : null; if (swapped(p, q)) return 'swap'; const s = digits(p), t = digits(q); if (p === q * 100 || q === p * 100 || p === q * 10 || q === p * 10) return 'point'; if (s.length === t.length && [...s].filter((c, i) => c !== t[i]).length === 1) return 'digit'; return Math.abs(p - q) <= Math.abs(p) * .05 ? 'close' : null; };
+  const C = []; for (const a of freeA()) for (const b of freeB()) { if (no(a, b)) continue; const g = gap(a, b), d = g === null ? 3 : Math.abs(g - lag), s = near(a, b), num = sameNo(a, b), round = a.amt % 500 === 0, far = g !== null && Math.abs(g) > win; const same = a.amt === b.amt, how = same ? null : slip(a.amt, b.amt);
+    if (s < 0 && !num) continue;
+    if (same && far && Math.abs(g) <= 100 && (num || s === 2)) C.push([d / 10, a, b, 'far', 'far']); else if (far) { if (num && how) C.push([1, a, b, 'near', how]); }
+    else if (num && (how || s === 2)) C.push([0, a, b, 'near', how || 'other']); else if (how === 'swap' && (s || d <= 3)) C.push([s ? 1 : 3 + d / 5, a, b, 'near', how]); else if (how === 'sign' && (s || d <= (round ? 1 : 5))) C.push([s ? 1 : 3 + d / 5, a, b, 'near', how]); else if (s === 2 && how && d <= 5 && how !== 'close') C.push([2, a, b, 'near', how]); else if (s === 2 && how === 'close' && d <= 3) C.push([3, a, b, 'near', how]); }
+  C.sort((p, q) => p[0] - q[0]); for (const [r, a, b, kind, how] of C) { if (a.g || b.g) continue; const other = C.filter(c => (c[1] === a) !== (c[2] === b) && !c[1].g && !c[2].g && c[0] <= r + .5); if (other.length) { if (!a.hint) a.hint = { kind: 'like', to: b.i, how }; if (!b.hint) b.hint = { kind: 'like', to: a.i, how }; continue; } put([a], [b], kind, { by: how }); }
+  for (const r of [...freeA(), ...freeB()]) if (!r.hint) for (const g of groups) if (g.kind === 'either' && (r.side ? g.a.length > g.b.length : g.b.length > g.a.length)) { const o = (r.side ? A[g.a[0]] : B[g.b[0]]), [a, b] = r.side ? [o, r] : [r, o], h = slip(a.amt, b.amt), d = gap(a, b); if (h && (h !== 'close' || Math.abs(a.amt - b.amt) <= 100 && near(a, b) === 2) && (near(a, b) || h === 'swap' || h === 'sign') && (d === null || Math.abs(d) <= win)) { r.hint = { kind: 'slip', how: h, a: g.a, b: g.b }; break; } }
+  for (const a of freeA()) for (const b of freeB()) if (a.amt === b.amt && !a.hint && !b.hint && !no(a, b) && Math.abs(gap(a, b) || 0) <= win) { a.hint = { kind: 'like', to: b.i }; b.hint = { kind: 'like', to: a.i }; }
+  /* one digit apart and part of the name; or the only two lines of this amount, weeks apart */
+  for (const a of freeA()) for (const b of freeB()) { if (a.hint || b.hint || no(a, b) || near(a, b) < 1 || Math.abs(gap(a, b) || 0) > 5) continue; const how = slip(a.amt, b.amt); if (how && how !== 'close') { a.hint = { kind: 'like', to: b.i, how, part: true }; b.hint = { kind: 'like', to: a.i, how, part: true }; } }
+  { const MA = byAmt(freeA()), MB = byAmt(freeB()); for (const [k, x] of MA) { const y = MB.get(k); if (!y || x.length > 1 || y.length > 1 || x[0].hint || y[0].hint || no(x[0], y[0]) || near(x[0], y[0]) < 0) continue; const g = Math.abs(gap(x[0], y[0]) || 0); if (g > win && g <= 100 || g >= 355 && g <= 375 && near(x[0], y[0]) === 2) { /* the old year, typed in January */ x[0].hint = { kind: 'like', to: y[0].i, far: g }; y[0].hint = { kind: 'like', to: x[0].i, far: g }; } } }
+  for (const a of freeA()) for (const b of freeB()) if (a.amt && a.amt === -b.amt && !a.hint && !b.hint && !no(a, b) && near(a, b) >= 0 && Math.abs(gap(a, b) || 0) <= win) { a.hint = { kind: 'like', to: b.i, how: 'sign', one: true }; b.hint = { kind: 'like', to: a.i, how: 'sign', one: true }; }
+  /* close to a line that already has a partner: then one of the lines of that amount may stand there twice */
+  for (const r of [...freeA(), ...freeB()]) if (!r.hint) { let best = null; for (const o of r.side ? A : B) { if (!o.g || o.g.kind === 'split' || o.g.kind === 'hand') continue; const [a, b] = r.side ? [o, r] : [r, o], weak = ['date', 'many', 'part'].includes(o.g.by), h = a.amt === b.amt ? (weak ? 'equal' : null) : slip(a.amt, b.amt), d = Math.abs(gap(a, b) || 0), s = near(a, b); if (h && h !== 'close' && d <= win && (s > 0 || s === 0 && (h === 'equal' || d <= 3 && (h === 'swap' || h === 'sign'))) && !no(a, b) && (!best || d < best.d)) best = { d, o, h }; } if (best) r.hint = { kind: 'taken', to: best.o.i, how: best.h }; }
+  /* a larger line of the other list is open on these days, and the open lines here could fill it: not settled, so it is said */
+  for (const [L, R] of [[freeA(), freeB()], [freeB(), freeA()]]) for (const x of L) { const F = R.filter(y => { const [a, b] = x.side ? [y, x] : [x, y], g = gap(a, b); return Math.abs(y.amt) < Math.abs(x.amt) && !no(a, b) && near(a, b) >= 0 && (g === null || Math.abs(g - lag) <= 5); }), same = F.filter(y => Math.sign(y.amt) === Math.sign(x.amt)), fee = F.filter(y => Math.sign(y.amt) !== Math.sign(x.amt) && Math.abs(y.amt) <= Math.abs(x.amt) * .1 && same.some(z => z.day === y.day)); const kin = same.filter(y => (x.side ? near(y, x) : near(x, y)) > 0); const fam = new Map(); for (const y of same) fam.set(y.fam, (fam.get(y.fam) || []).concat(y)); const crowd = [...fam.values()].some(l => l[0].fam && l.length > 1 && Math.abs(l.reduce((s, y) => s + y.amt, 0)) * 2 >= Math.abs(x.amt)); if (kin.length < 2 && !crowd && (same.length < 2 || Math.abs(same.reduce((s, y) => s + y.amt, 0)) < Math.abs(x.amt))) continue; if (!x.hint) x.hint = { kind: 'open', n: same.length }; for (const y of [...same, ...fee]) if (!y.hint) y.hint = { kind: 'open', of: x.i }; }
+  /* 5. only in one list; and is it a copy of a line beside it? */
+  for (const L of [A, B]) for (const r of L) if (!r.g) { const twin = L.find(o => o !== r && o.amt === r.amt && o.g && o.g.kind !== 'only' && (o.fam === r.fam && o.fam || o.n.some(x => r.n.includes(x))) && (o.day === null || r.day === null || Math.abs(o.day - r.day) <= 5)); put(r.side ? [] : [r], r.side ? [r] : [], 'only', { hint: r.hint, ...(twin ? { twin: twin.i } : {}) }); }
+  const sum = L => L.reduce((s, r) => s + r.amt, 0), total = { bank: sum(A), books: sum(B) }; total.diff = total.bank - total.books; total.explained = groups.reduce((s, g) => s + g.diff, 0);
+  return { groups, total, lag };
+}
+/* do the books write money in with the other sign? */
+function turned(bank, books) { const m = new Map(); for (const r of bank) { const k = r.amt; m.set(k, (m.get(k) || 0) + 1); } let same = 0, other = 0; const s = new Map(m), o = new Map(m); for (const r of books) { if (s.get(r.amt) > 0) { same++; s.set(r.amt, s.get(r.amt) - 1); } if (o.get(-r.amt) > 0) { other++; o.set(-r.amt, o.get(-r.amt) - 1); } } return { flip: other > same, same, other }; }
+root.run = (a, b, o) => { const flip = o.flip === null || o.flip === undefined ? turned(a, b).flip : o.flip; if (flip) b = b.map(r => ({ ...r, amt: -r.amt || 0 })); return { ...match(a, b, o), flip }; };
+root.Match = { match, turned, words, alike };
+if (typeof module !== 'undefined') module.exports = root.Match;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>/* amounts and dates as people write them. Taken from our own free tool which-invoices/read.js */
+(function (root) {
+'use strict';
+// Turns pasted lines into invoices: what each column is, which comma is a comma, which rows are not invoices.
+const CURRENCY = /[$€£¥₹₪₺₩₽฿]|\b(?:USD|EUR|GBP|CAD|AUD|NZD|CHF|SEK|NOK|DKK|PLN|CZK|HUF|RON|ZAR|AED|SAR|QAR|KWD|BHD|OMR|JOD|EGP|ILS|TRY|INR|PKR|SGD|HKD|MYR|THB|PHP|IDR|JPY|CNY|MXN|BRL)\b|\b(?:C|A|US|CA|AU|NZ|HK|S|R|MX)(?=\$)|\bkr\b|\bz\u0142|\bRs\.?/gi;
+const NUMBER = /^\d{1,3}(?:([.,'\u2019 ])\d{3})(?:\1\d{3})*(?:[.,]\d{1,4})?$|^\d+(?:[.,]\d{1,4})?$|^[.,]\d{1,4}$|^\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d{1,4})?$/;
+
+// "(1,240.00)", "1.240,00-", "$ 85", "120.50 CR" -> the digits as written, and the sign
+function bare(text) {
+  let t = String(text).replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/[\u2212\u2013\u2014]/g, '-').trim(), minus = false;
+  if (!/\d/.test(t)) return null;
+  t = t.replace(CURRENCY, '').trim();
+  if (/^\(.*\)\s*(?:CR)?$/i.test(t)) t = t.replace(/\s*CR$/i, '');
+  if (/^\(.*\)$/.test(t)) { minus = true; t = t.slice(1, -1).trim() }
+  if (/[\d)]\s*CR$/i.test(t)) { minus = !minus; t = t.replace(/\s*CR$/i, '') } else t = t.replace(/\s*DR$/i, '');
+  if (/^-/.test(t) || /-$/.test(t)) { minus = !minus; t = t.replace(/^-\s*|\s*-$/g, '') } else t = t.replace(/^\+\s*/, '');
+  t = t.trim();
+  return NUMBER.test(t) ? { t, minus } : null;
+}
+// Which sign stands before the cents? Read from all amounts together; null when nothing settles it.
+function decimalOf(texts) {
+  let dot = 0, comma = 0;
+  for (const x of texts) {
+    const b = bare(x); if (!b) continue; const t = b.t;
+    const d = t.lastIndexOf('.'), c = t.lastIndexOf(',');
+    if (d >= 0 && c >= 0) d > c ? dot += 5 : comma += 5;
+    else if (d >= 0) { if (t.indexOf('.') !== d) comma += 3; else if (t.length - d - 1 !== 3) dot += 2 }
+    else if (c >= 0) { if (t.indexOf(',') !== c) dot += 3; else if (t.length - c - 1 !== 3) comma += 2 }
+  }
+  return dot === comma ? null : dot > comma ? '.' : ',';
+}
+// "1.200" and "500": nothing but groups of three behind the sign, so it parts the thousands.
+const THREE = /\b(?:KWD|BHD|OMR|JOD|TND|IQD|LYD)\b/i;
+function grouped(texts) {
+  const t = texts.map(bare).filter(Boolean).map(b => b.t).filter(x => /^\d+[.,]\d{3}$/.test(x)); if (!t.length || texts.some(x => THREE.test(x))) return null;
+  if (t.some(x => /^0/.test(x) || /^\d{4,}/.test(x))) return /\./.test(t[0]) ? '.' : ',';
+  return t.every(x => x.includes('.')) ? ',' : t.every(x => x.includes(',')) ? '.' : null;
+}
+function money(text, decimal = '.') {
+  const b = bare(text); if (!b) return null;
+  // "12.50" in a list with decimal commas can't be 1,250: two digits behind the sign are cents.
+  const odd = /^\d+([.,])(\d{1,2}|\d{4})$/.exec(b.t); if (odd && odd[1] !== decimal) decimal = odd[1];
+  let t = b.t.replace(decimal === '.' ? /[,'\u2019 ]/g : /[.'\u2019 ]/g, ''); const i = t.lastIndexOf(decimal);
+  if (i !== t.indexOf(decimal)) return null;
+  const whole = i < 0 ? t : t.slice(0, i), part = i < 0 ? '' : t.slice(i + 1);
+  return { minus: b.minus, whole: whole.replace(/^0+(?=\d)/, '') || '0', part };
+}
+const units = (m, places) => { const v = Number(m.whole + m.part.padEnd(places, '0')); return m.minus && v ? -v : v };
+
+const MONTHS = { jan: 1, ene: 1, gen: 1, feb: 2, fev: 2, mar: 3, maa: 3, mrt: 3, apr: 4, avr: 4, abr: 4, may: 5, mai: 5, mei: 5, mag: 5, jun: 6, juin: 6, giu: 6, jul: 7, juil: 7, lug: 7, aug: 8, aou: 8, ago: 8, sep: 9, sept: 9, set: 9, oct: 10, okt: 10, ott: 10, out: 10, nov: 11, dec: 12, dez: 12, dic: 12 };
+const plain = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function dateParts(text) {
+  const t = plain(text).trim().replace(/[ T]\d{1,2}:\d{2}.*$/, '').replace(/ de /gi, ' '); let m;
+  if (m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(t)) return { y: +m[1], a: +m[2], b: +m[3], fixed: 'md' };
+  if (m = /^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4}|\d{2})$/.exec(t)) return { y: year(m[3]), a: +m[1], b: +m[2] };
+  if (m = /^(?:[a-z]{3,9},? )?(\d{1,2})(?:st|nd|rd|th)?[-/. ]+([a-z]{3,9})\.?,?[-/. ]+(\d{4}|\d{2})$/i.exec(t)) return named(m[2], m[1], m[3]);
+  if (m = /^(?:[a-z]{3,9},? )?([a-z]{3,9})\.?[-/. ]+(\d{1,2})(?:st|nd|rd|th)?,?[-/. ]+(\d{4}|\d{2})$/i.exec(t)) return named(m[1], m[2], m[3]);
+  return null;
+}
+const year = y => y.length === 2 ? 2000 + +y : +y;
+const named = (name, day, y) => { const w = name.toLowerCase(), k = MONTHS[w.slice(0, 4)] || MONTHS[w.slice(0, 3)]; return k ? { y: year(y), a: k, b: +day, fixed: 'md' } : null };
+const real = (y, m, d) => { if (m < 1 || m > 12 || d < 1) return null; const t = Date.UTC(y, m - 1, d); return new Date(t).getUTCDate() === d ? t : null };
+// Reads a column of dates. Day first or month first is settled by the column; `unsure` when nothing settles it.
+function dates(texts, force) {
+  const p = texts.map(dateParts), loose = p.filter(x => x && !x.fixed);
+  const dayFirst = loose.some(x => x.a > 12), monthFirst = loose.some(x => x.b > 12);
+  const at = day => p.map(x => !x ? null : x.fixed || !day ? real(x.y, x.a, x.b) : real(x.y, x.b, x.a));
+  const steps = v => { let up = 0, down = 0, last = null; for (const x of v) { if (x === null) continue; if (last !== null) x > last ? up++ : x < last && down++; last = x } return Math.min(up, down) };
+  let day = dayFirst && !monthFirst, unsure = false;
+  if (loose.length && dayFirst === monthFirst) {
+    const a = steps(at(false)), b = steps(at(true));
+    if (a !== b) day = b < a;          // the order of the lines is a hint, not a proof
+    else if (texts.every((t, i) => !p[i] || p[i].fixed || /^\s*\d{1,2}\.\s?\d{1,2}\./.test(t))) day = true; // 02.11.2026: with points the day stands first
+    unsure = loose.some(x => x.a !== x.b);
+  }
+  if (force !== undefined && unsure) day = force;
+  return { at: at(day), dayFirst: day, unsure };
+}
+
+function cells(line, mark) {
+  if (mark !== ',' && mark !== ';' && mark !== '\t' && mark !== '|') return line.trim().split(mark);
+  const out = []; let cell = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === '"') { if (line[i + 1] === '"') { cell += '"'; i++ } else q = false } else cell += c }
+    else if (c === '"' && !cell.trim()) { q = true; cell = '' } else if (c === mark) { out.push(cell.trim()); cell = '' } else cell += c;
+  }
+  out.push(cell.trim());
+  if (mark === '|' && out.length > 2 && !out[0] && !out[out.length - 1]) return out.slice(1, -1);
+  return out;
+}
+
+root.Lines = { bare, decimalOf, money, dates, dateParts, plain, CURRENCY }; if (typeof module !== 'undefined') module.exports = root.Lines;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* reads the cells of an .xlsx file. Taken from our own free tools (lookup/inflate.js, lookup/book.js). */
+(function (root) {
+'use strict';
+// Own inflate: keeps what it has unpacked when the data ends badly, as PDF readers do. The browser's
+// DecompressionStream throws everything away on a wrong checksum or a byte too many, and the script stays hidden.
+const LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+const LX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+const DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+const DX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+const CO = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+function table(len) {
+  const count = new Uint16Array(16), off = new Uint16Array(16), sym = new Uint16Array(len.length);
+  for (const l of len) count[l]++;
+  count[0] = 0;
+  for (let i = 1; i < 16; i++) off[i] = off[i - 1] + count[i - 1];
+  len.forEach((l, i) => { if (l) sym[off[l]++] = i; });
+  return { count, sym };
+}
+function inflate(src, room, raw = false) {
+  let p = (!raw && src.length > 1 && (src[0] & 15) === 8 && ((src[0] << 8) | src[1]) % 31 === 0) ? 2 : 0, bit = 0, n = 0, cut = false, whole = false;
+  let out = new Uint8Array(Math.min(room, Math.max(1024, src.length * 4)));
+  const END = {};
+  const b1 = () => { if (p >= src.length) throw END; const v = (src[p] >> bit) & 1; if (++bit === 8) { bit = 0; p++; } return v; };
+  const bits = k => { let v = 0; for (let i = 0; i < k; i++) v |= b1() << i; return v; };
+  const put = v => { if (n >= room) { cut = true; throw END; } if (n === out.length) { const g = new Uint8Array(Math.min(room, n * 2)); g.set(out); out = g; } out[n++] = v; };
+  const next = t => { let code = 0, first = 0, index = 0; for (let l = 1; l < 16; l++) { code |= b1(); const c = t.count[l]; if (code - first < c) return t.sym[index + code - first]; index += c; first = (first + c) << 1; code <<= 1; } throw END; };
+  try {
+    for (let last = 0; !last;) {
+      last = b1(); const type = bits(2);
+      if (type === 0) {
+        if (bit) { bit = 0; p++; }
+        if (p + 4 > src.length) throw END;
+        let k = src[p] | (src[p + 1] << 8); p += 4;
+        while (k--) { if (p >= src.length) throw END; put(src[p++]); }
+      } else if (type < 3) {
+        let lt, dt;
+        if (type === 1) {
+          lt = table(Array.from({ length: 288 }, (_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8)); dt = table(Array(30).fill(5));
+        } else {
+          const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, cl = Array(19).fill(0), len = [];
+          for (let i = 0; i < nc; i++) cl[CO[i]] = bits(3);
+          const ct = table(cl);
+          while (len.length < nl + nd) {
+            const s = next(ct);
+            if (s < 16) len.push(s);
+            else { const v = s === 16 ? len[len.length - 1] ?? 0 : 0; let r = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7); while (r--) len.push(v); }
+          }
+          lt = table(len.slice(0, nl)); dt = table(len.slice(nl, nl + nd));
+        }
+        for (let s; (s = next(lt)) !== 256;) {
+          if (s < 256) { put(s); continue; }
+          s -= 257; if (s > 28) throw END;
+          let k = LB[s] + bits(LX[s]); const d = next(dt); if (d > 29) throw END;
+          const back = DB[d] + bits(DX[d]); if (back > n) throw END;
+          while (k--) put(out[n - back]);
+        }
+      } else throw END;
+    }
+    whole = true;
+  } catch (e) { if (e !== END) throw e; }
+  return { data: out.subarray(0, n), cut, whole };
+}
+// Opens an .xlsx in memory and reads its cells, names and tables. No network, no library.
+const MAX_PART = 96 * 1024 * 1024, MAX_ALL = 256 * 1024 * 1024, ROWS = 1048576, COLS = 16384;
+
+// ---- the file
+const dec = b => new TextDecoder(b[0] === 0xff && b[1] === 0xfe ? 'utf-16le' : b[0] === 0xfe && b[1] === 0xff ? 'utf-16be' : 'utf-8').decode(b);
+const plain = s => s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi, (_, d, h, n) =>
+  n ? { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[n.toLowerCase()] : String.fromCodePoint(Math.min(0x10ffff, d ? +d : parseInt(h, 16))));
+const CRC = new Uint32Array(256).map((_, i) => { for (let k = 0; k < 8; k++) i = i & 1 ? 0xedb88320 ^ (i >>> 1) : i >>> 1; return i; });
+function crc32(b) { let c = -1; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+function unzip(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), u16 = o => v.getUint16(o, true), u32 = o => v.getUint32(o, true);
+  let e = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (u32(i) === 0x06054b50) { e = i; break; }
+  if (e < 0) return null;
+  const parts = new Map(), n = u16(e + 10); let o = u32(e + 16);
+  for (let i = 0; i < n && o + 46 <= b.length && u32(o) === 0x02014b50; i++) {
+    const nl = u16(o + 28), at = u32(o + 42), name = new TextDecoder().decode(b.subarray(o + 46, o + 46 + nl)).replace(/\\/g, '/').replace(/^\/+/, '');
+    if (at + 30 <= b.length && u32(at) === 0x04034b50) {
+      const from = at + 30 + u16(at + 26) + u16(at + 28);
+      parts.set(name.toLowerCase(), { method: u16(o + 10), body: b.subarray(from, from + u32(o + 20)), size: u32(o + 24), crc: u32(o + 16), secret: (u16(o + 8) & 1) === 1 });
+    }
+    o += 46 + nl + u16(o + 30) + u16(o + 32);
+  }
+  let room = MAX_ALL;
+  return {
+    has: p => parts.has(p.toLowerCase()),
+    text(p) {
+      const x = parts.get(p.toLowerCase());
+      if (!x || x.secret) return null;
+      let d = x.body;
+      if (x.method === 8) { const r = inflate(x.body, Math.min(MAX_PART, room), true); d = r.data; if (d.length < x.size) throw new Error('part cut short'); }
+      else if (x.method !== 0) return null;
+      if (crc32(d) !== x.crc) throw new Error('damaged part');
+      room -= d.length;
+      return dec(d);
+    },
+  };
+}
+const attr = (s, k) => { const m = new RegExp(`(?:^|\\s)(?:[\\w.-]+:)?${k}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(s); return m ? plain(m[1] ?? m[2]) : null; };
+const tag = (n, flags = 'g') => new RegExp(`<(?:[\\w.-]+:)?${n}(?=[\\s/>])((?:[^>"']|"[^"]*"|'[^']*')*?)(?:/>|>([\\s\\S]*?)</(?:[\\w.-]+:)?${n}\\s*>)`, flags);
+const opens = n => new RegExp(`<(?:[\\w.-]+:)?${n}(?=[\\s/>])((?:[^>"']|"[^"]*"|'[^']*')*?)/?>`, 'g');
+const texts = s => { let r = ''; for (const m of s.replace(tag('rPh'), '').matchAll(tag('t'))) r += plain(m[2] || ''); return r; };
+function rels(zip, part) {
+  const i = part.lastIndexOf('/'), dir = part.slice(0, i + 1), t = zip.text(`${dir}_rels/${part.slice(i + 1)}.rels`) || '', out = new Map();
+  for (const m of t.matchAll(opens('Relationship'))) {
+    const to = attr(m[1], 'Target') || '', path = [];
+    for (const s of (to.startsWith('/') ? to : dir + to).split('/')) if (s === '..') path.pop(); else if (s && s !== '.') path.push(s);
+    out.set(attr(m[1], 'Id'), { type: (attr(m[1], 'Type') || '').split('/').pop(), path: path.join('/') });
+  }
+  return out;
+}
+
+// ---- cells
+const colName = c => { let s = ''; for (c++; c; c = (c - 1) / 26 | 0) s = String.fromCharCode(65 + (c - 1) % 26) + s; return s; };
+const colNo = s => { let n = 0; for (const ch of s.toUpperCase()) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+const at = (r, c) => colName(c) + (r + 1);
+const key = (r, c) => r * COLS + c;
+const rangeName = g => g.r1 === g.r2 && g.c1 === g.c2 ? at(g.r1, g.c1) : g.all ? `${colName(g.c1)}:${colName(g.c2)}` : `${at(g.r1, g.c1)}:${at(g.r2, g.c2)}`;
+
+function outside(f, fn) { // apply fn to the parts of a formula that are not "text" or 'Sheet name'
+  return f.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'|[^"']+/g, p => p[0] === '"' || p[0] === "'" ? p : fn(p));
+}
+function shift(f, dr, dc) {
+  const C = (d, c) => d ? d + c : colName(colNo(c) + dc), R = (d, r) => d ? d + r : String(+r + dr);
+  return outside(f, p => p.replace(/(?<![\w.$])(\$?)([A-Z]{1,3})(\$?)(\d{1,7})(?![\w(!.])|(?<![\w.$])(\$?)([A-Z]{1,3}):(\$?)([A-Z]{1,3})(?![\w(!.])/g,
+    (_, a, c, b, r, a1, c1, a2, c2) => c ? C(a, c) + R(b, r) : `${C(a1, c1)}:${C(a2, c2)}`));
+}
+
+function isDate(fmt) { return /[dmyhs]/i.test(fmt.replace(/"[^"]*"|\\.|\[[^\]]*\]|_./g, '').split(';')[0].replace(/general|standard/i, '')); }
+function styles(zip, path) {
+  const t = path && zip.text(path), kinds = [];
+  if (!t) return kinds;
+  const own = new Map();
+  for (const m of t.matchAll(opens('numFmt'))) own.set(attr(m[1], 'numFmtId'), attr(m[1], 'formatCode') || '');
+  const xfs = tag('cellXfs', '').exec(t);
+  if (xfs) for (const m of (xfs[2] || '').matchAll(opens('xf'))) {
+    const id = attr(m[1], 'numFmtId') || '0', n = +id, f = own.get(id);
+    kinds.push(f !== undefined ? (isDate(f) ? 'date' : /%/.test(f) ? 'percent' : /[$€£¥₹₽₺₪₩]|[#0],[#0]|0\.0/.test(f) ? 'money' : '') : (n >= 14 && n <= 22) || (n >= 27 && n <= 36) || (n >= 45 && n <= 47) || (n >= 50 && n <= 58) ? 'date' : n === 9 || n === 10 ? 'percent' : (n >= 2 && n <= 8) || (n >= 37 && n <= 44) ? 'money' : '');
+  }
+  return kinds;
+}
+
+function readSheet(t, strings, kinds) {
+  const cells = new Map(), hidden = new Set(), shared = new Map();
+  let row = -1, maxR = -1, maxC = -1, col = -1;
+  const body = /<(?:[\w.-]+:)?sheetData(?=[\s>])[^>]*>/.exec(t), from = body ? body.index + body[0].length : t.length;
+  const end = t.slice(from).search(/<\/(?:[\w.-]+:)?sheetData\s*>/), data = t.slice(from, end < 0 ? t.length : from + end), rest = body ? t.slice(0, body.index) + (end < 0 ? '' : t.slice(from + end)) : t;
+  const re = /<(?:[\w.-]+:)?(row|c)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
+  const close = /<\/(?:[\w.-]+:)?c\s*>/g;
+  for (let m; (m = re.exec(data));) {
+    if (m[1] === 'row') {
+      const r = attr(m[2], 'r'); row = r ? +r - 1 : row + 1; col = -1;
+      if (/^(1|true)$/.test(attr(m[2], 'hidden') || '')) hidden.add(row);
+      continue;
+    }
+    const ref = /^([A-Z]+)(\d+)$/i.exec(attr(m[2], 'r') || '');
+    if (ref) { col = colNo(ref[1]); row = +ref[2] - 1; } else col++;
+    if (m[3]) continue;
+    close.lastIndex = re.lastIndex;
+    const z = close.exec(data); if (!z) break;
+    const inner = data.slice(re.lastIndex, z.index); re.lastIndex = close.lastIndex;
+    const type = attr(m[2], 't') || 'n', fm = tag('f', '').exec(inner), vm = tag('v', '').exec(inner);
+    let v = vm ? plain(vm[2] || '') : null, kind = 'n', f = null, block = null;
+    if (type === 's') { v = v === null ? '' : strings[+v] ?? ''; kind = 's'; }
+    else if (type === 'inlineStr') { const is = tag('is', '').exec(inner); v = is ? texts(is[2] || '') : ''; kind = 's'; }
+    else if (type === 'str') { v = v ?? ''; kind = 's'; }
+    else if (type === 'b') kind = 'b';
+    else if (type === 'e') kind = 'e';
+    else if (type === 'd') kind = 'd';
+    else v = v === null || v.trim() === '' ? null : +v;
+    if (fm) {
+      f = plain(fm[2] || '');
+      if (attr(fm[1], 't') === 'shared') {
+        const si = attr(fm[1], 'si');
+        if (f) shared.set(si, { f, row, col });
+        else { const s = shared.get(si); f = s ? shift(s.f, row - s.row, col - s.col) : ''; }
+      }
+      f = f.replace(/^\s*=/, '').trim(); if (attr(fm[1], 't') === 'array') block = attr(fm[1], 'ref') || 'one';
+    }
+    if (v === null && f === null) continue;
+    cells.set(key(row, col), { r: row, c: col, k: kind, v, f, fmt: kinds[+(attr(m[2], 's') || 0)] || '', ...(block ? { array: block } : {}) });
+    if (row > maxR) maxR = row; if (col > maxC) maxC = col;
+  }
+  return { cells, hidden, maxR, maxC, filtered: /<(?:[\w.-]+:)?filterColumn[\s>]/.test(rest), rest };
+}
+
+
+const DAY0 = 25569;
+function open(bytes) {
+  const zip = unzip(bytes); if (!zip) throw new Error('not a workbook'); const top = [...rels(zip, '').values()].find(r => r.type === 'officeDocument'), main = top ? top.path : 'xl/workbook.xml', wb = zip.text(main); if (!wb) throw new Error('no workbook inside');
+  const R = rels(zip, main), by = t => [...R.values()].find(r => r.type === t), st = by('sharedStrings'), strings = []; if (st) for (const m of (zip.text(st.path) || '').matchAll(tag('si'))) strings.push(texts(m[2] || '')); const kinds = styles(zip, by('styles')?.path), late = /date1904\s*=\s*"(1|true)"/i.test(wb) ? 1462 : 0, out = [];
+  for (const m of wb.matchAll(opens('sheet'))) { const r = R.get(attr(m[1], 'id')); if (!r || r.type !== 'worksheet') continue; const s = readSheet(zip.text(r.path) || '', strings, kinds), rows = []; for (const c of s.cells.values()) { const row = rows[c.r] || (rows[c.r] = []); let v = c.v; if (v === null || c.k === 'e') v = ''; else if (c.k === 'd') v = String(v).slice(0, 10); else if (c.k === 'n') v = c.fmt === 'date' && v > 59 && v < 80000 ? new Date(Math.floor(v + late - DAY0) * 864e5).toISOString().slice(0, 10) : Number.isInteger(v) ? String(v) : Math.abs(v * 100 - Math.round(v * 100)) < 1e-4 ? v.toFixed(2) : String(+v.toFixed(6)); row[c.c] = String(v); }
+    out.push({ name: attr(m[1], 'name') || 'Sheet', hidden: /hidden/i.test(attr(m[1], 'state') || ''), rows: Array.from(rows, x => Array.from(x || [], y => y ?? '')) }); }
+  return out.filter(s => s.rows.some(r => r.some(Boolean)));
+}
+root.Xlsx = { open }; if (typeof module !== 'undefined') module.exports = root.Xlsx;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* Bank vs Books: a file -> dated lines with an amount. Every line that is not used is named with the reason. */
+(function (root) {
+'use strict';
+const X = root.Xlsx || (typeof require !== 'undefined' && require('./xlsx.js')), L = root.Lines || (typeof require !== 'undefined' && require('./lines.js')), { bare, dates, dateParts, plain, decimalOf, money } = L;
+const share = (l, f) => l.length ? l.filter(f).length / l.length : 0;
+function text(b) { if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b); if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b); try { return new TextDecoder('utf-8', { fatal: true }).decode(b).replace(/^\ufeff/, ''); } catch { return new TextDecoder('windows-1252').decode(b); } }
+function csv(t, mark) { const R = []; let row = [], c = '', q = false; for (let i = 0; i < t.length; i++) { const x = t[i]; if (q) { if (x === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += x; } else if (x === '"' && !c.trim()) { q = true; c = ''; } else if (x === mark) { row.push(c.trim()); c = ''; } else if (x === '\n' || x === '\r') { if (x === '\r' && t[i + 1] === '\n') i++; row.push(c.trim()); R.push(row); row = []; c = ''; } else c += x; } if (c || row.length) { row.push(c.trim()); R.push(row); } return R; }
+function grid(t) { let best = null; for (const m of [',', ';', '\t', '|']) { const R = csv(t, m), n = {}; for (const r of R) if (r.length > 1) n[r.length] = (n[r.length] || 0) + r.length; const s = Math.max(0, ...Object.values(n)); if (!best || s > best.s) best = { s, R }; } return best.R; }
+const unx = s => s.replace(/&(amp|lt|gt|quot|apos|nbsp);/g, (_, n) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }[n])).replace(/&#(x[0-9a-f]{1,6}|\d{1,7});/gi, (m, n) => { const c = n[0] === 'x' || n[0] === 'X' ? parseInt(n.slice(1), 16) : +n; return c >= 32 && c < 0x110000 ? String.fromCodePoint(c) : ' '; }).trim();
+function ofx(t) { const out = [['Date', 'Amount', 'Name', 'Memo', 'Number']]; for (const b of t.split(/<STMTTRN>/i).slice(1)) { const x = b.split(/<\/STMTTRN>|<\/BANKTRANLIST>/i)[0], g = k => { const m = new RegExp(`<${k}>([^<\\r\\n]*)`, 'i').exec(x); return m ? unx(m[1]) : ''; }, d = g('DTPOSTED'); out.push([d ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : '', g('TRNAMT'), g('NAME') || g('PAYEE'), g('MEMO'), g('CHECKNUM') || g('REFNUM')]); } return out; }
+function qif(t) { const out = [['Date', 'Amount', 'Name', 'Memo', 'Number']]; let r = {}; for (const l of t.split(/\r?\n|\r/)) { if (l[0] === '^') { if (r.T || r.U) out.push([(r.D || '').replace(/'\s*(\d\d?)$/, (_, y) => '/' + (y.length < 2 ? '0' + y : y)).replace(/\s/g, ''), r.T || r.U, r.P || '', r.M || '', r.N || '']); r = {}; } else if (l[0] !== '!' && l) r[l[0]] = r[l[0]] || l.slice(1).trim(); } return out; }
+/* bytes -> the tables in the file */
+function open(name, b) {
+  if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) throw new Error('pdf'); if (b[0] === 0x50 && b[1] === 0x4b) return X.open(b); if (b[0] === 0xd0 && b[1] === 0xcf) throw new Error('oldxls');
+  const t = text(b); if (/<OFX>|<STMTTRN>/i.test(t)) return [{ name, rows: ofx(t), kind: 'ofx' }]; if (/^\s*!(Type|Account|Option)/i.test(t)) return [{ name, rows: qif(t), kind: 'qif' }]; if (/^\s*<(!doctype|html|\?xml)/i.test(t)) throw new Error('page'); if (t.includes('\u0000')) throw new Error('unknown'); return [{ name, rows: grid(t) }];
+}
+const HEAD = {
+  date: [/^(posted|posting|transaction|trans|booking|value|entry|effective|txn|gl|doc(ument)?|payment|invoice)?\.? ?date$/i, /\bdate\b|\bposted\b|datum|fecha|^data\b/i],
+  balance: [/balance|saldo|solde|running/i],
+  out: [/withdraw|paid out|money out|^out$|payments? out|spent|charges?\b|debits?\b|belastung|lastschrift|\bsoll\b|debe|\bdare\b|ausgang|disbursement/i, /^(cash|total) (out|paid)$|^payments?$|^expenses?$|^expenditures?$|^outgoings?$|^paid$|^(amount )?out\b/i], in: [/deposits?\b|paid in|money in|^in$|receiv|credits?\b|gutschrift|\bhaben\b|haber|\bavere\b|eingang|receipts?\b/i, /^cash in$|^incomes?$|^incomings?$|^revenue$|^(amount )?in\b/i],
+  amount: [/^(net |transaction |total |gross )?amount\b|^amt|betrag|montant|import[eo]|bedrag/i, /\b(amount|value|total|gross|net|sum)\b/i],
+  ref: [/\b(check|cheque|chk|ref|reference|num|number|no|nr|doc|document|invoice|voucher)\b\.?|#/i], type: [/^(type|dr\/?cr|d\/c|cr\/?dr|debit\/credit|transaction type|details)$/i], text: [/description|name|payee|memo|details|narrative|particulars|merchant|customer|vendor|supplier|contact|text|buchungstext|libell|concept/i], status: [/^(transaction |payment )?(status|state)$/i], fee: [/^(transaction |processing |paypal )?fees?( amount)?$/i], junk: [/^card\b|account|category|split|class|location|status|currency|clr|cleared|routing|sort code|tax|vat/i] };
+const is = (k, h) => HEAD[k].findIndex(x => x.test(h)) + 1;
+/* what is each column? */
+function columns(rows, side) {
+  rows = rows.map((r, i) => ({ r, line: i + 1 })).filter(x => x.r.some(c => String(c).trim())); const wide = rows.reduce((m, x) => Math.max(m, x.r.length), 0); for (const x of rows) while (x.r.length < wide) x.r.push('');
+  let head = null, at = -1; const score = r => { const f = r.filter(Boolean); if (f.length < 2 || f.some(c => dateParts(c)) || share(f, c => bare(c) !== null) > .3) return 0; let s = 0; for (const k of ['date', 'amount', 'in', 'out', 'balance', 'text', 'ref']) if (f.some(c => is(k, plain(c)))) s++; return s; };
+  for (let i = 0; i < Math.min(40, rows.length); i++) { const s = score(rows[i].r); if (s >= 2 && (at < 0 || s > score(rows[at].r))) at = i; } const above = at > 0 ? rows.slice(0, at) : []; if (at >= 0) { head = rows[at].r.map(c => plain(c).trim()); rows = rows.slice(at + 1); }
+  const K = Array.from({ length: wide }, (_, k) => k), col = K.map(k => rows.map(x => x.r[k]).filter(c => String(c).trim())), h = k => head ? head[k] : '', isDate = K.map(k => col[k].length > 0 && share(col[k], c => dateParts(c) !== null) >= .6), isMoney = K.map(k => !isDate[k] && col[k].length > 0 && share(col[k], c => bare(c) !== null) >= .7);
+  const pick = (ks, f) => ks.map(k => [f(k), k]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[1])[0] ?? -1, rank = (k, q) => { const n = is(q, h(k)); return n ? 10 - 3 * n : 0; };
+  const A = { date: pick(K.filter(k => isDate[k]), k => 1 + rank(k, 'date') + col[k].length / Math.max(1, rows.length) - (/due/i.test(h(k)) ? 6 : 0) + (/complet/i.test(h(k)) ? 2 : 0)), amount: -1, in: -1, out: -1, type: -1, ref: -1, text: [] };
+  const dec = K.map(k => isMoney[k] ? decimalOf(col[k]) || '.' : '.'), val = (x, k) => { const m = money(x.r[k], dec[k]); return m ? (m.minus ? -1 : 1) * Math.round(+(m.whole + '.' + (m.part || '0')) * 100) : null; };
+  const runs = k => { const V = rows.filter(x => val(x, k) !== null); if (V.length < 4) return false; return K.some(j => j !== k && isMoney[j] && [1, -1].some(way => [1, -1].some(sg => share(V.slice(1), (x, i) => { const p = V[i], now = way > 0 ? x : p, from = way > 0 ? p : x, a = val(now, j); return a && Math.abs(val(now, k) - val(from, k) - sg * a) <= 1; }) >= .45))); };
+  const cents = k => share(col[k], c => /[.,]\d{1,2}\D*$/.test(c) || /[$€£]/.test(c)), M = K.filter(k => isMoney[k] && !is('balance', h(k)) && !(is('ref', h(k)) && !is('amount', h(k)) && !is('in', h(k)) && !is('out', h(k))) && !(is('junk', h(k)) && !is('amount', h(k))) && !(!head && runs(k)));
+  const body = rows.filter(x => !(x.r.some(c => TOTAL.test(plain(c))) && !(A.date >= 0 && dateParts(x.r[A.date]))) && !OPEN.test(x.r.join('  ')));
+  const o = pick(M, k => is('out', h(k)) && !(is('in', h(k)) && is('out', h(k))) ? 6 - is('out', h(k)) : 0), both = (a, b) => body.some(x => val(x, a)) && body.some(x => val(x, b)) && share(body.filter(x => val(x, a) || val(x, b)), x => val(x, a) && val(x, b)) < .1;
+  const n = pick(M, k => k === o ? 0 : is('in', h(k)) && !is('out', h(k)) ? 6 - is('in', h(k)) : o >= 0 && /^payments?$/i.test(h(k)) && /charge/i.test(h(o)) && both(o, k) ? 1 : 0); /* a card register: Charge and Payment */
+  if (o >= 0 && n >= 0 && share(body.filter(x => val(x, o) || val(x, n)), x => val(x, o) && val(x, n)) < .1) { A.out = o; A.in = n; if (side === 'books' && /debit|soll|debe|dare/i.test(h(o)) && /credit|haben|haber|avere/i.test(h(n))) { A.out = n; A.in = o; } }
+  else { A.amount = pick(M, k => 1 + rank(k, 'amount') + (/^net\b/i.test(h(k)) && K.some(j => /^gross\b/i.test(h(j))) ? 9 : 0) - (is('fee', h(k)) ? 9 : 0) + 3 * cents(k) + col[k].length / Math.max(1, rows.length) - (share(col[k], c => !/[1-9]/.test(c)) > .6 ? 9 : 0)); if (!head) { const S = M.filter(k => cents(k) > .3); for (const a of S) for (const b of S) if (a < b && A.in < 0 && col[a].length + col[b].length <= rows.length * 1.05 && both(a, b)) { A.out = a; A.in = b; A.amount = -1; } } }
+  const T = K.filter(k => !isDate[k] && col[k].length && share(col[k], c => /^(dr|cr|d|c|debit|credit|in|out|deposit|withdrawal)$/i.test(c.trim())) >= .9); if (A.amount >= 0 && T.length && !rows.some(x => (val(x, A.amount) || 0) < 0)) A.type = T[0];
+  const used = k => [A.date, A.amount, A.in, A.out, A.type].includes(k) || is('balance', h(k)) || isDate[k]; A.ref = pick(K.filter(k => !used(k) && col[k].length && share(col[k], c => /\d/.test(c)) >= .5 && Math.max(...col[k].map(c => c.length)) <= 40), k => is('ref', h(k)) && !/\bcards?\b|account|acct|routing|sort code|phone|\bzip\b|store/i.test(h(k)) ? 5 : !head && col[k].every(c => /^#?\d{3,8}$/.test(c.trim())) && col[k].length < rows.length && new Set(col[k]).size === col[k].length ? 3 : 0);
+  /* what never happened (reverted, declined), and a fee the balance proves was taken on top */
+  A.status = pick(K.filter(k => is('status', h(k)) && col[k].length), () => 1); A.fee = -1; const F = pick(K.filter(k => is('fee', h(k)) && isMoney[k] && k !== A.amount && rows.some(x => val(x, k))), () => 1), bal = pick(K.filter(k => is('balance', h(k)) && isMoney[k]), () => 1); let feeOpen = false;
+  if (F >= 0 && A.amount >= 0 && !/^net\b/i.test(h(A.amount))) { const V = rows.filter(x => val(x, A.amount) !== null && !(A.status >= 0 && undone(side).test(x.r[A.status].trim()))), chain = f => bal < 0 ? 0 : Math.max(...[1, -1].map(way => V.slice(1).filter((x, i) => { const p = V[i], now = way > 0 ? x : p, from = way > 0 ? p : x; return val(now, F) && Math.abs(val(now, bal) - val(from, bal) - val(now, A.amount) + f * Math.abs(val(now, F))) <= 1; }).length)); const w = chain(1), o0 = chain(0); if (w > o0) A.fee = F; else if (!o0) feeOpen = true; }
+  const dull = k => +(/^products?$/i.test(h(k)) || col[k].length > 2 && col[k].every(c => c === col[k][0])); /* the same words in every line name nobody */
+  A.text = K.filter(k => !used(k) && k !== A.ref && col[k].length && !isMoney[k] && !is('status', h(k)) && !(is('junk', h(k)) && !is('text', h(k))) && share(col[k], c => /\p{L}{2}/u.test(c)) > .3).sort((a, b) => dull(a) - dull(b) || is('type', h(a)) - is('type', h(b)) || a - b);
+  return { side, feeOpen, feeAt: F, rows, head, wide, at: A, above, names: K.map(k => head && head[k] || 'Column ' + (k + 1)), money: K.filter(k => isMoney[k]), dated: K.filter(k => isDate[k]) };
+}
+/* a payment that did not go through is no line; in the books only what was struck out */
+const undone = side => side === 'books' ? /^(void(ed)?|deleted|draft)$/i : /^(revert|declin|den(y|ied)|pending|fail|cancel|reject|expire|void|on hold|removed|unclaimed)/i;
+const TOTAL = /^\W*(grand |sub)?-?totals?\b|^\W*(sum|summe|gesamt|somme|suma|totale|totaal)\b/i, OPEN = /\b(beginning|opening|starting|previous|closing|ending|current|available) (ledger )?balance\b|balance (brought|carried) forward|^\W*balance forward/i;
+/* columns -> lines { line, day, amt, text, ref } and what was left out */
+function lines(t, o = {}) {
+  const A = { status: -1, fee: -1, ...t.at, ...(o.at || {}) }, order = o.dayFirst === undefined ? o.order : o.dayFirst, D = A.date >= 0 ? dates(t.rows.map(x => x.r[A.date]), order) : null, C = [A.amount, A.in, A.out].filter(k => k >= 0), style = o.decimal || decimalOf(t.rows.flatMap(x => C.map(k => x.r[k]))) || '.', out = [], left = t.above.map(x => ({ line: x.line, why: 'above', text: x.r.filter(Boolean).join('  ') }));
+  const P = o.places || 2, cent = s => { const m = money(s, style); if (!m) return null; if (m.part.length > P && /[1-9]/.test(m.part.slice(P))) return NaN; const v = Number(m.whole + m.part.padEnd(P, '0').slice(0, P)); return m.minus && v ? -v : v; }; 
+  /* a bank writes CR behind money in and DR behind money out; one of the two alone turns only its own lines */
+  const ends = q => A.amount >= 0 && t.side === 'bank' && t.rows.some(x => q.test(String(x.r[A.amount]).trim())), CR = ends(/\d\s*CR$/i), DR = ends(/\d\s*DR$/i), side = (v, c) => CR ? -v || 0 : DR && /\d\s*DR$/i.test(String(c).trim()) ? -Math.abs(v) : v;
+  const outs = A.amount < 0 && A.out >= 0 ? t.rows.map(y => cent(y.r[A.out] || '')).filter(Boolean) : [], plus = outs.filter(v => v > 0).length * 2 >= outs.length;
+  const dated = D ? D.at.filter(x => x !== null).length / Math.max(1, t.rows.length) : 0;
+  t.rows.forEach((x, i) => { const say = x.r.filter(Boolean).join('  '), no = why => left.push({ line: x.line, why, text: say }), txt = A.text.map(k => x.r[k]).filter((c, k, l) => c && l.indexOf(c) === k).join(' · ');
+    let v = null; if (A.amount >= 0) { v = cent(x.r[A.amount]); if (v && (CR || DR)) v = side(v, x.r[A.amount]); if (A.type >= 0 && v !== null && /^(dr|d|debit|out|withdrawal)$/i.test(x.r[A.type].trim())) v = -v; if (v !== null && A.fee >= 0) v -= Math.abs(cent(x.r[A.fee]) || 0); } else { const a = cent(x.r[A.in] || ''), b = cent(x.r[A.out] || ''); if (a !== null || b !== null) v = (a || 0) - (Number.isNaN(b) ? NaN : plus ? b || 0 : -(b || 0)); }
+    const written = C.some(k => String(x.r[k] || '').trim()), day = D && D.at[i] !== null ? D.at[i] / 864e5 : null; if (day === null && x.r.some(c => TOTAL.test(plain(c)))) return no('total'); if (OPEN.test(say)) return no('balance'); if (A.status >= 0 && undone(t.side).test(String(x.r[A.status] || '').trim())) return no('status'); if (Number.isNaN(v)) return no('places'); if (v === null) return no(written ? 'amount' : 'empty'); if (v === 0) return no('zero'); if (day === null && dated > .5) return no('date'); out.push({ line: x.line, day, amt: v, text: txt, ref: A.ref >= 0 ? x.r[A.ref] : '' }); });
+  const sign = (t.rows.slice(0, 50).flatMap(x => C.map(k => x.r[k])).join(' ').match(/[$€£¥₹]/) || [''])[0]; return { lines: out, left, style, unsure: !!(D && D.unsure && (order === undefined || o.dayFirst === undefined && !o.settled)), fee: !!(t.feeOpen && A.fee < 0 && A.amount === t.at.amount), dayFirst: !!(D && D.dayFirst), sign, at: A };
+}
+/* 01/12 can be January or December. The other list settles it: in which order do equal amounts stand on close days? */
+function settle(P) {
+  const G = P.map(p => lines(p.col, p.opt)), open = [0, 1].filter(k => G[k].unsure); if (!open.length) return [{}, {}];
+  const V = P.map((p, k) => open.includes(k) ? [false, true].map(d => ({ d, L: lines(p.col, { ...p.opt, order: d }).lines })) : [{ d: undefined, L: G[k].lines }]), all = [];
+  for (const a of V[0]) for (const b of V[1]) { const m = new Map(); for (const l of b.L) { const k = Math.abs(l.amt); m.has(k) ? m.get(k).push(l.day) : m.set(k, [l.day]); } let n = 0; for (const l of a.L) if ((m.get(Math.abs(l.amt)) || []).some(d => d !== null && l.day !== null && Math.abs(d - l.day) <= 10)) n++; const days = [a, b].map(v => v.L.map(l => l.day).filter(d => d !== null)); all.push({ a: a.d, b: b.d, n, wide: days.reduce((s, d) => s + (d.length ? Math.max(...d) - Math.min(...d) : 0), 0) }); }
+  all.sort((p, q) => q.n - p.n || p.wide - q.wide); /* as many either way: a list of one month, or always the 12th of a month? */
+  const few = Math.min(...open.map(k => new Set(G[k].lines.map(l => l.day)).size)), x = all[0], sure = all.slice(1).every(y => x.n >= 2 && x.n >= 2 * y.n || x.n >= y.n && x.wide * 4 < y.wide && few >= 4); return [x.a, x.b].map((d, k) => sure && open.includes(k) ? { order: d, settled: true } : {});
+}
+root.Read = { settle, open, columns, lines, text, grid }; if (typeof module !== 'undefined') module.exports = root.Read;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* Bank vs Books: the Excel workbook. Written by hand, no library. */
+(function (root) {
+'use strict';
+const enc = new TextEncoder();
+const T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) { /* {name, data} stored without packing */
+  const P = [], C = []; let at = 0; const d = new Date(), dt = ((d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate()) & 0xFFFF, tm = d.getHours() << 11 | d.getMinutes() << 5;
+  for (const f of files) { const n = enc.encode(f.name), b = typeof f.data === 'string' ? enc.encode(f.data) : f.data, c = crc(b), h = new DataView(new ArrayBuffer(30)), z = new DataView(new ArrayBuffer(46));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, c, true); h.setUint32(18, b.length, true); h.setUint32(22, b.length, true); h.setUint16(26, n.length, true);
+    z.setUint32(0, 0x02014b50, true); z.setUint16(4, 20, true); z.setUint16(6, 20, true); z.setUint16(8, 0x800, true); z.setUint16(12, tm, true); z.setUint16(14, dt, true); z.setUint32(16, c, true); z.setUint32(20, b.length, true); z.setUint32(24, b.length, true); z.setUint16(28, n.length, true); z.setUint32(42, at, true);
+    P.push(new Uint8Array(h.buffer), n, b); C.push(new Uint8Array(z.buffer), n); at += 30 + n.length + b.length; }
+  const size = C.reduce((s, x) => s + x.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+  const all = [...P, ...C, new Uint8Array(e.buffer)], out = new Uint8Array(all.reduce((s, x) => s + x.length, 0)); let o = 0; for (const x of all) { out.set(x, o); o += x.length; } return out;
+}
+const xml = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const col = n => { let s = ''; for (n++; n; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+/* cell kinds: text, {m: cents}, {d: iso}, {n: number}, {f: formula, m: cents} ; style 1 head, 2 money, 3 date, 4 wrapped, 5 good, 6 bad, 7 total */
+function sheet(head, rows, widths, freeze) {
+  const cell = (v, r, c, st) => { const a = col(c) + r; if (v === null || v === undefined || v === '') return ''; if (typeof v === 'string') return `<c r="${a}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`; if (v.d !== undefined) return v.d !== null ? `<c r="${a}" s="3"><v>${v.d + 25569}</v></c>` : ''; if (v.f) return `<c r="${a}" s="${v.s || 2}"><f>${xml(v.f)}</f><v>${(v.m || 0) / 100}</v></c>`; if (v.m !== undefined) return v.m === null ? '' : `<c r="${a}" s="${v.s || 2}"><v>${v.m / 100}</v></c>`; if (v.n !== undefined) return `<c r="${a}"><v>${v.n}</v></c>`; if (v.t !== undefined) return cell(v.t, r, c, v.s); return ''; };
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${freeze === 'tab' ? ' tabSelected="1"' : ''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${head.map((h, c) => cell(h, 1, c, 1)).join('')}</row>${rows.map((R, i) => `<row r="${i + 2}">${R.map((v, c) => cell(v, i + 2, c)).join('')}</row>`).join('')}</sheetData>${rows.length ? `<autoFilter ref="A1:${col(head.length - 1)}${rows.length + 1}"/>` : ''}</worksheet>`;
+}
+
+function xlsx({ S, L, facts: F, total: T, bal }) {
+  const HOW = { swap: 'two digits swapped', digit: 'one digit differs', point: 'decimal point', sign: 'money in on one list, money out on the other', close: 'close, not equal', other: 'same number, other amount' }, BY = { name: 'name', number: 'number', part: 'names agree in part', date: 'amount and date only', many: 'amount and date only', day: 'sum of one day', run: 'sum of lines in a row', sum: 'only set that adds up', hand: 'by hand' };
+  const word = g => g.kind === 'only' ? (g.hint ? 'No certain match' : g.a.length ? 'Only at the bank' : 'Only in the books') + (g.twin !== undefined ? ', entered twice?' : '') : g.kind === 'near' ? 'Amounts differ: ' + (HOW[g.by] || '') : g.kind === 'either' ? 'Not the same number of times' : g.kind === 'far' ? 'Same amount, but the dates are far apart' : g.kind === 'hand' && g.diff ? 'Matched by hand, but the amounts differ' : 'Agrees (' + (BY[g.by] || g.by) + ')'; const no = new Map(); let n = 0;
+  const G = F.G.slice().sort((p, q) => { const d = g => Math.min(...g.a.map(i => L(0)[i].day ?? 1e9), ...g.b.map(i => L(1)[i].day ?? 1e9)); return d(p) - d(q); }), side = (k, i) => { const l = i === undefined ? null : L(k)[i]; return l ? [{ d: l.day }, l.text, l.ref || '', { m: l.amt }] : ['', '', '', '']; };
+  const rows = g => { no.set(g, ++n); return Array.from({ length: Math.max(g.a.length, g.b.length) }, (_, k) => [{ n }, ...side(0, g.a[k]), ...side(1, g.b[k]), k ? '' : { m: g.diff }, { t: word(g), s: ['only', 'near', 'either', 'far'].includes(g.kind) || g.kind === 'hand' && g.diff ? 6 : 5 }]); };
+  const openG = G.filter(g => ['only', 'near', 'either', 'far'].includes(g.kind) || (g.kind === 'hand' && g.diff)), R1 = openG.flatMap(rows), R2 = G.filter(g => !openG.includes(g)).flatMap(rows), H = ['No.', 'Bank date', 'Bank text', 'Bank number', 'Bank amount', 'Book date', 'Book text', 'Book number', 'Book amount', 'Difference', 'Result'], w = [7, 12, 44, 14, 14, 12, 40, 14, 14, 13, 40];
+  const line = (t, m, f) => [t, f ? { f, m } : { m }], bothE = "SUM('To look at'!E:E)+SUM(Agree!E:E)", bothI = "SUM('To look at'!I:I)+SUM(Agree!I:I)";
+  const P = [line('Total of all bank lines', T.bank, bothE), line('Total of all book lines', T.books, bothI), line('Difference (bank minus books)', T.diff, 'B2-B3'), line('Only at the bank', F.dA), line('Only in the books', F.dB), line('Amounts that differ', F.dn), line('Not the same number of times', F.de), line('Matched by hand with a difference', F.dh), line('Unexplained difference', T.diff - F.dA - F.dB - F.dn - F.de - F.dh, 'ROUND(B4-SUM(B5:B9),2)')];
+  if (bal[0] !== null && bal[1] !== null) P.push(['', ''], line('Closing balance on the statement', bal[0]), line('Closing balance in the books', bal[1]), line('Adjusted bank balance (statement balance, adjusted for transactions only in your books)', bal[0] - F.dB, 'B12-B6'), line('Adjusted book balance (book balance, adjusted for transactions only at the bank and for amount differences)', bal[1] + F.dA + F.dn + F.de + F.dh, 'B13+B5+B7+B8+B9'), line('Left over from before these lists begin', bal[0] - F.dB - bal[1] - F.dA - F.dn - F.de - F.dh, 'ROUND(B14-B15,2)'));
+  P.push(['', ''], ['Bank list: ' + S[0].name + ', ' + L(0).length + ' lines', ''], ['Book list: ' + S[1].name + ', ' + L(1).length + ' lines' + (S[1].flip ? ' (money in and money out switched)' : ''), '']);
+  const WHY = { above: 'above the table', total: 'a total', balance: 'a balance', places: 'more than two decimals', amount: 'the amount could not be read', empty: 'no amount', zero: 'the amount is zero', date: 'no date', status: 'not completed' }, U = [0, 1].flatMap(k => S[k].got.left.map(l => [k ? 'Books' : 'Bank', { n: l.line }, WHY[l.why], l.text]));
+  const sheets = [['Summary', sheet(['Bank vs Books', 'Amount'], P, [58, 18], 'tab')], ['To look at', sheet(H, R1, w)], ['Agree', sheet(H, R2, w)], ['Not used', sheet(['List', 'Line', 'Why', 'Text'], U, [10, 8, 32, 90])]]; return pack(sheets);
+}
+function pack(S) {
+  const ns = 'http://schemas.openxmlformats.org/', rel = ns + 'officeDocument/2006/relationships';
+  const fonts = ['<font><sz val="11"/><name val="Calibri"/></font>', '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>', '<font><b/><sz val="11"/><color rgb="FF0B6B3A"/><name val="Calibri"/></font>', '<font><b/><sz val="11"/><color rgb="FFB3261E"/><name val="Calibri"/></font>'];
+  const xf = (n, f, b) => `<xf numFmtId="${n}" fontId="${f}" fillId="${b}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>`;
+  return zip([{ name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${S.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>` },
+    { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${rel}"><sheets>${S.map((s, i) => `<sheet name="${s[0]}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>` },
+    { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}package/2006/relationships">${S.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${rel}/styles" Target="styles.xml"/></Relationships>` },
+    { name: 'xl/styles.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${ns}spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00;\\-#,##0.00"/></numFmts><fonts count="4">${fonts.join('')}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1D39C4"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">${[xf(0, 0, 0), xf(0, 1, 2), xf(164, 0, 0), xf(14, 0, 0), xf(0, 0, 0), xf(0, 2, 0), xf(0, 3, 0)].join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
+    ...S.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: s[1] }))]);
+}
+root.Out = { xlsx, zip }; if (typeof module !== 'undefined') module.exports = root.Out;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* an invented month of an invented business */
+(function (root) {
+const bank = `Date,Description,Amount,Balance
+11/02,ACH CREDIT HARBOR DENTAL INV 1043,1850.00
+11/03,SHELL OIL 57442 TAMPA FL,-61.20
+11/03,OFFICE LANDLORD LLC RENT,-2400.00
+11/04,CHECK 2207,-318.00
+11/05,AMZN Mktp US*2K4AB9,-47.93
+11/06,DEPOSIT,1274.50
+11/09,STAPLES 00114 TAMPA FL,-128.45
+11/10,COMCAST CABLE COMM,-149.99
+11/10,ACH CREDIT NORTHSIDE CLINIC,3120.00
+11/12,GREEN LAWN CARE,-75.00
+11/12,STARBUCKS STORE 08812,-12.40
+11/13,WIRE FEE,-25.00
+11/16,ZOOM.US 888-799-9666,-15.99
+11/17,THE HOME DEPOT #0231,-263.17
+11/18,CHECK 2208,-940.00
+11/19,GREEN LAWN CARE,-75.00
+11/20,DEPOSIT,2085.25
+11/23,FPL DIRECT DEBIT ELEC PYMT,-212.36
+11/24,DELTA AIR 0062341,-418.60
+11/24,ACH CREDIT BLUE HERON REALTY,2750.00
+11/25,INTUIT *QBOOKS ONLINE,-35.00
+11/27,GEICO *AUTO,-164.00
+11/30,MONTHLY SERVICE FEE,-15.00
+11/30,SHELL OIL 57442 TAMPA FL,-58.75`, books = `Date,Num,Name,Memo,Debit,Credit
+11/01,INV-1043,Harbor Dental,Invoice payment,1850.00,
+11/02,,Office Landlord,November rent,,2400.00
+11/02,,Shell,Fuel,,61.20
+11/01,2207,Quill & Co,Printing,,318.00
+11/04,,Amazon,Office supplies,,47.93
+11/05,1101,Ana Reed,Sales receipt,410.00,
+11/05,1102,Max Stone,Sales receipt,389.50,
+11/05,1103,Lea Webb,Sales receipt,475.00,
+11/07,,Staples,Paper and toner,,124.85
+11/09,,Comcast,Internet,,149.99
+11/09,INV-1047,Northside Clinic,Invoice payment,3120.00,
+11/11,,Green Lawn Care,Garden,,75.00
+11/11,,Starbucks,Client meeting,,12.40
+11/15,,Zoom,Subscription,,15.99
+11/16,,Home Depot,Repairs,,263.17
+11/17,,Home Depot,Repairs,,263.17
+11/12,2208,Atlas Freight,Shipping,,940.00
+11/12,2209,Banyan School,Sponsorship,,500.00
+11/18,1108,Omar Hale,Sales receipt,985.25,
+11/19,1109,Pia Grant,Sales receipt,1100.00,
+11/22,,Florida Power & Light,Electricity,,212.36
+11/23,,Delta Air Lines,Flight,,418.60
+11/23,INV-1051,Blue Heron Realty,Invoice payment,2750.00,
+11/25,,QuickBooks,Subscription,,35.00
+11/26,,Geico,Car insurance,164.00,
+11/29,,Shell,Fuel,,58.75`;
+root.Sample = () => { const d = new Date(), y = d.getMonth() < 10 || (d.getMonth() === 10 && d.getDate() < 31) ? d.getFullYear() - 1 : d.getFullYear(), at = s => s.replace(/^11\/\d\d/gm, x => x + '/' + y), e = new TextEncoder(); return [{ name: 'Example bank list.csv', data: e.encode(at(bank.replace(',Balance', ''))) }, { name: 'Example book list.csv', data: e.encode(at(books)) }]; };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+(function () {
+'use strict';
+const $ = s => document.querySelector(s), S = [null, null], WHO = ['bank', 'books']; let res = null, links = [], apart = [], past = [], tab = 'look', sel = [new Set(), new Set()], bal = ['', ''], shown = {}, turn = 0, asking = 0;
+const el = (tag, at, ...kids) => { const e = document.createElement(tag); for (const k in at || {}) { const v = at[k]; if (v === null || v === undefined || v === false) continue; k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k === 'value' ? e.value = v : e.setAttribute(k, v === true ? '' : v); } e.append(...kids.flat(9).filter(x => x !== null && x !== undefined && x !== false)); return e; };
+const many = (n, w, ws) => n.toLocaleString('en-US') + ' ' + (n === 1 ? w : ws || w + 's'), money = c => (c < 0 ? '−' : '') + (Math.floor(Math.abs(c) / 100)).toLocaleString('en-US') + '.' + String(Math.abs(c) % 100).padStart(2, '0'), MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const date = d => { if (d === null || d === undefined) return ''; const x = new Date(d * 864e5); return MON[x.getUTCMonth()] + ' ' + x.getUTCDate(); }, say = t => { const [a, b] = String(t || '').split('Foot & Tie'); $('#say').replaceChildren(a, ...(b === undefined ? [] : [el('a', { href: 'https://loaitayem.github.io/fabroq-free-tools/foot-and-tie/', target: '_blank', rel: 'noopener' }, 'Foot & Tie'), b])); }, L = k => S[k].got.lines, sum = (k, ids) => ids.reduce((s, i) => s + L(k)[i].amt, 0);
+
+/* ---- the engine runs beside the page, so that the page never stands still ---- */
+let work, waits = new Map(), no = 0;
+function engine() { if (work) return work; const src = $('#w').textContent; try { const u = URL.createObjectURL(new Blob([src + '\nonmessage=e=>{const [n,a,b,o]=e.data;try{postMessage([n,run(a,b,o)])}catch(x){postMessage([n,null,String(x&&x.message||x)])}}'], { type: 'text/javascript' })), w = new Worker(u); w.onmessage = e => { const p = waits.get(e.data[0]); waits.delete(e.data[0]); if (p) e.data[1] ? p[0](e.data[1]) : p[1](new Error(e.data[2])); }; w.onerror = () => { for (const p of waits.values()) p[1](new Error('worker')); waits.clear(); }; work = (a, b, o) => new Promise((ok, bad) => { waits.set(++no, [ok, bad]); w.postMessage([no, a, b, o]); }); } catch { const s = document.createElement('script'); s.textContent = src; document.head.append(s); work = async (a, b, o) => run(a, b, o); } return work; }
+
+/* ---- files ---- */
+const WHY = { pdf: 'This is a PDF. Download the transactions from your bank’s website as a CSV, Excel or OFX file instead. If you only have the PDF statement, our free tool Foot & Tie can turn it into an Excel or CSV file.', oldxls: 'This is an old Excel file (.xls). Open it and save it as .xlsx or CSV.', page: 'This file is a saved web page. Download the transactions as a CSV or Excel file instead.' };
+async function take(file, side) { try { const data = file.data || new Uint8Array(await file.arrayBuffer()); put(file.name, data, side); } catch (e) { say(`${file.name}: ${WHY[e.message] || 'This file could not be read.'}`); } }
+function put(name, data, side) {
+  const all = Read.open(name, data).filter(t => t.rows.length > 1); if (!all.length) throw new Error('empty'); const seen = all.map(t => { const c = Read.columns(t.rows, WHO[side]); return { t, c, n: c.at.date >= 0 && (c.at.amount >= 0 || c.at.in >= 0) ? Read.lines(c).lines.length : 0 }; });
+  let k = seen.reduce((b, x, i) => x.n > seen[b].n ? i : b, 0); S[side] = { name, all, sheet: k, col: seen[k].c, opt: {}, flip: null }; if (!side && S[1] && !S[1].own) S[1].flip = null; links = []; apart = []; past = []; sel = [new Set(), new Set()]; tab = 'look'; res = null; read(side); say(''); if (!S[side].got.lines.length) { draw(); settings(side, true); } else go(); }
+function read() { const o = S[0] && S[1] ? Read.settle(S) : [{}, {}]; S.forEach((f, k) => { if (f) { f.auto = o[k]; f.got = Read.lines(f.col, { ...f.opt, ...o[k] }); } }); }
+async function go() {
+  draw(); if (!S[0] || !S[1] || !L(0).length || !L(1).length) return; const t = ++turn, big = L(0).length + L(1).length > 1200; if (big) say('Comparing…');
+  try { const r = await engine()(L(0).map(slim), L(1).map(slim), { links, apart, flip: S[1].flip }); if (t !== turn) return; if (S[1].flip === null) S[1].flip = r.flip; for (const l of L(1)) if (!!l.turned !== !!r.flip) { l.amt = -l.amt || 0; l.turned = !!r.flip; } res = r; if (big) say(''); draw(); } catch (e) { if (t === turn) say('The lists could not be compared: ' + e.message); }
+}
+const slim = l => ({ day: l.day, amt: l.turned ? -l.amt || 0 : l.amt, text: l.text, ref: l.ref });
+
+/* ---- first screen ---- */
+function half(side) { const f = S[side], b = side === 0, over = v => e => { e.preventDefault(); e.currentTarget.classList.toggle('over', v); };
+  return el('div', { class: 'half ' + WHO[side], ondragover: over(true), ondragleave: over(false), ondrop: e => { over(false)(e); e.stopPropagation(); const F = [...e.dataTransfer.files]; if (F.length > 1 && !S[0] && !S[1]) { say('Please drop one file at a time: the bank’s file on the left, the file from your books on the right.'); return; } if (F[0]) take(F[0], side); } },
+    el('h2', {}, b ? 'What the bank says' : 'What your books say'), f ? [el('p', { class: 'got' }, f.name), el('p', {}, many(f.got.lines.length, 'line') + ' read')] : el('p', {}, b ? 'The list of transactions from your bank or card: CSV, Excel, OFX, QFX, QBO or QIF.' : 'The same account from your bookkeeping: a register or ledger as CSV or Excel.'),
+    el('div', { class: 'go' }, el('button', { onclick: () => { asking = side; $('#pick').value = ''; $('#pick').click(); } }, f ? 'Choose another file' : 'Choose the file'), f ? el('button', { class: 'link', onclick: () => settings(side) }, 'Columns') : null)); }
+const first = () => [el('div', { class: 'two' }, half(0), half(1)), el('div', { class: 'under' }, el('p', {}, 'You get every line that is only in one list, every amount that differs, what was entered twice, and which single deposits cover several entries. When two matches are equally likely, it shows you both instead of guessing.'), el('button', { onclick: example }, 'Try it with an example'))];
+function example() { const [a, b] = Sample(); S[0] = S[1] = null; put(a.name, a.data, 0); put(b.name, b.data, 1); }
+
+/* ---- the result ---- */
+const has = (g, ...k) => k.includes(g.kind), SURE = g => (has(g, 'pair', 'set', 'split') || g.kind === 'hand' && !g.diff) && !['date', 'part', 'many'].includes(g.by), FAIR = g => has(g, 'pair', 'set') && ['date', 'part', 'many'].includes(g.by), first0 = g => Math.min(...g.a.map(i => L(0)[i].day ?? 1e9), ...g.b.map(i => L(1)[i].day ?? 1e9));
+const HOW = { swap: 'Two digits are swapped.', digit: 'One digit is different.', point: 'The decimal point is in another place.', sign: 'One list has it as money in, the other as money out.', close: 'The amounts are close, but not equal.', other: 'Same number, other amount.' };
+function line(side, i) { const l = L(side)[i], on = sel[side].has(i); return el('button', { class: 'ln', 'aria-pressed': String(on), 'data-k': side + '-' + i, onclick: () => { on ? sel[side].delete(i) : sel[side].add(i); draw('[data-k="' + side + '-' + i + '"]'); } }, el('span', { class: 'd' }, date(l.day)), el('span', { class: 't' }, l.text || 'no text', l.ref ? el('small', {}, '  ' + l.ref) : null), el('span', { class: 'm' }, money(l.amt))); }
+function hintOf(g) {
+  const side = g.a.length ? 0 : 1, i = (side ? g.b : g.a)[0], h = g.hint, other = side ? 'at the bank' : 'in the books', name = (k, j) => `${date(L(k)[j].day)} ${L(k)[j].text}`; const join = (a, b) => el('button', { onclick: () => link(a, b) }, 'Match them');
+  if (g.twin !== undefined) return [`${side ? 'The books' : 'The bank'} already ${side ? 'have' : 'has'} the same line (${name(side, g.twin)}). Entered twice?`]; if (!h) return ['Nothing ' + other + ' fits.'];
+  if (h.kind === 'sum' && h.sets.length === 1) return [`${h.sets[0].length} lines ${other} add up to this: ${h.sets[0].map(j => money(L(1 - side)[j].amt)).join(' + ')}. It may be chance.`, side ? join(h.sets[0], [i]) : join([i], h.sets[0])]; if (h.kind === 'sum') return [`${h.sets.length} different sets of lines ${other} add up to this. Pick the right lines by hand.`];
+  if (h.kind === 'part') return [`May be part of ${name(1 - side, h.of)}, ${money(L(1 - side)[h.of].amt)}. More than one set fits.`]; if (h.kind === 'like') { const o = L(1 - side)[h.to]; return [`${other[0].toUpperCase() + other.slice(1)}: ${name(1 - side, h.to)}, ${money(o.amt)}. ${h.far ? `Same amount, ${h.far} days apart.` : o.amt === L(side)[i].amt ? 'Same amount, but another name.' : (HOW[h.how] || '') + (h.one ? ' The names have nothing in common.' : h.part ? ' Part of the name matches.' : ' More than one line comes close.')}`, side ? join([h.to], [i]) : join([i], [h.to])]; }
+  if (h.kind === 'taken') { const o = L(1 - side)[h.to]; if (h.how === 'equal') return [`Same amount: ${name(1 - side, h.to)}. That line was matched to another one, on amount and date only.`]; return [`Close to ${name(1 - side, h.to)}, ${money(o.amt)}, which is already matched. ${HOW[h.how]} If both are the same payment, it was entered twice, once with a wrong amount.`]; } if (h.kind === 'open') return h.of !== undefined ? [`May be part of ${name(1 - side, h.of)}, ${money(L(1 - side)[h.of].amt)}, which has no match either.`] : [`${h.n} unmatched lines ${other} from around this date could be part of this. We could not tell which ones.`];
+  if (h.kind === 'slip') return [`Close to ${name(0, h.a[0])}, ${money(L(0)[h.a[0]].amt)}. ${HOW[h.how]}`]; return ['']; }
+function group(g) {
+  const off = has(g, 'only', 'either', 'near', 'far'), note = []; const gap = g.a.length === 1 && g.b.length === 1 && L(0)[g.a[0]].day !== null && L(1)[g.b[0]].day !== null ? L(0)[g.a[0]].day - L(1)[g.b[0]].day : 0;
+  if (g.kind === 'near') note.push(el('span', {}, el('b', {}, 'Difference ' + money(g.diff) + '. '), HOW[g.by] || '')); if (g.kind === 'far') note.push(`Same amount, ${Math.abs(gap)} days apart.`);
+  if (g.kind === 'either') { const a = g.a.length, b = g.b.length, more = a > b ? 'bank' : 'books'; note.push(el('span', {}, a === b ? 'These lines have the same amount. We cannot tell which belongs to which.' : `${WHO[0] === more ? 'The bank has' : 'The books have'} this amount ${Math.max(a, b)} times, ${more === 'bank' ? 'the books' : 'the bank'} ${Math.min(a, b) === 1 ? 'once' : Math.min(a, b) + ' times'}. `, el('b', {}, `${many(Math.abs(a - b), 'line')} too many ${more === 'bank' ? 'at the bank' : 'in the books'}, or missing ${more === 'bank' ? 'in the books' : 'at the bank'}.`))); }
+  if (g.kind === 'split') note.push(`${Math.max(g.a.length, g.b.length)} lines add up to one.` + (g.by === 'name' ? '' : g.by === 'day' ? ' They are all from the same day.' : g.by === 'run' ? ' They were entered one after the other.' : ' No other set of lines nearby adds up to it.')); if (g.kind === 'set') note.push('Same amount each time, so it makes no difference which belongs to which.'); if (g.kind === 'hand') note.push('Matched by you.' + (g.diff ? ' Difference ' + money(g.diff) + '.' : ''));
+  if (FAIR(g) && g.kind === 'pair') note.push((g.by === 'part' ? 'Part of the name agrees.' : 'The names have nothing in common.') + (gap ? ` ${many(Math.abs(gap), 'day')} apart.` : ' Same day.')); if (g.kind !== 'only') { if (g.kind !== 'hand' && off) note.push(el('button', { class: 'link', onclick: () => link(g.a, g.b) }, g.kind === 'either' ? 'Count these as matched' : 'They belong together')); note.push(el('button', { class: 'link', onclick: () => split(g) }, 'Separate')); }
+  const none = () => { const h = hintOf(g); return el('div', { class: 'none' }, el('span', {}, h[0]), h[1] || null); };
+  return el('div', { class: 'row ' + g.kind }, el('div', { class: 'side bank' }, g.a.length ? g.a.map(i => line(0, i)) : none()), el('div', { class: 'mid' + (off || g.diff ? ' q' : ''), 'aria-hidden': 'true' }, g.kind === 'only' ? '' : off ? g.kind === 'far' ? '…' : g.kind === 'near' ? '≠' : '?' : g.diff ? '≠' : '='), el('div', { class: 'side books' }, g.b.length ? g.b.map(i => line(1, i)) : none()), note.length ? el('div', { class: 'note' }, note) : null); }
+function part(key, title, text, G) { if (!G.length) return null; const n = shown[key] || 200; G = G.slice().sort((p, q) => first0(p) - first0(q)); return el('section', {}, el('h3', {}, `${title} (${G.length})`), el('p', {}, text), G.slice(0, n).map(group), G.length > n ? el('button', { onclick: () => { shown[key] = n + 500; draw(); } }, `Show ${Math.min(500, G.length - n)} more`) : null); }
+function facts() { const G = res.groups, by = f => G.filter(f), d = L => L.reduce((s, g) => s + g.diff, 0), onlyA = by(g => g.kind === 'only' && g.a.length), onlyB = by(g => g.kind === 'only' && g.b.length), near = by(g => g.kind === 'near'), either = by(g => g.kind === 'either'), far = by(g => g.kind === 'far'), hand = by(g => g.kind === 'hand' && g.diff); return { G, onlyA, onlyB, near, either, far, sure: by(SURE), fair: by(FAIR), dA: d(onlyA), dB: d(onlyB), dn: d(near), de: d(either), dh: d(hand), hand }; }
+const typed = s => { const m = String(s).trim() ? Lines.money(s, Lines.decimalOf([s]) || '.') : null; return m ? (m.minus ? -1 : 1) * Math.round(+(m.whole + '.' + (m.part || '0')) * 100) : null; };
+/* the books list was turned, so its closing balance is too, unless it was typed the other way round already */
+const closing = () => { const b = bal.map(typed); if (S[1].flip && b[0] && b[1] && Math.sign(b[0]) !== Math.sign(b[1])) b[1] = -b[1]; return b; };
+function result() {
+  const F = facts(), T = res.total, agreed = [...F.sure, ...F.fair].reduce((s, g) => s + g.a.length, 0), n = L(0).length, look = F.onlyA.length + F.onlyB.length + F.near.length + F.either.length + F.far.length + F.hand.length, out = [];
+  out.push(el('h2', { class: 'sum' }, look === 0 ? (n === 1 ? 'The line agrees.' : `All ${n.toLocaleString('en-US')} bank lines agree with the books.`) : `${agreed.toLocaleString('en-US')} of ${many(n, 'bank line')} agree. ${many(look, 'thing')} to look at.`));
+  out.push(el('div', { class: 'files' }, [0, 1].map(k => [el('span', {}, `${k ? 'Books' : 'Bank'}: ${S[k].name}, ${many(L(k).length, 'line')}`), el('button', { class: 'link', onclick: () => settings(k) }, S[k].got.left.length ? `Columns, and ${many(S[k].got.left.length, 'line')} not used` : 'Columns')])));
+  for (const k of [0, 1]) { const g = S[k].got; if (g.unsure) { const t = Math.min(...L(k).map(l => l.day).filter(d => d !== null)), x = S[k].col.rows.find(r => r.line === L(k).find(l => l.day === t)?.line); if (x) out.push(el('p', { class: 'warn' }, `Is ${x.r[g.at.date]} in the ${k ? 'books' : 'bank'} file ${date(t)}? The file does not say whether the day or the month comes first. If this is wrong, change it under Columns.`)); }
+    if (g.fee) out.push(el('p', { class: 'warn' }, `The ${k ? 'books' : 'bank'} file has a column for fees. Right now, fees are not subtracted from the amounts. You can change that under Columns.`)); }
+  const p = (a, b, c) => el('div', { class: c }, el('span', {}, a), el('span', {}, money(b))), rest = T.diff - F.dA - F.dB - F.dn - F.de - F.dh; out.push(el('div', { class: 'proof' }, p('Total of all bank lines', T.bank), p('Total of all book lines', T.books), p('Difference (bank minus books)', T.diff, 'end'), F.onlyA.length + F.onlyB.length + F.near.length + F.either.length + F.hand.length ? el('p', {}, 'What makes up the difference:') : null, F.onlyA.length ? p('Only at the bank', F.dA) : null, F.onlyB.length ? p('Only in the books', F.dB) : null, F.near.length ? p('Amounts that differ', F.dn) : null, F.either.length ? p('Same amount, but not the same number of times', F.de) : null, F.hand.length ? p('Matched by you with a difference', F.dh) : null, p('Unexplained difference', rest, 'end' + (rest ? ' no' : ''))));
+  const [b0, b1] = closing(), ad = b0 !== null && b1 !== null ? [b0 - F.dB, b1 + F.dA + F.dn + F.de + F.dh] : null; out.push(el('details', { class: 'bal', open: bal.some(Boolean) }, el('summary', {}, 'Compare the closing balances too'), el('div', { class: 'pair' }, ['Closing balance on the statement', 'Closing balance in the books'].map((t, k) => el('label', {}, t, el('input', { inputmode: 'decimal', value: bal[k], 'data-k': 'bal' + k, onchange: e => { bal[k] = e.target.value; draw(); } })))), el('p', {}, 'For a credit card: if purchases have a minus in the list, type what you owe with a minus too.'), ad ? el('div', { class: 'proof' }, p('Adjusted bank balance (statement balance, adjusted for transactions only in your books)', ad[0]), p('Adjusted book balance (book balance, adjusted for transactions only at the bank and for amount differences)', ad[1]), p('Left over', ad[0] - ad[1], 'end' + (ad[0] - ad[1] ? ' no' : ''))) : null, ad && ad[0] !== ad[1] ? el('p', {}, 'This amount usually comes from before these lists begin, such as a check from an earlier month that was not cashed.') : null));
+  out.push(el('div', { class: 'tabs' }, [['look', `To look at (${look})`], ['fair', `Check the names (${F.fair.length})`], ['sure', `Agree (${F.sure.length})`]].map(([k, t]) => el('button', { 'aria-pressed': String(tab === k), 'data-k': k, onclick: () => { tab = k; draw('[data-k="' + k + '"]'); } }, t)), past.length ? el('button', { class: 'link', onclick: undo }, 'Undo') : null));
+  if (tab === 'look') out.push(look ? null : el('section', {}, el('p', {}, 'Nothing is open.')), part('a', 'Only at the bank', 'These have no match in the books.', F.onlyA.filter(g => !g.hint)), part('b', 'Only in the books', 'These have no match at the bank. A check may not be cashed yet.', F.onlyB.filter(g => !g.hint)), part('h', 'No certain match', 'Something in the other list comes close. Decide these yourself.', [...F.onlyA, ...F.onlyB].filter(g => g.hint)), part('m', 'Matched by you, but the amounts differ', 'These stay on this list until the amounts are equal.', F.hand), part('n', 'Probably the same, but the amounts differ', 'Compare them with the receipt and correct the wrong side.', F.near), part('e', 'Same amount, but not the same number of times', 'The lists alone cannot say which line is the extra one.', F.either), part('f', 'Same amount, but the dates are far apart', 'They are not counted as a match until you say so.', F.far));
+  else if (tab === 'fair') out.push(part('fair', 'Same amount and close dates, but check the names', 'Often right, because banks write names in their own way. Read through them once.', F.fair) || el('section', {}, el('p', {}, 'None.')));
+  else out.push(part('s', 'These agree', 'The amount is the same, and so is the name or the check or invoice number. Or several lines add up to one.', F.sure) || el('section', {}, el('p', {}, 'None.')));
+  return [el('div', { class: 'in' }, out), bar()]; }
+function bar() { const a = [...sel[0]], b = [...sel[1]]; if (!a.length && !b.length) return null; const d = sum(0, a) - sum(1, b); return el('div', { class: 'bar' }, el('span', {}, `Chosen: ${many(a.length, 'bank line')} ${money(sum(0, a))}, ${many(b.length, 'book line')} ${money(sum(1, b))}. ` + (d ? 'Difference ' + money(d) : 'They are equal.')), a.length && b.length ? el('button', { onclick: () => link(a, b) }, d ? 'Match anyway and show the difference' : 'Match them') : null, el('button', { class: 'link', onclick: () => { sel = [new Set(), new Set()]; draw(); } }, 'Clear')); }
+const keep = () => past.push(JSON.stringify([links, apart]));
+function link(a, b) { keep(); const A = new Set(a), B = new Set(b); links = links.filter(l => !l.a.some(i => A.has(i)) && !l.b.some(i => B.has(i))); links.push({ a: [...a], b: [...b] }); sel = [new Set(), new Set()]; go(); }
+function split(g) { keep(); const k = JSON.stringify([g.a, g.b]); if (g.kind === 'hand') links = links.filter(l => JSON.stringify([l.a, l.b]) !== k); for (const i of g.a) for (const j of g.b) apart.push([i, j]); sel = [new Set(), new Set()]; go(); }
+function undo() { const p = past.pop(); if (!p) return; [links, apart] = JSON.parse(p); go(); }
+
+/* ---- columns ---- */
+function settings(side, stuck) {
+  const f = S[side], D = $('#dlg'), o = { ...f.opt, at: { ...f.col.at, ...(f.opt.at || {}) } }; let sheet = f.sheet, col = f.col, flip = !!f.flip, own = !!f.own;
+  const paint = () => { const N = col.names, A = o.at, got = Read.lines(col, { ...o, ...f.auto }), pick = (label, v, list, set) => el('label', {}, label, el('select', { onchange: e => { set(e.target.value); paint(); } }, list.map(([k, t]) => el('option', { value: k, selected: String(k) === String(v) }, t)))), cols = [['-1', 'none'], ...N.map((n, k) => [k, n.slice(0, 40)])], split = A.amount < 0 && (A.in >= 0 || A.out >= 0), FEE = col.at.fee >= 0 || col.feeOpen ? col.feeAt : -1;
+    const LEFT = { above: 'above the table', total: 'a total', balance: 'a balance', places: 'more than two decimals', amount: 'the amount could not be read', empty: 'no amount', zero: 'the amount is zero', date: 'no date', status: 'not completed' };
+    D.replaceChildren(...[el('h2', {}, (side ? 'Books: ' : 'Bank: ') + f.name), stuck && !got.lines.length ? el('p', {}, 'Choose the date column and the amount column.') : null, el('div', { class: 'grid' }, f.all.length > 1 ? pick('Sheet', sheet, f.all.map((t, i) => [i, t.name]), v => { sheet = +v; col = Read.columns(f.all[sheet].rows, WHO[side]); o.at = { ...col.at }; }) : null, pick('Date', A.date, cols, v => A.date = +v), pick('Order in dates', o.dayFirst === undefined ? '' : o.dayFirst ? 'd' : 'm', [['', col.rows.some(x => x.r.some(c => /^\s*(19|20)\d\d-\d\d?-\d/.test(c))) ? 'found: year first' : got.dayFirst ? 'found: day first' : 'found: month first'], ['m', 'month first'], ['d', 'day first']], v => o.dayFirst = v === '' ? undefined : v === 'd'), pick('Amounts are in', split ? '2' : '1', [['1', 'one column'], ['2', 'two columns, in and out']], v => { if (v === '1') { A.amount = Math.max(A.in, A.out, 0); A.in = A.out = -1; } else { A.in = A.amount; A.amount = -1; A.out = -1; } A.type = -1; }), split ? [pick('Money in', A.in, cols, v => A.in = +v), pick('Money out', A.out, cols, v => A.out = +v)] : pick('Amount', A.amount, cols, v => { A.amount = +v; }), pick('Name or text', A.text[0] ?? -1, cols, v => A.text = +v < 0 ? [] : [+v]), pick('Number', A.ref, cols, v => A.ref = +v), col.at.status >= 0 ? pick('Leave out pending and failed transactions', A.status, [[col.at.status, 'yes'], [-1, 'no']], v => A.status = +v) : null, FEE >= 0 ? pick('Subtract fees from the amounts', A.fee, [[FEE, 'yes'], [-1, 'no']], v => A.fee = +v) : null),
+      got.unsure && o.dayFirst === undefined ? el('p', {}, 'These dates could be month first or day first. Check them in the lines below and choose the right order.') : null, side ? el('label', { class: 'c' }, el('input', { type: 'checkbox', checked: flip, onchange: e => { flip = e.target.checked; own = true; paint(); } }), 'Switch money in and money out in this list') : null,
+      el('div', { class: 'see' }, el('table', {}, el('tbody', {}, got.lines.slice(0, 6).map(l => el('tr', {}, el('td', {}, l.day === null ? 'no date' : new Date(l.day * 864e5).toISOString().slice(0, 10)), el('td', {}, (l.text || '').slice(0, 60)), el('td', {}, l.ref || ''), el('td', { class: 'r' }, money(side && flip ? -l.amt : l.amt))))))), el('p', {}, `${many(got.lines.length, 'line')} read.`), got.left.length ? el('details', {}, el('summary', {}, `${many(got.left.length, 'line')} not used`), el('div', { class: 'see' }, el('table', {}, el('tbody', {}, got.left.map(l => el('tr', {}, el('td', {}, 'line ' + l.line), el('td', {}, LEFT[l.why]), el('td', {}, l.text.slice(0, 120)))))))) : null,
+      el('div', { class: 'go' }, el('button', { onclick: () => D.close() }, 'Cancel'), el('button', { class: 'dark', disabled: !got.lines.length, onclick: () => { f.sheet = sheet; f.col = col; f.opt = o; if (side) { f.own = own; f.flip = own ? flip : null; } else if (S[1] && !S[1].own) S[1].flip = null; read(); links = []; apart = []; past = []; res = null; D.close(); go(); } }, 'Use these columns'))].filter(Boolean)); };
+  paint(); D.showModal(); }
+
+function draw(focus) { const m = $('#m'), y = scrollY, on = focus || (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k ? `[data-k="${document.activeElement.dataset.k}"]` : null); m.replaceChildren(...(res ? result() : first()).filter(Boolean)); for (const b of ['#save', '#print']) $(b).hidden = !res; $('#again').hidden = !S[0] && !S[1]; if (res) scrollTo(0, y); if (on && typeof on === 'string') $(on)?.focus({ preventScroll: true }); }
+$('#pick').onchange = e => { if (e.target.files[0]) take(e.target.files[0], asking); }; $('#print').onclick = () => print(); $('#again').onclick = () => { S[0] = S[1] = res = null; links = []; apart = []; past = []; bal = ['', '']; sel = [new Set(), new Set()]; say(''); draw(); scrollTo(0, 0); };
+$('#save').onclick = () => { const b = Out.xlsx({ S, L, facts: facts(), total: res.total, bal: closing() }), a = el('a', { href: URL.createObjectURL(new Blob([b], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), download: 'Bank vs Books.xlsx' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { if (S[0] && !S[1]) take(f, 1); else if (!S[0]) take(f, 0); else say('Press Start over first, or change a file under Columns.'); } });
+$('#f').append(el('p', {}, 'Everything runs in your browser. Your lists never leave your computer, and nothing is kept when you close this page.'), el('p', {}, 'How accurate is it? Real bank statements are private, so we tested it on 500 made-up accounts, each with a bank file and a bookkeeping file. The results come in lists: “Agree” holds the matches it is sure of, and “Check the names” holds matches you should look at yourself. In 200 typical accounts, every match in both lists was right. In 200 harder accounts, such as shops with many sales of the same amount, 8 of about 6,900 matches in “Agree” were wrong, and 85 of about 2,800 in “Check the names”. In 100 accounts full of similar names and equal amounts, every match in “Agree” was right, but about 1 in 5 in “Check the names” was wrong.'), /^http/.test(location.protocol) ? el('p', {}, 'Free. ', el('a', { href: 'index.html', download: 'Bank vs Books.html' }, 'Download it'), ' to use it without internet. © 2026 FABROQ LLC. ', el('a', { href: '../terms/' }, 'Terms of use'), '. ', el('a', { href: '../' }, 'More small free tools')) : el('p', {}, '© 2026 FABROQ LLC')); root_test: { window.App = { put, example, state: () => ({ S, res, links, apart }), take }; } draw();
+})();
+</script>
+</body></html>

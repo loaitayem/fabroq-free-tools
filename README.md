@@ -3,6 +3,7 @@
 They run in your browser, with no account. Nothing you paste or open is sent anywhere.
 
 - [Spend Scanner](https://loaitayem.github.io/fabroq-free-tools/spend-scanner/): open a bank or card CSV and see the charges that keep coming back.
+- [Bank vs Books](https://loaitayem.github.io/fabroq-free-tools/bank-vs-books/): compares your bank transactions with your bookkeeping, line by line, and shows what is missing, entered twice or typed wrong, and what makes up the difference.
 - [Foot & Tie](https://loaitayem.github.io/fabroq-free-tools/foot-and-tie/): a year of bank and card statement PDFs, each added up against its own printed balances, with missing months and pages named.
 - [What did the total miss?](https://loaitayem.github.io/fabroq-free-tools/total-check/): which amounts an Excel total left out, and how far off it is.
 - [Why can’t VLOOKUP find it?](https://loaitayem.github.io/fabroq-free-tools/lookup/): the character that stops a match, and a formula that finds the row.
