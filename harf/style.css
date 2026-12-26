@@ -38,3 +38,11 @@ footer p{margin:.3rem 0}
 footer a{color:#c6f78a;display:inline-block;padding:.35rem .1rem}
 .more{display:block;margin:.75rem 0 0;padding:.75rem 1rem;color:#c6f78a;font-weight:700;text-align:center}
 #demo{cursor:pointer}
+/* The score screen fits a small phone, so our Instagram card is seen without scrolling. Empty message lines take no room. */
+#end .lead{margin-bottom:.25rem}
+#end .final{font-size:4.5rem}
+#end .note{margin-bottom:.5rem}
+#end .note:empty,#end .say:empty{min-height:0;margin:0}
+#end .main,#end .second{min-height:3rem;margin-bottom:.5rem}
+#end .follow{padding:.75rem}
+#end .follow bdi{overflow-wrap:anywhere;max-width:100%}

@@ -74,6 +74,8 @@ function finish () {
   $('final').textContent = score
   $('note').textContent = goal && score > goal ? `فزتوا بالتحدي! نتيجة صاحبكم كانت ${goal}` : goal && score === goal ? 'تعادل! كمان جولة؟' : goal ? `نتيجة صاحبكم ${goal}. جربوا مرة ثانية.` : best && score > best ? 'أحسن نتيجة لكم لحد الآن!' : best ? `أحسن نتيجة لكم: ${best}` : ''
   show('end')
+  // Time ran out while a finger was still tapping: for a moment that tap opens nothing here.
+  const screen = $('end').style; screen.pointerEvents = 'none'; setTimeout(() => { screen.pointerEvents = '' }, 700)
 }
 const link = () => `${PAGE}?s=${score}&b=${boards}`
 const words = () => score ? `كمّلوا المثل 😄 نتيجتي ${score} في 45 ثانية. مين بيجيب أكثر؟` : 'كمّلوا المثل 😄 مين بيعرف أمثال أكثر؟'

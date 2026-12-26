@@ -58,6 +58,8 @@ function finish () {
   $('final').textContent = score
   $('note').textContent = rival && score > rival ? `فزتوا بالتحدي! نتيجة صاحبكم كانت ${rival}` : rival && score === rival ? (day ? 'تعادل!' : 'تعادل! كمان جولة؟') : rival ? (day ? `نتيجة صاحبكم ${rival}.` : `نتيجة صاحبكم ${rival}. جربوا مرة ثانية.`) : best && score > best ? 'أحسن نتيجة لكم لحد الآن!' : best ? `أحسن نتيجة لكم: ${best}` : ''
   show('end')
+  // Time ran out while a finger was still tapping: for a moment that tap opens nothing here.
+  const screen = $('end').style; screen.pointerEvents = 'none'; setTimeout(() => { screen.pointerEvents = '' }, 700)
 }
 const link = () => day ? `${PAGE}?s=${score}&d=${day}` : `${PAGE}?s=${score}&b=${boards}`
 const words = () => day && score ? `${day === today() ? 'تحدي اليوم: ' : ''}وين الحرف المختلف؟ 👀 نتيجتي ${score} في 45 ثانية، ونفس الحروف بتطلع للكل. مين بيجيب أكثر؟` : score ? `وين الحرف المختلف؟ 👀 نتيجتي ${score} في 45 ثانية. مين بيجيب أكثر؟` : 'وين الحرف المختلف؟ 👀 مين بيلاقي الحرف أسرع؟'
