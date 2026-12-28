@@ -10,3 +10,13 @@ dt:target,dt:target+dd{background:#e6f3dc}
 .near{margin-top:.75rem}
 .near:focus-visible{outline-color:#142b28}
 .near bdi{overflow-wrap:anywhere;max-width:100%}
+
+.souk{margin-top:1.25rem;border-radius:1rem;background:#fffef9;color:#142b28;text-align:center;padding:1.125rem 1rem .75rem}
+.souk p{margin:0 auto .7rem;max-width:21rem;font-size:1.1rem;line-height:1.6;font-weight:700}
+.souk .watch{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;max-width:100%;min-height:3rem;margin:0 auto .7rem;padding:.6rem .9rem;border-radius:.85rem;text-decoration:none;color:white;background:#0b6752;font-weight:700}
+.souk .play{width:0;height:0;border-style:solid;border-width:.43rem 0 .43rem .7rem;border-color:transparent transparent transparent #c6f78a}
+.souk a:focus-visible{outline-color:#142b28}
+.souk a:hover{text-decoration:underline}
+.souk .follow{padding:.65rem 0 0;border-top:1px solid #cdded8;border-radius:0}
+.souk .follow b,.souk .follow bdi{font-size:1rem;overflow-wrap:anywhere;max-width:100%}
+.souk .follow span{display:none}
