@@ -1,0 +1,143 @@
+{
+  "name": "Find duplicate invoices and impossible dates in a CSV list",
+  "nodes": [
+    {
+      "name": "Start the check",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        20,
+        420
+      ],
+      "id": "7c0b8014-a4a8-4948-a6d5-ce670f97f987",
+      "parameters": {}
+    },
+    {
+      "name": "Paste list and name columns",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        420
+      ],
+      "id": "9b8f95fb-f1d8-4dfb-a280-66c97e7ffd72",
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "47bc27a3-7409-455e-ad37-5093f0637dd5",
+              "name": "csv",
+              "value": "Invoice No,Customer,Invoice Date,Total\nA-101,North Cafe,2026-11-03,\"1,250.00\"\nA-102,Hill Garage,2026-11-05,480.00\nA-103,North Cafe,2026-11-03,1250.00\nA-104,\"Baker, Smith & Co\",2026-11-31,90.50\nA-102,River Books,2026-11-09,75.00\nA-105,River Books,2026-11-12,12O.00\n",
+              "type": "string"
+            },
+            {
+              "id": "f9726cf7-b201-4cbc-af1c-b9ac406e07df",
+              "name": "separator",
+              "value": ",",
+              "type": "string"
+            },
+            {
+              "id": "0747381d-a0b6-4f88-a4df-1ee7f6c2b885",
+              "name": "numberColumn",
+              "value": "Invoice No",
+              "type": "string"
+            },
+            {
+              "id": "93709df1-a5fe-45a7-a5d6-5ebd1719304a",
+              "name": "dateColumn",
+              "value": "Invoice Date",
+              "type": "string"
+            },
+            {
+              "id": "42f4ca1d-9901-4d0e-a0fa-86290dc879b2",
+              "name": "amountColumn",
+              "value": "Total",
+              "type": "string"
+            },
+            {
+              "id": "a215da83-8c9b-44e3-afc8-d50b239980c9",
+              "name": "customerColumn",
+              "value": "Customer",
+              "type": "string"
+            },
+            {
+              "id": "4766fd4e-8ab0-4f11-a111-9e4266cc1b03",
+              "name": "dateOrder",
+              "value": "YMD",
+              "type": "string"
+            },
+            {
+              "id": "58679552-e834-47f2-a27e-8284cf3f2989",
+              "name": "decimalSign",
+              "value": ".",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "name": "Find lines to look at",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        420
+      ],
+      "id": "10cda3f7-5825-47b3-a591-7e6a6ff09821",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Reads the pasted invoice list and returns one item for each line to look at.\nconst s = $input.first().json;\nconst stop = text => { throw new Error(text); };\nif (typeof s.csv !== 'string' || !s.csv.trim()) stop('Paste your invoice list into the field csv.');\nif (s.csv.length > 1000000) stop('The list is longer than 1,000,000 characters. Check it in parts.');\nif (!['YMD', 'DMY', 'MDY'].includes(s.dateOrder)) stop('dateOrder must be YMD, DMY or MDY.');\nif (!['.', ','].includes(s.decimalSign)) stop('decimalSign must be a point or a comma.');\nif (![',', ';', 'tab'].includes(s.separator)) stop('separator must be a comma, a semicolon or the word tab.');\nconst separator = s.separator === 'tab' ? '\\t' : s.separator;\n\n// Quoted fields may hold the separator, doubled quotes and line breaks.\nfunction readRows(text) {\n  const rows = [];\n  let fields = [], field = '', quoted = false, closed = false, line = 1, start = 1;\n  const endRow = () => {\n    fields.push(field);\n    if (fields.some(f => f.trim() !== '')) rows.push({ line: start, fields: fields.map(f => f.trim()) });\n    fields = []; field = ''; closed = false;\n  };\n  for (let i = 0; i < text.length; i++) {\n    const c = text[i];\n    if (c === '\\n') line++;\n    if (quoted) {\n      if (c !== '\"') field += c;\n      else if (text[i + 1] === '\"') { field += '\"'; i++; }\n      else { quoted = false; closed = true; }\n    } else if (c === '\"' && !closed && field.trim() === '') { field = ''; quoted = true; }\n    else if (c === separator) { fields.push(field); field = ''; closed = false; }\n    else if (c === '\\n') { endRow(); start = line; }\n    else if (!closed) field += c;\n    else if (c.trim()) stop('Check the quotation marks from line ' + start + ' to line ' + line + ': there is text behind a closing one.');\n  }\n  if (quoted) stop('A quotation mark opened in line ' + start + ' is never closed.');\n  endRow();\n  return rows;\n}\n\nfunction readDate(text) {\n  const parts = /^(\\d{1,4})[-/.](\\d{1,2})[-/.](\\d{1,4})(?:[T ]+\\d{1,2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?: ?[AP]M|Z)?)?$/i.exec(text);\n  if (!parts) return null;\n  const at = letter => Number(parts[s.dateOrder.indexOf(letter) + 1]);\n  const [y, m, d] = [at('Y'), at('M'), at('D')];\n  if (y < 1900 || y > 2200) return null;\n  const day = new Date(Date.UTC(y, m - 1, d));\n  return day.getUTCMonth() === m - 1 && day.getUTCDate() === d ? day.toISOString().slice(0, 10) : null;\n}\n\n// Only known currency signs and codes may stand beside the digits. Anything else, such as the letter O for a zero, is not read.\n// A bare $, kr or ¥ can mean several currencies.\nconst names = { '$': 'USD CAD AUD NZD SGD HKD MXN', 'US$': 'USD', '€': 'EUR', '£': 'GBP EGP', '¥': 'JPY CNY', '₹': 'INR', 'Rs': 'INR', 'Rs.': 'INR', 'kr': 'SEK NOK DKK', 'kr.': 'SEK NOK DKK', 'zł': 'PLN', 'Fr.': 'CHF', 'R$': 'BRL', 'A$': 'AUD', 'C$': 'CAD' };\nfor (const code of 'USD EUR GBP JPY CNY INR CHF CAD AUD NZD SEK NOK DKK PLN CZK HUF RON TRY BRL MXN ZAR SGD HKD KRW ILS AED SAR EGP JOD QAR THB PHP IDR MYR'.split(' ')) names[code] = code;\nconst money = Object.keys(names).sort((x, y) => y.length - x.length).map(n => n.replace(/[$.]/g, '\\\\$&')).join('|');\nconst group = s.decimalSign === '.' ? \"[, ']\" : \"[. ']\";\nconst digits = '[1-9]\\\\d{0,2}(?:' + group + '\\\\d{3})+|\\\\d+';\nconst amountPattern = new RegExp('^(\\\\()? ?([+-])? ?(' + money + ')? ?([+-])? ?(' + digits + ')(?:\\\\' + s.decimalSign + '(\\\\d{1,2}))? ?(' + money + ')? ?([+-]|CR|DR)? ?(\\\\))?$');\nfunction readAmount(text) {\n  const p = amountPattern.exec(text.replace(/[\\u2212\\u2013]/g, '-').replace(/[\\s\\u00a0\\u202f]+/g, ' ').trim());\n  if (!p) return null;\n  const [, open, first, before, second, whole, part, after, last, close] = p;\n  const signs = [first, second, last, open].filter(Boolean);\n  if (Boolean(open) !== Boolean(close) || signs.length > 1 || (before && after)) return null;\n  const cents = Number(whole.replace(/\\D/g, '')) * 100 + Number((part ?? '').padEnd(2, '0'));\n  if (!Number.isSafeInteger(cents)) return null;\n  return { cents: ['-', '(', 'CR'].includes(signs[0]) ? -cents : cents, currency: names[before ?? after] ?? '' };\n}\n\nconst [head, ...rows] = readRows(s.csv.replace(/^\\uFEFF/, '').replace(/\\r\\n?/g, '\\n'));\nconst column = (name, needed) => {\n  const wanted = String(name ?? '').trim().toLowerCase();\n  if (!wanted) return needed ? stop('Name the columns for the invoice number, the date and the amount.') : -1;\n  const places = head.fields.flatMap((h, i) => (h.toLowerCase() === wanted ? [i] : []));\n  if (places.length !== 1) stop((places.length ? 'Two columns are called ' : 'There is no column called ') + name + '. Your columns: ' + head.fields.join(' | '));\n  return places[0];\n};\nconst at = { number: column(s.numberColumn, true), date: column(s.dateColumn, true), amount: column(s.amountColumn, true), customer: column(s.customerColumn, false) };\nif (!rows.length) stop('The list has headings but no invoices.');\n\nconst found = [];\nconst report = (row, problem, detail) => found.push({ line: row.line, invoice: row.fields[at.number] ?? '', problem, detail });\nconst byNumber = new Map(), byContent = new Map();\nconst keep = (map, key, row) => { if (map.has(key)) map.get(key).push(row); else map.set(key, [row]); };\nfor (const row of rows) {\n  if (row.fields.length !== head.fields.length) { report(row, 'wrong number of columns', row.fields.length + ' instead of ' + head.fields.length); continue; }\n  const number = row.fields[at.number], date = readDate(row.fields[at.date]), amount = readAmount(row.fields[at.amount]);\n  if (!number) report(row, 'no invoice number', ''); else keep(byNumber, number.toLowerCase().replace(/\\s+/g, ''), row);\n  if (!date) report(row, 'date cannot be read', row.fields[at.date]);\n  if (amount === null) report(row, 'amount cannot be read', row.fields[at.amount]);\n  if (amount && amount.cents < 0) report(row, 'amount below zero', row.fields[at.amount]);\n  if (at.customer >= 0 && !row.fields[at.customer]) report(row, 'no customer', '');\n  const customer = at.customer < 0 ? '' : row.fields[at.customer].toLowerCase().replace(/\\s+/g, ' ');\n  if (customer && date && amount) keep(byContent, JSON.stringify([customer, date, amount.cents]), Object.assign(row, { currency: amount.currency }));\n}\nconst others = (group, row) => 'also in line ' + group.slice(0, 11).filter(r => r !== row).slice(0, 10).map(r => r.line).join(', ') + (group.length > 11 ? ' and more' : '');\nfor (const group of byNumber.values()) if (group.length > 1) for (const row of group) report(row, 'invoice number used more than once', others(group, row));\nfor (const all of byContent.values()) {\n  // An amount without a currency can equal one with any currency; amounts in two different currencies are not compared.\n  const alike = (a, b) => !a || !b || a.split(' ').some(code => b.split(' ').includes(code));\n  for (const currency of new Set(all.map(r => r.currency))) {\n    const group = all.filter(r => alike(r.currency, currency));\n    const numbers = new Set(group.map(r => r.fields[at.number].toLowerCase().replace(/\\s+/g, '')));\n    if (numbers.size > 1) for (const row of group) if (row.currency === currency) report(row, 'same customer, date and amount', others(group, row));\n  }\n}\nfound.sort((a, b) => a.line - b.line);\nreturn found.length ? found.map(json => ({ json })) : [{ json: { line: null, invoice: '', problem: 'nothing found', detail: rows.length + ' invoices checked' } }];\n"
+      }
+    },
+    {
+      "name": "About and setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -200
+      ],
+      "id": "d9edefa7-9b62-4e76-ad2b-ef38551fb166",
+      "parameters": {
+        "content": "### Find duplicate invoices and impossible dates in a CSV list\nFor anyone who exports invoices from a spreadsheet or an accounting program and wants to check the list before using it.\n\n**What you get:** One row for each entry that needs checking, with its line number and the reason it was flagged:\n- an invoice number that is used more than once\n- two invoices with the same customer, date and amount but different numbers\n- a date that does not exist, such as 2026-11-31, or an amount that cannot be read, such as 12O.00 with the letter O\n- a negative amount, a missing invoice number or customer, or a row with too few or too many columns\n\n### Setup\n1. Run it once with the sample. You should see six rows, for lines 2 to 7.\n2. Open **Paste list and name columns** and paste your own list into **csv**.\n3. In the same node, enter the exact column headings from your list: **numberColumn** for the invoice number, **dateColumn**, **amountColumn** and **customerColumn**. If your list has no customers, leave customerColumn empty. The check for the same customer, date and amount is then left out.\n4. Set **dateOrder** to match your dates: `YMD` for 2026-11-30, `DMY` for 30/11/2026 or `MDY` for 11/30/2026. The year needs four digits.\n5. Set **decimalSign** to `.` for amounts like 12.50 or to `,` for 12,50. Amounts with more than two decimal places, such as 12.345, cannot be read.\n6. Look at the first line you pasted into **csv**. Set **separator** to `,` if commas stand between the headings, or to `;` if semicolons do. If you copied cells straight from a spreadsheet, type the word `tab`.\n\nIf the currency stands beside the amount, amounts in two different currencies are not compared with each other. The check cannot know that a real date is the wrong one, such as 2062 typed for 2026.\n\nIt needs no account and changes nothing in your files. An invoice on the list is not always wrong: a credit note is below zero on purpose, and two equal orders on one day can both be real.",
+        "width": 760,
+        "height": 570,
+        "color": 1
+      }
+    }
+  ],
+  "connections": {
+    "Start the check": {
+      "main": [
+        [
+          {
+            "node": "Paste list and name columns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste list and name columns": {
+      "main": [
+        [
+          {
+            "node": "Find lines to look at",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

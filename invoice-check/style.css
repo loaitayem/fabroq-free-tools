@@ -1,0 +1,27 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f7f8f4;color:#17302b;font:1.0625rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main,footer{max-width:900px;margin:0 auto;padding:0 24px}
+h1{font-size:clamp(2.125rem,6vw,3.5rem);line-height:1.05;letter-spacing:-.035em;margin:52px 0 16px;max-width:15ch}
+h2{font-size:1.375rem;letter-spacing:-.02em;margin:0 0 8px}
+.lead{font-size:1.25rem;color:#48605a;margin:0 0 28px;max-width:52ch}
+.name{display:block;font-weight:600;margin:0 0 8px}
+textarea{display:block;width:100%;font:.9375rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:inherit;background:#fff;border:1px solid #6f857e;border-radius:10px;padding:14px;resize:vertical;white-space:pre;overflow:auto}
+.bar{display:flex;flex-wrap:wrap;gap:10px 12px;margin:14px 0 12px}
+button,.file,.load{display:inline-block;font:inherit;color:#0b5a48;background:#fff;border:1px solid #0b5a48;border-radius:9px;padding:9px 18px;cursor:pointer;text-decoration:none}
+button:hover,.file:hover{background:#e6f1ec}button.main,.load{background:#0b5a48;color:#fff}button.main:hover,.load:hover{background:#0f7059}
+.file{position:relative}.pick{position:absolute;width:1px;height:1px;opacity:0}
+button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible,.file:focus-within{outline:3px solid #c2410c;outline-offset:2px}
+.say{color:#48605a;margin:0 0 18px;max-width:66ch}
+.hint{border-left:3px solid #c2410c;padding-left:12px}
+#settings{border-top:1px solid #d5dcd5;margin-top:26px;padding-top:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px 16px}
+.grid label{font-size:.9375rem;color:#48605a;min-width:0}
+select{display:block;width:100%;font:inherit;font-size:1.0625rem;color:#17302b;background:#fff;border:1px solid #6f857e;border-radius:8px;padding:8px 10px;margin-top:4px}
+#out{margin:34px 0 0;min-height:40px;scroll-margin-top:16px}#out:empty{margin:0;min-height:0}#out:focus{outline:none}
+.sum{font-size:1.5rem;line-height:1.3;letter-spacing:-.015em;font-weight:650;margin:0 0 8px;max-width:44ch;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;margin:6px 0 18px}th,td{text-align:left;vertical-align:top;padding:10px 18px 10px 0;border-bottom:1px solid #d5dcd5;overflow-wrap:anywhere}th{color:#48605a;font-weight:600;white-space:nowrap}td:nth-child(2){min-width:5em}th:last-child,td:last-child{padding-right:0!important}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}td b{display:block;font-weight:600}.detail{color:#a33a12}
+.know{border-top:1px solid #d5dcd5;margin-top:36px;padding-top:26px;max-width:68ch}.know p{margin:0 0 14px}.know ol{margin:0 0 14px;padding-left:24px}.know li{margin:0 0 8px}
+a{color:#0b5a48}footer{color:#48605a;font-size:.9375rem;padding-top:30px;padding-bottom:56px}footer img{vertical-align:middle}
+@media(max-width:600px){h1{margin-top:34px}th,td{padding-right:12px}}
