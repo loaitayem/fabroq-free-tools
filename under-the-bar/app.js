@@ -120,7 +120,7 @@ function copyBox(r,second) {
   const box=el('section',null,'copy',el('h2',second?'Make a picture copy of the second file':'Make a picture copy'),
     el('p','Each page becomes a picture with the bars in place. Search and text selection will no longer work. Anything visible can still be read, including words showing through a bar.'));
   if (r.pages.some(p=>p.state==='unread'))
-    box.append(el('p','Parts the reader missed may be missing from the copy. Check it against the original page by page.','alert'));
+    box.append(el('p',(second?'Some details may be missing from the copy. Compare each page with the second PDF before sharing.':'Parts the reader missed may be missing from the copy. Check it against the original page by page.'),'alert'));
   box.append(button,message);
   button.onclick=async()=>{
     const id=turn, pages=[];
@@ -166,7 +166,7 @@ function copyBox(r,second) {
 function finding(r) {
   if(r.error) return r.error;
   const words=r.pages.reduce((s,p)=>s+p.count,0), unread=r.pages.filter(p=>p.state==='unread');
-  const left=unread.length?(unread.length===1?'Page '+unread[0].n:unread.length+' pages')+' could not be read.':'';
+  const left=unread.length?(unread.length===1?'Page '+unread[0].n:unread.length+' pages')+' could not be read'+(unread.some(p=>p.count)?' completely.':'.'):'';
   if(words) return words+(words===1?' exposed word is':' exposed words are')+' still in this file.'+(left?' '+left:'');
   return left||'No exposed words found.';
 }

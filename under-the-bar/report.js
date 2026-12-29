@@ -47,7 +47,7 @@
     const coverage = (total-unread.length)+' of '+plural(total,'page')+' checked';
     if (!unread.length) return coverage;
     const which = unread.length === 1 ? 'page '+unread[0].n : plural(unread.length,'page');
-    return coverage+', '+which+' could not be read';
+    return coverage+(unread.some(p=>p.count) ? '. We couldn’t check all of '+which : ', '+which+' could not be read');
   }
 
   function status(p) {
@@ -88,7 +88,8 @@
       'This checks for hidden text. Review visible details and pictures separately.',''];
     if (original) lines.push('Original',...section(original),'','Second file');
     lines.push(...section(r));
-    if (original) {
+    if (original && r.error && !r.pages.length) lines.push('', 'We couldn’t compare the pages. The second file’s page count is unknown.');
+    else if (original) {
       const {rows,same}=compare(original,r);
       lines.push('', 'Comparison by page number', same ? 'Both files have identical contents.' : PAIRS,
         ...rows.map(x=>'Page '+x.n+'    '+x.change));

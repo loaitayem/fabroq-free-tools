@@ -78,6 +78,14 @@ async function verify(){
   assert.doesNotMatch(printed,/Cedar|Finch/);
   for(const f of [a,b])assert.ok(printed.includes(createHash('sha256').update(new Uint8Array(await f.arrayBuffer())).digest('hex')));
   ids.reset.click();
+  await choose(ids.f, pdf([{draw:text+' '+bar}, {}]));
+  await choose(ids.next, new File(['%PDF-1.7\n%%EOF'], 'broken.pdf'));
+  ids.print.click();
+  ids.save.click();
+  assert.equal(printed, await downloads.pop().text());
+  assert.match(printed, /page count is unknown/);
+  assert.doesNotMatch(printed, /No page at this number|Comparison by page number/);
+  ids.reset.click();
   // A late completion must not overwrite a later choice.
   let resume;
   const pending=drop({name:'late.pdf',size:3,arrayBuffer:()=>new Promise(r=>{resume=r})});
