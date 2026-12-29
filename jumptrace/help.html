@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Help with JumpTrace · Fabroq</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><p>Fabroq <span>/</span> JumpTrace</p>
+<nav aria-label="JumpTrace"><a href="first-steps.html">First steps</a> <a href="help.html" aria-current="page">Help</a> <a href="privacy.html">Privacy</a> <a href="security.html">Security</a> <a href="terms.html">Terms</a></nav>
+</header>
+<main>
+<h1>Help with JumpTrace</h1>
+<p>New to JumpTrace? Our <a href="first-steps.html">short guide</a> shows you how to find a missing heading and check your fix.</p>
+<h2>Why is a link unverified?</h2>
+<p>Open <strong>Findings</strong> and choose <strong>Unverified links</strong>. The destination may be outside this space or you may need permission to open it. A link can also include an old page title. Confluence sometimes puts the page title in front of the heading. A link to #Night-Shift may mean the heading “Shift” on a page that used to be called Night. Try the link on the source page before you edit it.</p>
+<p>Open <strong>Preview link changes</strong> to see what a new page title, space or address would change in your links. It can’t apply or undo an edit. A preview works for up to 5,000 current pages if JumpTrace can read them within 18 seconds. A full scan reads pages in batches, so it isn’t limited to 18 seconds.</p>
+<h2>Why did the count change?</h2>
+<p>JumpTrace checks shared spaces you can read. It skips personal spaces. The counter during a scan includes archived pages, because links can still point to them. The final count includes only the current pages JumpTrace read. Each link counts separately, even if several links point to the same missing heading.</p>
+<p><strong>Stop scan</strong> finishes the batch of pages it is reading, then stops. If the list of pages is incomplete, there’s no report. A partial report tells you if the final check was cut short. Look under <strong>Unread pages</strong> for pages to check yourself. JumpTrace skips a page larger than about 4 MB. If the scan times out, try one space.</p>
+<h2>How do I save a report?</h2>
+<p>Open <strong>Export</strong> and choose CSV, Markdown or JSON. The table shows the first 500 matches. Narrow the filters to find a specific page. When you open JumpTrace from below a page’s title, it shows up to 100 findings for that page. The file includes all findings from that scan, even the ones your filters hide. Keep the file private.</p>
+<p>Copy the file text or use the clipboard buttons if available. If your browser doesn’t let you use the copy buttons, you may have to copy a large file by hand in hundreds of parts. In our test with 5,000 made-up pages, the JSON file had 153 parts. Your file size will vary. If the screen shows Base64, a coded form of the file, paste each part onto its own line in a plain text file, in order. Decode each line with a tool on your own computer, not on a public website, then join the pieces into one file. Your IT team can do this for you from the text file. Ask your IT team if you haven’t done this before.</p>
+<p>Start your export early. JumpTrace checks the full page list again, even for a partial report. That check must finish within 20 minutes of the start of the scan. An edit, an access change or an app update can stop the export. Discard the old parts, choose <strong>Scan again</strong> and export the new report.</p>
+<h2>Subscription required</h2>
+<p>Ask your site administrator to check your trial or subscription, then reopen JumpTrace. To remove JumpTrace, ask your administrator to uninstall it from Connected apps. Check the cancellation status and end date separately in Atlassian billing.</p>
+<h2>Still stuck?</h2>
+<p>Email <a href="mailto:contact@fabroq.com">contact@fabroq.com</a> with the time, the screen you used and what went wrong. Leave out account details, page content and files. You can also <a href="security.html">report a security concern</a>.</p>
+</main>
+<footer>© 2026 FABROQ LLC · United States<br><a href="mailto:contact@fabroq.com">contact@fabroq.com</a></footer>
+</body>
+</html>
