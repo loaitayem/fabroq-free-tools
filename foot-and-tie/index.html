@@ -46,6 +46,7 @@ footer{padding:18px 24px;color:var(--soft);font-size:15px;border-top:1px solid v
 .acct .sub{margin:0}@media(max-width:900px){.drop.two{grid-template-columns:minmax(0,1fr)}.drop.two .peek{display:none}.det{grid-template-columns:minmax(0,1fr)}.sheet{position:static}main{padding:20px 14px 32px}header{padding:10px 14px}#say{padding-inline:14px}.scroll{max-height:none}}
 @media(max-width:560px){header h1{flex-basis:100%;margin-right:0;border:0;padding:0}header button,header summary{padding:9px 13px;font-size:15px}#add span{display:none}.nav h2{flex-basis:100%;order:2}.pair{margin-left:auto}.wall{grid-template-columns:repeat(3,1fr)}thead{display:none}table,tbody{display:block}tr[tabindex]{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--line);padding:8px 4px}tr[tabindex] td{border:0;padding:2px 8px}td.t{grid-column:1/-1;grid-row:2}td.z:empty{display:none}td.o:not(:empty)::before{content:"Out ";color:var(--soft)}td.i:not(:empty)::before{content:"In ";color:var(--soft)}tr.on td.o::before,tr.on td.i::before{color:inherit}td.b::before{content:"Balance ";color:var(--soft)}tr.on td.b::before{color:inherit}tr.ed,tr.ed td{display:block}.edit label.w{grid-column:auto}}
 @media(prefers-reduced-motion:no-preference){.cell,button{transition:background .12s,border-color .12s}}
+.one{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px;color:var(--soft)}.one button{padding:6px 12px;color:var(--ink)}.pc select{width:auto;padding:4px 8px}.cur{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;padding:8px 14px;background:var(--badbg);border-radius:8px}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .askline{margin:16px 0 4px}.ask{background:var(--good);color:var(--card);border-color:var(--good);font-size:17px;padding:12px 20px}
 .askbar{display:grid;gap:14px;justify-items:start;max-width:60rem}.askbar .sum:focus{outline:0}.who{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.who label{display:grid;gap:4px;font-weight:600}.who input{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--card);width:min(15rem,80vw)}
 .open{display:grid;gap:10px;width:100%;background:var(--badbg);padding:18px 20px}.tell{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;border-top:1px solid var(--line);padding-top:10px}.tell b,.tell span{flex:1 1 100%}.tell label{display:grid;gap:4px;font-weight:600}.tell input{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--card);width:min(14rem,80vw)}
@@ -53,7 +54,7 @@ footer{padding:18px 24px;color:var(--soft);font-size:15px;border-top:1px solid v
 @media print{@page{margin:20mm}html,body{background:#fff}body:has(.request) :is(header,#say,.askbar,footer){display:none!important}body:has(.request) main{padding:0;margin:0}.request{box-shadow:none;padding:0;margin:0;max-width:none;font-size:12.5pt}.request li{break-inside:avoid}}
 </style></head><body>
 <header><h1>Foot &amp; Tie</h1><button id="add">Add<span> statements</span></button><details id="more" hidden><summary>Other formats</summary><div class="menu"><button data-k="quickbooks">QuickBooks Online<small>CSV with date, description and amount</small></button><button data-k="xero">Xero<small>CSV with Xero’s column names</small></button><button data-k="all">All columns<small>CSV with balance, file and page</small></button><button data-k="ofx">OFX<small>For programs that import bank files</small></button></div></details><button id="save" class="main" hidden>Save Excel file</button></header>
-<div id="say" role="status" aria-live="polite"></div><main id="m"></main><footer id="f"></footer><p style="padding:0 24px 12px;max-width:62em;font-size:15px;color:var(--soft)">How far to trust it: in our last blind test, on 100 made-up statements it had never seen, it read 88 completely right and marked 9. In 3 the amounts were right, but the payments stood in the wrong year. That fault is repaired; a new blind test has not been run since. Scans and photos cannot be read.</p><p style="padding:0 24px 18px;font-size:15px;color:var(--soft)">Free while it is new: it saves every line. <a style="color:inherit" href="foot-and-tie.zip" download>Download it</a> to use it without internet. © 2026 FABROQ LLC. <a style="color:inherit" href="../terms/">Terms of use</a>. <a style="color:inherit" href="../">More small free tools</a></p><input id="pick" type="file" accept="application/pdf,.pdf" multiple hidden>
+<div id="say" role="status" aria-live="polite"></div><main id="m"></main><footer id="f"></footer><p style="padding:0 24px 12px;max-width:62em;font-size:15px;color:var(--soft)">How far to trust it: in our last test with 100 new made-up statements, on December 29, 2026, Foot & Tie read 74 correctly and flagged 22 for review. Four looked balanced and had the right amounts, but some of their dates were one or two days late. Scans and photos cannot be read.</p><p style="padding:0 24px 18px;font-size:15px;color:var(--soft)">Free while it is new: it saves every line. <a style="color:inherit" href="foot-and-tie.zip" download>Download it</a> to use it without internet. © 2026 FABROQ LLC. <a style="color:inherit" href="../terms/">Terms of use</a>. <a style="color:inherit" href="../">More small free tools</a></p><input id="pick" type="file" accept="application/pdf,.pdf" multiple hidden>
 <script type="text/plain" id="w">/**
  * @licstart The following is the entire license notice for the
  * JavaScript code in this page
@@ -170,13 +171,21 @@ function panels(L, page) {
     let best = null;
     for (const k in xs) { const X = +k - 2, here = xs[k].concat(xs[+k + 1] || []); if (side < 0 ? !(X > page.w * 0.2 && X < page.w * 0.5 && here.filter(z => DT.test(z.i.s.trim())).length >= 2) : !(X > page.w * 0.55 && here.filter(z => words(z.i)).length >= 4)) continue;
       const main = i => side < 0 ? i.x >= X : i.x < X, rows = L.filter(l => { const m = l.i.filter(main).sort((a, b) => a.x - b.x); return m.length > 1 && DT.test(m[0].s.trim()) && m.slice(1).some(i => AMT.test(i.s.trim())); }); if (rows.length < 2) continue;
+      // A second dated ledger on the same line is not a sidebar.
+      if (L.some(l => l.i.filter(i => /^date$/i.test(i.s.trim())).length > 1 &&
+          l.i.some(main) && l.i.some(i => !main(i)))) continue;
       const pan = L.filter(l => l.i.some(i => !main(i))), y0 = rows[0].y, y1 = rows[rows.length - 1].y; if (pan.length < 5 || pan.filter(l => l.i.some(i => !main(i) && words(i))).length < pan.length * 0.45) continue;
       if (rows.filter(l => l.i.some(i => !main(i))).length > rows.length * 0.6) continue;
       if (L.some(l => l.y >= y0 - 2 && l.y <= y1 + 2 && l.i.some(i => i.x < X - 1 && i.x + i.w > X + 6))) continue;
       const inside = pan.filter(l => l.y >= y0 - 80 && l.y <= y1 + 20).length; if (inside < 4) continue;
-      if (!best || (side < 0 ? X < best.X : X < best.X)) best = { X, main }; }
+      if (!best || X < best.X) best = { X, main, y0 }; }
     if (!best) return;
-    for (const l of [...L]) { if (l.i.some(i => i.x < best.X - 1 && i.x + i.w > best.X + 6)) continue; const p = l.i.filter(i => !best.main(i)); if (!p.length) continue; if (p.length === l.i.length) L.splice(L.indexOf(l), 1); else l.i = l.i.filter(best.main); take.push({ ...l, i: p, panel: true }); }
+    // A left margin beside the ledger can run through a full-width summary above it.
+    const header = side < 0 && L.filter(l => l.y < best.y0 && l.i.some(i =>
+      best.main(i) && /^date$/i.test(i.s.trim()))).pop();
+    for (const l of [...L]) {
+      if (header && l.y < header.y - 3 * header.h) continue;
+      if (l.i.some(i => i.x < best.X - 1 && i.x + i.w > best.X + 6)) continue; const p = l.i.filter(i => !best.main(i)); if (!p.length) continue; if (p.length === l.i.length) L.splice(L.indexOf(l), 1); else l.i = l.i.filter(best.main); take.push({ ...l, i: p, panel: true }); }
   };
   split(-1); split(1); if (take.length) L.unshift(...take);
 }
@@ -195,6 +204,7 @@ function money(m, dec) {
   const k = /^(CR|C|H)$/.test(suf) ? 1 : /^(DR|D|S|OD)$/.test(suf) ? -1 : 0;
   return { c, g, k };
 }
+const ledgerValue = c => c.k < 0 || c.g < 0 ? -c.c : c.c;
 function cellsOf(l, dec) {
   const out = [], W = moneyRe(dec, true);
   for (const s of l.seg) {
@@ -251,7 +261,7 @@ const PAGET = /\b(this|per|the) page\b|\bpage (sub)?totals?\b/;
 const ONEPAY = /\b(ref|reference|terminal|auth|beleg|batch|transfer|payout|purchase|particulars|receipt|kartenzahlung)\b|\bbank ending\b|\b(card|karte|carte)\b[^\d*•]{0,12}\d{4}\b.*\b(on|vom|du|le)\b ?\d/;
 const IGNORE = /daily (ending |ledger |account |closing )?balances?|balances? (summary|by date)|ending daily balance summary|interest (charge )?(calculation|rate)|year.to.date|annual percentage|reward|points summary|overdraft (and|fee)|fee summary|summary (of|by) checks?|(checks?|cheques?) summary|included (in|above)|rate summary|how to (balance|reconcile)|loyalty|upcoming|scheduled|pending|exchange rate/;
 const ROLE = [
-  ['balance', /\b(balance|solde|saldo|kontostand|bal)\b/], ['date', /\b(date|datum|fecha|data|buchung\w*|valuta|posted|posting|trans\.? date)\b/],
+  ['balance', /^day end$|\b(balance|solde|saldo|kontostand|bal)\b/], ['date', /\b(date|datum|fecha|data|buchung\w*|valuta|posted|posting|trans\.? date)\b/],
   ['out', /\b(advances?|interest(?: and|,|\/|,? ?&)? ?fees?|withdrawals?|withdrawn|debits?|paid out|money out|subtractions?|charges|soll|af|dr|out|payments? made|payments? out|^payments?( \(.*)?$|belastung\w*|cheques et|retraits?|debit|dare|uscite|debe|cargos?|addebiti)\b/],
   ['in', /\b(deposits?|deposited|credits?|paid in|money in|additions?|haben|gutschrift\w*|bij|cr|in|receipts?|depots?|credit|avere|entrate|haber|abonos?|accrediti)\b/],
   ['amount', /\b(amount|net|netto|montant|betrag|bedrag|importe|importo|umsatz|value \(|total)\b/],
@@ -280,12 +290,25 @@ function analyse(pages, opt) {
   const headCard = L.filter(l => l.p === 1).slice(0, 12).some(l => { const t = plain(l.t); return /\bcard\b/.test(t) && !/debit|prepaid|travel card|checking|savings|current account/.test(t) && l.seg.length <= 3 && /\b(gold|platinum|credit|charge|business|corporate|purchasing|rewards|visa|mastercard|amex)\b.*\bcard\b|\bcard (statement|number|account)\b/.test(t); }) && /payment due|due date/.test(low) && /(previous|last|opening) balance/.test(low) && /new balance|closing balance/.test(low) && !/\bwithdrawals?\b/.test(low);
   card = card || headCard;
   /* the sign beside the figures decides; a foreign purchase inside a description does not */
-  const body = L.filter(l => !dateAt(l.seg[0].t)), tiers = [body.filter(l => /balance|total|solde|saldo|kontostand/i.test(l.t)), body, L].map(a => a.map(l => l.t).join('\n')), SIGN = /[€£₹$]|\b(EUR|GBP|INR|CHF)\b/, money0 = tiers.find(t => SIGN.test(t)) || all, cnt = r => (money0.match(r) || []).length, head = L.filter(l => !/\d[.,]\d{2}\b/.test(l.t)).map(l => l.t).join('\n');
-  const curs = [['EUR', /€|\bEUR\b/g], ['GBP', /£|\bGBP\b/g], ['INR', /₹|\bINR\b|\bRs\.?\s?\d/g], ['SGD', /S\$/g], ['HKD', /HK\$/g], ['ZAR', /\bR ?\d[\d ,]*[.,]\d{2}\b/g], ['CHF', /\bCHF\b/g], ['$', /(?<![A-Za-z])\$/g]].map(([c, r]) => [c, cnt(r)]).sort((a, b) => b[1] - a[1]);
-  const dollar = () => { for (const [c, r] of [['CAD', /\bCAD\b|C\$|\bCanad/], ['AUD', /\bAUD\b|A\$|\bAustralia|\bBSB\b/], ['NZD', /\bNZD\b|NZ\$|New Zealand/], ['SGD', /\bSGD\b|Singapore/], ['HKD', /\bHKD\b|Hong Kong/]]) if (r.test(head)) return c; if (!/\bUSD\b|\bU\.?S\.? dollar/i.test(head)) { if (/\b(AB|BC|MB|NB|NL|NS|ON|PE|QC|SK|YT|NT|NU),? +[A-Z]\d[A-Z] ?\d[A-Z]\d\b|\bchequing\b/i.test(head)) return 'CAD'; if (/\b(NSW|VIC|QLD|SA|WA|TAS|ACT|NT),? +\d{4}(?![\d-])/.test(head)) return 'AUD'; } return 'USD'; };
+  const body = L.filter(l => !dateAt(l.seg[0].t)), tiers = [body.filter(l => /balance|total|solde|saldo|kontostand/i.test(l.t)), body, L].map(a => a.map(l => l.t).join('\n')), SIGN = /[€£₹$]|\b(EUR|GBP|INR|CHF|CAD|AUD|NZD|SGD|HKD)\b/, money0 = tiers.find(t => SIGN.test(t)) || all, cnt = r => (money0.match(r) || []).length, head = L.filter(l => !/\d[.,]\d{2}\b/.test(l.t)).map(l => l.t).join('\n');
+  const curs = [['EUR', /€|\bEUR\b/g], ['GBP', /£|\bGBP\b/g], ['INR', /₹|\bINR\b|\bRs\.?\s?\d/g], ['USD', /(?<![A-Za-z])US ?\$|(?:\bUSD(?= ?[-(]?\d)|\d ?USD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['CAD', /(?<![A-Za-z])C(?:A|AD|DN)? ?\$|(?:\bCAD(?= ?[-(]?\d)|\d ?CAD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['AUD', /(?<![A-Za-z])AU?D? ?\$|(?:\bAUD(?= ?[-(]?\d)|\d ?AUD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['NZD', /(?<![A-Za-z])NZD? ?\$|(?:\bNZD(?= ?[-(]?\d)|\d ?NZD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['SGD', /(?<![A-Za-z])SG?D? ?\$|(?:\bSGD(?= ?[-(]?\d)|\d ?SGD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['HKD', /(?<![A-Za-z])HKD? ?\$|(?:\bHKD(?= ?[-(]?\d)|\d ?HKD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['ZAR', /\bR ?\d[\d ,]*[.,]\d{2}\b/g], ['CHF', /\bCHF\b/g], ['$', /(?<![A-Za-z])\$/g]].map(([c, r]) => [c, cnt(r)]).sort((a, b) => b[1] - a[1]);
+  /* a $ alone is no proof of US dollars: a US address, insurer or bank number is */
+  const zip = /\b(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|P[AR]|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\.?,? +\d{5}(-\d{4})?(?!\d)/.test(all), home = zip || /\bACH\b/.test(all) || /\bfdic\b|\bncua\b|\brouting (number|no\b|#)|\bchecking\b|\bunited states\b|(late|minimum) payment warning|\bchecks? (paid|number|no\b|#)|\bzelle\b/i.test(all);
+  const dollar = () => { for (const [c, r] of [['CAD', /\bCAD\b|C\$|\bCanad/], ['AUD', /\bAUD\b|A\$|\bAustralia|\bBSB\b/], ['NZD', /\bNZD\b|NZ\$|New Zealand/], ['SGD', /\bSGD\b|Singapore/], ['HKD', /\bHKD\b|Hong Kong/]]) if (r.test(head)) return c; if (!/\bUSD\b|\bU\.?S\.? dollar/i.test(head)) { if (/\b(AB|BC|MB|NB|NL|NS|ON|PE|QC|SK|YT|NT|NU),? +[A-Z]\d[A-Z] ?\d[A-Z]\d\b|\bchequing\b/i.test(head)) return 'CAD'; if (/\b((NSW|VIC|QLD|SA|WA|TAS|ACT|NT),? +[1-9]\d{3}|NT,? +08\d\d|ACT,? +02\d\d)(?![\d-]| +[Cc]ard)/.test(head) && !zip) return 'AUD'; if (!home && dec === ',') return 'CAD'; } return ''; };
   const named = /\bcurrency\b[^\n\d]{0,24}?\b(USD|EUR|GBP|CAD|AUD|NZD|INR|SGD|HKD|ZAR|CHF)\b/i.exec(all), usd = !SIGN.test(tiers[0]) && /\b(balance|total)[^\n]*\bUSD\b/i.test(tiers[0]);
-  const currency = opt.currency || (named ? named[1].toUpperCase() : usd ? 'USD' : null) || (curs[0][1] && curs[0][0] !== '$' ? curs[0][0] : dollar());
+  const land = dollar();
+  const currency = opt.currency || (named ? named[1].toUpperCase() : usd ? 'USD' : null) || (curs[0][1] && curs[0][0] !== '$' ? curs[0][0] : land || 'USD');
+  /* two currencies beside the printed totals: nobody but the person can say which one it is */
+  const codes = new Set();
+  const prefixes = {US:'USD', C:'CAD', CA:'CAD', CDN:'CAD', A:'AUD', AU:'AUD', NZ:'NZD', S:'SGD', SG:'SGD', HK:'HKD', '€':'EUR', '£':'GBP', '₹':'INR'};
+  for (const [i,l] of body.entries()) {
+    const prev = body[i - 1], label = prev && !/\d[.,]\d\d/.test(prev.t) ? prev.t : '';
+    if (!/\d[.,]\d\d/.test(l.t) || !/balance|solde|saldo|kontostand/i.test(l.t + ' ' + label) || /\b(kurs|rate|taux|koers|cambio|exchange|foreign)\b/i.test(l.t)) continue;
+    for (const m of l.t.matchAll(/(?<![A-Za-z])(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?![A-Za-z])|(?<![A-Za-z])(US|C|CA|CDN|A|AU|NZ|S|SG|HK)\s?\$|([€£₹])/g)) codes.add(m[1] || prefixes[m[2] || m[3]]);
+  }
+  res.currencyClash = !opt.currency && codes.size > 1;
   res.currencySeen = !!curs[0][1] || currency !== 'USD' || /\bUSD\b|U\.?S\. dollar/i.test(all);
+  res.currencySure = !res.currencyClash && !!(opt.currency || named || usd || curs[0][1] && curs[0][0] !== '$' || land || home || /\bUSD\b|U\.?S\. dollar/i.test(all));
   /* period */
   const D = "([A-Za-z]{3}\\d{2}\\/\\d{2}|(?:\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{2,4})|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th|er)?\\.? ?-?[A-Za-zÀ-ÿ]{3,10}\\.?,? ?-?(?:\\d{4}|\\d{2}(?!\\d))?|[A-Za-z]{3,10}\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?|\\d{1,2}\\/\\d{1,2})";
   const raw = [], pairs = [], S = all.replace(/\t/g, ' ').replace(/ +/g, ' ');
@@ -296,7 +319,7 @@ function analyse(pages, opt) {
   const endDay = (m => m && [+m[1], +m[2]])(/\b(?:ending|closing) balance (?:on |as of )(\d{1,2})\/(\d{1,2})(?![\d\/])/i.exec(S));
   let ambiguous = false, start = null, end = null, endSure = false;
   const period = o => { let start = null, end = null, sure = false;
-    const P = pairs.map(([a, b, at, before, line]) => { a = settle({ ...a }, o); b = settle({ ...b }, o); if (!b.y) b.y = a.y; if (!a.y) a.y = a.m > b.m ? b.y - 1 : b.y; if (!real(a.y, a.m, a.d) || !real(b.y, b.m, b.d)) return null; const s = iso(a.y, a.m, a.d), e = iso(b.y, b.m, b.d), n = dayNo(e) - dayNo(s); return n >= 5 && n <= 400 ? { s, e, n, w: (n < 100 ? 1 : 0) + (/(statement|period|periode|from|activity|kontoauszug|zeitraum|closing date|closing|open date|opening date)[^a-z]*( \w+)?[^a-z]*$/.test(before) ? 2 : 0) - (/\b(between|offer|funded|opened|promo\w*|valid|rate|apr|apy)\b/.test(before) ? 3 : 0) - (/\b(earn|activate|bonus|introductory)\b/.test(line) ? 5 : 0), prose: line.split(/\s+/).filter(w => /^[a-z]{2,}[,.]?$/.test(w)).length >= 5 } : null; }).filter(Boolean);
+    const P = pairs.map(([a, b, at, before, line]) => { a = settle({ ...a }, o); b = settle({ ...b }, o); if (!b.y) b.y = a.y; if (!a.y) a.y = a.m > b.m ? b.y - 1 : b.y; if (!real(a.y, a.m, a.d) || !real(b.y, b.m, b.d)) return null; const s = iso(a.y, a.m, a.d), e = iso(b.y, b.m, b.d), n = dayNo(e) - dayNo(s); return (n >= 5 || n >= 0 && /\bstatement period\W*$/.test(line)) && n <= 400 ? { s, e, n, w: (n < 100 ? 1 : 0) + (/(statement|period|periode|from|activity|kontoauszug|zeitraum|closing date|closing|open date|opening date)[^a-z]*( \w+)?[^a-z]*$/.test(before) ? 2 : 0) - (/\b(between|offer|funded|opened|promo\w*|valid|rate|apr|apy)\b/.test(before) ? 3 : 0) - (/\b(earn|activate|bonus|introductory)\b/.test(line) ? 5 : 0), prose: line.split(/\s+/).filter(w => /^[a-z]{2,}[,.]?$/.test(w)).length >= 5 } : null; }).filter(Boolean);
     if (P.length) { const c = {}; P.forEach((p, i) => { const k = p.s + p.e; c[k] = c[k] || { ...p, k: 0, i }; c[k].k += 1 + p.w; }); const b = Object.values(c).sort((x, y) => y.k - x.k || x.i - y.i)[0]; const one = raw.filter(r => r.w === 3).map(r => { const q = settle({ ...r.q }, o); return iso(q.y, q.m, q.d); }); if (b.k > 0 && !(one.length && one[0] !== b.e && !P.some(p => p.e === one[0] || p.s === one[0]) && b.k < 4)) { start = b.s; end = b.e; sure = b.w >= 1 && !b.prose; } }
     const on = !end && endDay ? [...new Set(raw.map(r => settle({ ...r.q }, o)).filter(q => o === 'dmy' ? q.m === endDay[1] && q.d === endDay[0] : q.m === endDay[0] && q.d === endDay[1]).map(q => iso(q.y, q.m, q.d)))] : [];
     if (end) { /* found as a pair */ }
@@ -322,8 +345,8 @@ function analyse(pages, opt) {
     if (N.every((x, i) => x.length === 1 && (!i || x[0] >= N[i - 1][0]))) { const M = []; for (let i = 1; i < N[N.length - 1][0]; i++) if (!N.some(x => x[0] === i)) M.push(i); if (M.length && M.length < 40) res.missingPages = M; } }
 
   /* ---------- walk ---------- */
-  const groups = [], pool = []; let g = null, cols = null, sec = { sign: 0, id: 0, name: '' }, skip = false, acct = null, lastRow = null, hist = null, skipAt = -9, pre = [], day = null, cur = null;
-  const fresh = () => { g = { open: [], close: [], ins: [], outs: [], topIn: [], topOut: [], rows: [], odd: [], secs: [], cf: [], bf: [], acct, at: cur ? { page: cur.p, y: cur.y } : null }; groups.push(g); lastRow = null; };
+  const groups = [], combined = []; let g = null, cols = null, sec = { sign: 0, id: 0, name: '' }, skip = false, acct = null, lastRow = null, hist = null, skipAt = -9, pre = [], day = null, cur = null;
+  const fresh = () => { g = { boxes: [], open: [], close: [], ins: [], outs: [], topIn: [], topOut: [], rows: [], odd: [], secs: [], cf: [], bf: [], acct, at: cur ? { page: cur.p, y: cur.y } : null }; groups.push(g); lastRow = null; };
   fresh();
   const tables = []; let prevHeader = null;
   const d0 = l => { const q = dateAt(l.seg[0].t, ctx); return q && l.seg.length > 2 && q.len >= l.seg[0].t.length - 1; };
@@ -336,23 +359,104 @@ function analyse(pages, opt) {
       const dc = cols.c.filter(c => c.r === 'date'), tc = cols.c.find(c => c.r === 'text'); if (dc.length === 1 && tc && tc.x1 < dc[0].x1 && cols.c[0] === tc) { const j = l.seg.findIndex((s, i) => i && Math.min(s.x2, dc[0].x2) - Math.max(s.x1, dc[0].x1) > -8 && (z => z && z.len >= s.t.length)(dateAt(s.t, ctx))); if (j > 0) { l.seg.unshift(l.seg.splice(j, 1)[0]); l.x = l.seg[1].x1; l.moved = true; } } }
     const p = plain(l.t), cells = cellsOf(l, dec); l.cells = cells;
     const label = plain(cells.length ? l.t.slice(0, cells[0].a) : l.t).replace(/[\t:]+/g, ' ').trim();
+    // A masked number beside the currency can be the only heading over a summary.
+    const heading = !cells.length && /(?:^|\s)[x*•.-]{2,}[ -]*(\d{4})\s*\/\s*[a-z]{3}$/i.exec(l.t);
+    if (heading) {
+      acct = heading[1];
+      if (g.rows.length && g.acct !== acct) fresh();
+      g.acct = acct;
+    }
     /* account number */
-    const am = /(?:account|acct|a\/c|card|iban|konto\w*|compte|rekening\w*|sort code|number|ending|no\.?|id|checking|savings|current)\b[^\d*x\n]{0,28}((?:[a-z]{2}\d{2} ?)?[\dx*•\-. ]{2,30}\d{3,})/i.exec((cells.length && cells[0].whole && cells[0].a > 0 ? l.t.slice(0, cells[0].a) : l.t).replace(/\t/g, ' ').replace(/\b(?:bsb|sort code|routing|transit|aba|rtn)(?: (?:number|no\.?|#))?\s*:?\s*\d[\d-]{4,10}(?: \d\d \d\d(?!\d))?/ig, ' '));
+    const am = /(?:account(?! services?\b)|member share|acct|a\/c|card|iban|konto\w*|compte|rekening\w*|sort code|number|ending|no\.?|id|checking|savings|current)\b[^\d*x\n]{0,28}((?:[a-z]{2}\d{2} ?)?[\dx*•\-. ]{2,30}\d{3,})/i.exec((cells.length && cells[0].whole && cells[0].a > 0 ? l.t.slice(0, cells[0].a) : l.t).replace(/\t/g, ' ').replace(/\b(?:bsb|sort code|routing|transit|aba|rtn)(?: (?:number|no\.?|#))?\s*:?\s*\d[\d-]{4,10}(?: \d\d \d\d(?!\d))?/ig, ' '));
     if (am && !/^\s*\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*$/.test(am[1]) && !ONEPAY.test(p) && !d0(l) && !cells.some(c => l.t.replace(/\t/g, ' ').indexOf(am[1]) >= c.a - 2) && !dateAt(l.t.trim(), ctx) && !(lastRow && l.p === lastRow.l.p && l.y - L[lastRow.lastLine].y < 2.3 * Math.max(l.h, 7) && l.seg.length < 3 && descCol(lastRow, l))) {
       const dg = am[1].replace(/\D/g, ''); if (dg.length >= 4 && dg.length <= 26 && !/phone|call|1-8|fdic|routing|swift|bic|date|reference|page|member fdic|customer service|box/.test(p)) {
         const n = dg.slice(-4); if (!acct) { acct = n; if (!g.acct) g.acct = n; } else if (n !== acct) { if (g.rows.length && /checking|savings|current|account|konto|compte|card/.test(p) && l.seg.length < 7 && (l.seg.length < 4 && dg.length >= 6 || L.slice(li + 1, li + 6).some((o, k) => OPEN.test(plain(o.t)) && cellsOf(o, dec).length || o.seg.length >= 3 && /^(beginning|opening)\b/.test(plain(o.seg[0].t)) && /^(ending|closing)\b/.test(plain(o.seg[o.seg.length - 1].t))))) { acct = n; fresh(); cols = cols && { ...cols }; } else if (!g.rows.length && !g.open.length) { acct = n; g.acct = n; } } }
     }
+    // Summary cells belong to the group active at the heading.
+    l.group = g;
+    if (!card && !g.rows.length && cells.length === 1 && cells[0].whole && l.seg.length === 2) {
+      const field = /^(?:funds )?available at (?:the )?(start|opening|close|end)$/.exec(label);
+      const kind = field ? (/start|opening/.test(field[1]) ? 'open' : 'close') :
+        /^gross (receipts|sales|payments)$/.test(label) ? 'gross' :
+        /^(processing |transaction )?fees$/.test(label) ? 'fee' :
+        /^refunds$/.test(label) ? 'refund' : /^(bank )?payouts$/.test(label) ? 'payout' : null;
+      if (kind) {
+        const box = g.funds ||= {};
+        if (kind in box) box.duplicate = true;
+        box[kind] = ledgerValue(cells[0]);
+      }
+    }
     /* table heading, up to three lines */
     const roles = l.seg.map(s => roleOf(s.t)), kinds = new Set(roles.filter(Boolean));
+    if (!card && !cells.length && kinds.has('date') && kinds.has('text') &&
+        /^gross fees? net (available|balance)$/.test(plain(l.seg.slice(-4).map(s => s.t).join(' ')))) {
+      g.settlement = true;
+      cols = { c: [], m: [], first: l.seg[0].t, funds: l.seg.slice(-4) };
+      sec = { sign: 0, id: li + 1, name: '' };
+      skip = false; lastRow = null; continue;
+    }
+    if (!cells.length && kinds.has('date') && kinds.has('balance') && !kinds.has('in') && !kinds.has('out')) {
+      const change = l.seg.findIndex(s => /^(change|value|debits?\s*\/\s*credits?|credits?\s*\/\s*debits?)$/i.test(s.t));
+      if (change >= 0) { roles[change] = 'amount'; kinds.add('amount'); }
+    }
+    if (card && sec.direction && kinds.has('date')) {
+      const k = l.seg.findIndex(s => /^change$/i.test(s.t));
+      if (k >= 0) { roles[k] = 'amount'; kinds.add('amount'); }
+    }
+    // Keep dated balance pairs as independent checks, never as transactions.
+    if (!cells.length && roles.length >= 2 && roles.length % 2 === 0 &&
+        roles.every((r, i) => r === (i % 2 ? 'balance' : 'date')) &&
+        li && /daily (ending |ledger |closing )?balances?/i.test(L[li - 1].t)) {
+      if (/days with activity/i.test(L[li - 1].t)) g.allDays = true;
+      for (let j = li + 1; j < L.length && L[j].p === l.p; j++) {
+        const row = L[j], amounts = cellsOf(row, dec);
+        if (!dateAt(row.seg[0].t, ctx) || !amounts.length) break;
+        for (let k = 0; k < row.seg.length; k += 2) {
+          const q = dateAt(row.seg[k].t, ctx), c = amounts[k / 2], next = row.seg[k + 1];
+          if (!q || !next || !c || !c.whole || c.a !== next.a) { g.badDaily = true; break; }
+          (g.daily ||= []).push({ q, balance: ledgerValue(c) });
+        }
+      }
+    }
+    if (!cells.length && l.seg.length === 2 && /^total (opening|beginning) balance$/i.test(l.seg[0].t) &&
+        /^total (closing|ending) balance$/i.test(l.seg[1].t) && L[li + 1] && L[li + 1].p === l.p) {
+      const amounts = cellsOf(L[li + 1], dec);
+      if (amounts.length === 2 && amounts.every(c => c.whole)) combined.push(amounts.map(ledgerValue));
+    }
+    // Four aligned amounts form a local ledger. Never borrow another account's
+    // balances (or the combined balances) to prove this one.
+    if (!cells.length && l.seg.length === 4 && L[li + 1] && L[li + 1].p === l.p) {
+      const labels = l.seg.map(s => plain(s.t)), next = L[li + 1], amounts = cellsOf(next, dec);
+      const available = /^available at (the )?start$/.test(labels[0]) && /^available at (the )?end$/.test(labels[3]);
+      const ledger = OPEN.test(labels[0]) && CLOSE.test(labels[3]) && !NOTBAL.test(labels.join(' '));
+      const incoming = labels.findIndex(t => INW.test(t) && !OUTW.test(t));
+      const outgoing = labels.findIndex(t => OUTW.test(t) && !INW.test(t));
+      if (!card && (ledger || available) && ((incoming === 1 && outgoing === 2) || (incoming === 2 && outgoing === 1)) &&
+          amounts.length === 4 && next.seg.length === 4 && amounts.every((c, i) => c.whole &&
+          c.x2 >= l.seg[i].x1 - 6 && c.x1 <= l.seg[i].x2 + 6)) {
+        // The box introduces the table below it, even without a numbered heading.
+        if (g.rows.length) fresh();
+        l.group = g;
+        g.summary = { open: ledgerValue(amounts[0]), close: ledgerValue(amounts[3]),
+          credit: amounts[incoming].c, debit: amounts[outgoing].c, available };
+        cols = null; lastRow = null; next.box = true; continue;
+      }
+    }
     if (!cells.length && l.seg.length >= 3 && !kinds.has('date') && l.seg.some(s => OPEN.test(plain(s.t))) && l.seg.some(s => CLOSE.test(plain(s.t))) && L[li + 1] && cellsOf(L[li + 1], dec).length >= 3) { cols = null; lastRow = null; L[li + 1].box = true; continue; }
     if (l.box) { lastRow = null; continue; }
+    if (kinds.has('date') && roles.includes('text') && !cells.length) {
+      const sent = l.seg.findIndex(s => /^sent$/i.test(s.t)), received = l.seg.findIndex(s => /^received$/i.test(s.t));
+      if (sent >= 0 && received >= 0) {
+        roles[sent] = 'out'; roles[received] = 'in'; kinds.add('in'); kinds.add('out');
+      }
+    }
     if (!cells.length && l.seg.length >= 2 && !dateAt(l.seg[0].t, ctx) && (kinds.has('amount') || kinds.has('balance') || kinds.has('in') || kinds.has('out')) && (kinds.size >= 2 && (kinds.has('date') || kinds.has('text')) || kinds.has('in') && kinds.has('out'))) {
       const near = [l]; for (const d of [-1, 1]) for (let k = 1; k <= 2; k++) { const o = L[li + d * k]; if (!o || o.p !== l.p || Math.abs(o.y - l.y) > 2.6 * l.h * k || o.seg.length < 1 || cellsOf(o, dec).length || dateAt(o.seg[0].t, ctx) || o.seg.some(s => s.x2 - s.x1 > 150)) break; near.push(o); }
       const C = []; for (const o of near.sort((a, b) => a.y - b.y)) if (o === l || o.seg.length > 1 || !IGNORE.test(plain(o.t))) for (const s of o.seg) if (o === l || l.seg.filter(z => Math.min(z.x2, s.x2) - Math.max(z.x1, s.x1) > 2).length < 2) { let c = C.find(c => Math.min(c.x2, s.x2) - Math.max(c.x1, s.x1) > 2); if (c) { c.t += ' ' + s.t; c.x1 = Math.min(c.x1, s.x1); c.x2 = Math.max(c.x2, s.x2); } else C.push({ t: s.t, x1: s.x1, x2: s.x2 }); }
-      for (const s of l.seg) { const c = C.find(c => c.x1 <= s.x1 && c.x2 >= s.x2); if (c) { const own = roleOf(s.t); c.r = own && own !== 'text' ? own : roleOf(c.t) || own; if (/daily|ending/.test(plain(c.t)) && /balance/.test(plain(c.t))) c.r = 'balance'; } }
+      for (const s of l.seg) { const c = C.find(c => c.x1 <= s.x1 && c.x2 >= s.x2); if (c) { const own = roles[l.seg.indexOf(s)]; c.r = own && own !== 'text' ? own : roleOf(c.t) || own; if (/daily|ending/.test(plain(c.t)) && /balance/.test(plain(c.t))) c.r = 'balance'; } }
       C.sort((a, b) => a.x1 - b.x1); const cc = C.filter(c => ['in', 'out', 'amount', 'balance'].includes(c.r));
       const dates = C.filter(c => c.r === 'date').length, bals = cc.filter(c => c.r === 'balance').length;
-      if (cc.length) { const over = skip && dates && li - skipAt <= 3 && near.includes(L[skipAt]) && L[skipAt].seg.length === 1 && /^(reward|loyalty|exchange rate|rate|points)s?$/.test(plain(L[skipAt].seg[0].t)); if (over) skip = false; const daily = bals >= 1 && cc.length === bals && dates >= 1 && !C.some(c => c.r === 'text'); if (daily || skip && li - skipAt <= 3 && !(bals && cc.length > bals && dates && C.some(c => c.r === 'text'))) { skip = true; cols = null; } else { if (sec.sign && near.includes(L[sec.id - 1]) && L[sec.id - 1].seg[0].x1 > l.seg[0].x1 + 20 && !/ /.test(L[sec.id - 1].seg[0].t)) sec = { sign: 0, id: ++hid, name: '' }; if (card && cc.some(c => c.r === 'out' && !/^payment/.test(plain(c.t)))) cc.forEach(c => { if (/^payments?\b/.test(plain(c.t))) c.r = 'in'; }); cols = { c: C, m: cc, p: l.p, first: l.seg[0].t, rep: cc.length > 1 && new Set(cc.map(c => c.r)).size === 1 && dates > 1 }; if (cc.some(c => c.r !== 'balance') && !(!over && IGNORE.test(plain(near.map(o => o.t).join(' '))) && !cc.some(c => c.r === 'balance'))) skip = false; if (cc.some(c => c.r === 'in') && cc.some(c => c.r === 'out')) sec = { sign: 0, id: ++hid, name: '' }; } hist = l; lastRow = null; continue; }
+      if (cc.length) { const over = skip && dates && li - skipAt <= 3 && near.includes(L[skipAt]) && L[skipAt].seg.length === 1 && /^(reward|loyalty|exchange rate|rate|points)s?$/.test(plain(L[skipAt].seg[0].t)); if (over) skip = false; const daily = bals >= 1 && cc.length === bals && dates >= 1 && !C.some(c => c.r === 'text'); if (daily || skip && li - skipAt <= 3 && !(bals && cc.length > bals && dates && C.some(c => c.r === 'text'))) { skip = true; cols = null; } else { if (sec.sign && near.includes(L[sec.id - 1]) && L[sec.id - 1].seg[0].x1 > l.seg[0].x1 + 20 && !/ /.test(L[sec.id - 1].seg[0].t)) sec = { sign: 0, id: ++hid, name: '' }; if (card && cc.some(c => c.r === 'out' && !/^payment/.test(plain(c.t)))) cc.forEach(c => { if (/^payments?\b/.test(plain(c.t))) c.r = 'in'; }); cols = { c: C, m: cc, p: l.p, dayEnd: l.seg.some(s => /^day end$/i.test(s.t)), first: l.seg[0].t, rep: cc.length > 1 && new Set(cc.map(c => c.r)).size === 1 && dates > 1 }; if (cc.some(c => c.r !== 'balance') && !(!over && IGNORE.test(plain(near.map(o => o.t).join(' '))) && !cc.some(c => c.r === 'balance'))) skip = false; if (cc.some(c => c.r === 'in') && cc.some(c => c.r === 'out')) sec = { sign: 0, id: ++hid, name: '' }; } hist = l; lastRow = null; continue; }
     }
     if (l.seg.length > 2 && /^\d{1,5}\.?$/.test(l.seg[0].t) && dateAt(l.seg[1].t, ctx) && cells.length && (!cols || /^(s\.? ?no|sr|sl|no|nr|#)(\b|$)/.test(plain(cols.first)) || cols.c.some(c => /^(s\.? ?no|sr|sl|no|nr|#)\.?$/.test(plain(c.t)) && Math.abs(c.x1 - l.seg[0].x1) < 12))) { l.no = l.seg.shift(); l.x = l.seg[0].x1; }
     if (l.seg.length > 2 && cells.some(c => c.whole && c.a === l.seg[0].a) && (z => z && z.len >= l.seg[1].t.length)(dateAt(l.seg[1].t, ctx))) l.seg.push(l.seg.shift());
@@ -378,12 +482,33 @@ function analyse(pages, opt) {
       if (tags.every(t => /[a-z]{3}/.test(t)) && tags.filter(t => /balance|solde|saldo|kontostand|\bheld\b/.test(t) && !NOTBAL.test(t)).length >= 2 || tags.length >= 3 && tags.every(t => /^(credits?|debits?|deposits?|withdrawals?|closing|opening)( \d{1,4})?$/.test(t)) && tags.some(t => /^(closing|opening)/.test(t))) {
         cells.forEach((c, i) => { const t = tags[i], v = c.k ? (card ? -c.k : c.k) * c.c : c.g < 0 ? -c.c : c.c; if (NOTBAL.test(t)) return; if (OPEN.test(t)) g.open.push(v); else if (CLOSE.test(t)) g.close.push(v); else if (/balance|solde|saldo|kontostand/.test(t)) { const w = t.replace(/^.*?(balance|solde|saldo|kontostand)/, ''); let q = null; for (let k = 0; k < w.length && !q; k++) if ((!k || /[\s(]/.test(w[k - 1])) && /[a-z\d]/.test(w[k])) q = dateAt(w.slice(k), ctx); if (q) (g.dated = g.dated || []).push({ v, q }); } else if (INW.test(t) && !OUTW.test(t)) g.ins.push(c.c); else if (OUTW.test(t) && !INW.test(t)) g.outs.push(c.c); });
         lastRow = null; continue; } }
+    // A value may sit above a caption in a separate column. Stop at
+    // the first overlapping line so a neighbouring box cannot supply it.
+    if (!cells.length && l.seg.length === 1 && /^(opening|beginning|ending|closing) balance$/.test(label) &&
+        !g.rows.length && !card) {
+      for (let j = li - 1; j >= 0 && L[j].p === l.p; j--) {
+        const u = L[j];
+        if (u.y >= l.y || l.y - u.y > 4 * l.h) break;
+        if (u.seg.every(s => s.x1 >= l.end || s.x2 <= l.x)) continue;
+        if (u.seg.length === 1 && Math.abs(u.x - l.x) <= l.h && u.cells.length === 1 && u.cells[0].whole) {
+          (OPEN.test(label) ? g.open : g.close).push(ledgerValue(u.cells[0]));
+          g.caption = true;
+        }
+        break;
+      }
+    }
     /* balances and totals with their label on the same line */
+    if (!d1 && cells.length === 1 && /\b(carried|brought) forward\b/.test(label))
+      l.forward = { carried: /carried/.test(label), value: ledgerValue(cells[0]) };
     const isOpen = OPEN.test(label), isClose = !isOpen && CLOSE.test(label), bad = NOTBAL.test(label), c0 = cells[0];
     const asBal = c => c.k ? (card ? -c.k : c.k) * c.c : c.g < 0 ? -c.c : c.c;
     if (cells.length && (isOpen || isClose) && !bad && label.length < 90 && !(d1 && cells.length > 1 && cols && cols.m.length > 1 && !/balance|solde|saldo/.test(label))) {
       const v = asBal(cells[cells.length - 1]), first = asBal(c0), val = cols && cols.m.some(c => c.r === 'balance') && cells.length > 1 ? v : /balance|solde|saldo|kontostand|forward/.test(label) && cells.length > 1 && !d1 ? (isClose ? v : first) : v;
-      if (isOpen) { const known = g.open.length || g.rows.length; const running = known ? null : 0; if (known && !g.open.includes(val) && !(hasBal(g) === val) && (g.rows.length || g.close.length)) { if (g.rows.length || g.open.length && g.close.length) { fresh(); } } g.open.push(val); if (/brought forward|\bb\/f\b|ubertrag|balance forward/.test(label)) g.bf.push(val); skip = false; if (cells.length > 1) pool.push(...cells.map(c => ({ v: asBal(c), li }))); }
+      if (!g.rows.length && /^total (closing|ending) balance$/.test(label)) {
+        combined.push([null,val]);
+        (g.closeW ||= []).push(val);
+      }
+      else if (isOpen) { const known = g.open.length || g.rows.length; const running = known ? null : 0; if (known && !g.open.includes(val) && !(hasBal(g) === val) && (g.rows.length || g.close.length)) { if (g.rows.length || g.open.length && g.close.length) { fresh(); } } g.open.push(val); if (/brought forward|\bb\/f\b|ubertrag|balance forward/.test(label)) g.bf.push(val); skip = false; }
       else if (/\b(current|present)\b/.test(label) && !/closing|ending|\bnew\b|statement/.test(label)) (g.closeW = g.closeW || []).push(val);
       else { g.close.push(val); if (/carried forward|\bc\/f\b|ubertrag/.test(label)) g.cf.push(val); else (g.cl = g.cl || []).push(val); if (cells.length > 1) cells.forEach(c => g.close.push(asBal(c))); }
       lastRow = null; continue;
@@ -406,10 +531,31 @@ function analyse(pages, opt) {
     if (!d1 && l.seg.length <= 3 && (!cells.length || cells.length === 1) && p.length < 90 && !(lastRow && l.seg[0].x1 > l.x + 1 && false)) {
       const t = plain(l.seg.map(s => s.t).join(' ')), title = !/[a-z]{3,} [a-z]{3,} [a-z]{3,} [a-z]{3,} [a-z]{3,} [a-z]{3,} [a-z]{3,}/.test(t) && !/[.:]$/.test(t) && !/\d{4,}/.test(t);
       const nx = L[li + 1], heads = nx && nx.p === l.p && nx.seg.length > 1 && !cellsOf(nx, dec).length && !dateAt(nx.seg[0].t, ctx) && (k => k.includes('date') && (k.includes('amount') || k.includes('balance') || k.includes('in') || k.includes('out')))(nx.seg.map(s => roleOf(s.t)));
+      // A sign legend applies to every entry, including on continued pages.
+      // Debt increases and available-credit changes have opposite signs.
+      if (card && !cells.length && /\b(transactions?|activity)\b/.test(t)) {
+        const debt = /credits? (?:shown |are )?in parentheses/.test(t);
+        const available = /charges? (?:reduce|decrease) available credit/.test(t);
+        if (debt !== available) {
+          sec = { sign: 0, id: li + 1, name: t, direction: debt ? -1 : 1 };
+          skip = false; lastRow = null; continue;
+        }
+      }
+      // A new activity table ends the preceding payments/credits section,
+      // including when its title carries a masked card number.
+      if (card && heads && !cells.length && /^(?:card(?:member|holder)? |account )?(activity|transactions?)\b/.test(t) && !/continued/.test(t)) {
+        sec = { sign: 0, id: li + 1, name: t }; skip = false; lastRow = null; continue;
+      }
       const bare = card && sec.sign && nx && dateAt(nx.seg[0].t, ctx) && /^(purchases?|fees( charged)?|interest( charged)?|cash advances?|balance transfers?|payments?( (and|&) (other )?credits?)?)$/.test(t);
       const headish = title && (l.framed || heads || bare || !(lastRow && lastRow.l.p === l.p && descCol(lastRow, l)));
       if (headish && IGNORE.test(t) && !(cells.length && cells[0].whole && cols && lastRow && lastRow.l.p === l.p && li - lastRow.lastLine === 1 && l.seg.length === 2 && cellCols(cells, cols, l)[0])) { skip = true; skipAt = li; cols = null; lastRow = null; continue; }
       if (headish && !cells.length) {
+        // Debit card is usually an instrument, but as a heading over
+        // a transaction table it can name the whole outgoing section.
+        if (heads && /^(disbursements?\b|debit card\b.*\b(transactions?|payments?|purchases?)\b)/.test(t) && !INW.test(t)) {
+          sec = { sign: -1, id: li + 1, name: t, sure: true };
+          skip = false; lastRow = null; continue;
+        }
         const pay = /^(electronic|online|bill|automatic) payments?( \(continued\))?$/.test(t) || !/^payments? (information|options?|due|address|coupon|methods?|summary|details)/.test(t) && /^payments?\b|payments? (and|&|\/)|payments? received/.test(t), i = INW.test(t.replace(/\b(credit|debit) cards?\b/g, 'card')) || pay && card, o = OUTW.test(t.replace(/\b(credit|debit) cards?\b/g, 'card')) || pay && !card;
         let sign = 0; if (i && !o) sign = 1; else if (o && !i) sign = -1; else if (i && o) { const a = t.search(INW), b = t.search(OUTW); sign = pay && card ? 1 : a < b ? 1 : -1; if (/^(checks?|withdrawals?|debit|purchases?|fees?|electronic withdrawals|atm)/.test(t)) sign = -1; }
         if (sign && (t.split(' ').length <= 9 || /^checks? paid\b/.test(t) && l.seg.length > 1)) { sec = { sign, id: li + 1, name: l.seg[0].t, sure: i !== o && !pay && l.seg.length === 1 && /^(other )?(electronic )?(deposits?|withdrawals?|debits?|credits?|purchases?)\b/.test(t) && !/\bdate\b|\bto\b/.test(t) }; g.secs.push(sec); skip = false; lastRow = null; continue; }
@@ -430,9 +576,44 @@ function analyse(pages, opt) {
       if (rest0) { text.push(d2 ? rest0.slice(d2.len) : rest0); } 
       l.seg.slice(1).forEach((s, i) => { if (s.mark || cells.some(c => c.whole && c.a === s.a)) return; let t = s.t; if (i === 0 && !rest0 && d2) t = t.slice(d2.len); const c = cells.find(c => c.tail && !c.whole && c.a > s.a && c.b >= s.b); if (c) t = t.slice(0, c.a - s.a); if (t.trim()) text.push(t.trim()); });
       let tx = text.join(' ').replace(/\s+/g, ' ').trim(); if (!l.seg.slice(1).length) { const c = cells.find(c => !c.whole); if (c) tx = l.t.slice(0, c.a).replace(l.t.slice(0, l.t.indexOf(rest0)), '').trim(); }
-      if (pre.length) { tx = pre.join(' ') + ' ' + tx; pre = []; } const row = { q: d1, q2: d2, cells: usable, line: li, text: tx, sec, l, cols: otherTable(l, cols, usable), dx: l.seg[0].x1 + Math.min(1, d1.len / Math.max(1, l.seg[0].t.length)) * (l.seg[0].x2 - l.seg[0].x1) }; lastRow = row; row.lastLine = li;
+      if (pre.length) { tx = pre.join(' ') + ' ' + tx; pre = []; } const row = { q: d1, q2: d2, cells: usable, line: li, text: tx, sec, l, cols: otherTable(l, cols, usable), dx: l.seg[0].x1 + Math.min(1, d1.len / Math.max(1, l.seg[0].t.length)) * (l.seg[0].x2 - l.seg[0].x1) };
+      // A date aligned with Posted cannot fill an empty Sale cell. Only
+      // carry from a two-date row in this same run of the table.
+      // Fees and interest have no sale. Their only date is the posting.
+      if (card && hist && cols && usable.length && hist.seg.length >= 2 &&
+          !/^(?:fees?|interest)(?: charged)?$/i.test(sec.name) &&
+          /^(?:(sale|trans\.?|transaction|purchase)( date)?|date)$/i.test(hist.seg[0].t) &&
+          /^post(ed|ing)?( date)?$/i.test(hist.seg[1].t)) {
+        const [sale, post] = hist.seg, aligned = (c,s) => s && Math.abs(c.x1 - s.x1) <= l.h;
+        if (aligned(sale,l.seg[0])) row.sale = !!d2 && aligned(post,l.seg[1]);
+        else {
+          if (!/^date$/i.test(sale.t) && !d2 && aligned(post,l.seg[0]) && lastRow?.sale && lastRow.l.p === l.p &&
+              lastRow.cols === cols && lastRow.sec === sec && lastRow.lastLine === li-1) {
+            row.q = lastRow.q; row.sale = row.noDate = true;
+          } else row.missingSale = true;
+        }
+      }
+      lastRow = row; row.lastLine = li;
       if (usable.length) g.rows.push(row); else row.pending = true;
       continue;
+    }
+    // A receipt reference in prose can straddle the page turn. Keep
+    // the text, and require its printed amount to agree with the posting.
+    if (l.seg.length === 1 && cells.length === 1 && !cells[0].whole && cells[0].tail &&
+        /^receipt\s+\d+\b/i.test(l.seg[0].t) && g.rows.length) {
+      const prev = g.rows[g.rows.length - 1];
+      if (l.p - prev.l.p <= 1 && l.x > prev.l.x && prev.cells.length) {
+        prev.receipts ||= [];
+        prev.receipts.push(cells[0].c);
+        prev.text += ' ' + l.t.trim(); prev.lastLine = li; continue;
+      }
+    }
+    // A receipt breakdown is evidence for its net amount, not two more payments.
+    if (g.summary && g.summary.available && lastRow && !lastRow.pending &&
+        /^gross\b.*\bfee\b/.test(p.trim()) && descCol(lastRow, l)) {
+      const [gross, fee] = cells;
+      if (cells.length !== 2 || gross.g < 0 || gross.k < 0 || lastRow.net !== undefined) g.badNet = true;
+      else lastRow.net = gross.c - fee.c;
     }
     if (lastRow && lastRow.pending && usable.length && usable[0].x1 > lastRow.l.seg[0].x2 && li - lastRow.line <= 5 && l.p === lastRow.l.p) { lastRow.cells = usable; lastRow.pending = false; lastRow.text += lineText(l, cells); g.rows.push(lastRow); lastRow.lastLine = li; continue; }
     if (lastRow && !lastRow.pending && lastRow.cols && usable.length === 1 && li - lastRow.line <= 4 && l.p === lastRow.l.p && lastRow.cols.m.length > 1) { /* the amount printed one line lower than its balance */
@@ -450,20 +631,47 @@ function analyse(pages, opt) {
   const rowLines = new Set(groups.flatMap(g => g.rows.map(r => r.l)));
   for (let i = 0; i < L.length; i++) { const l = L[i]; if (cellsOf(l, dec).length) continue; for (let k = 1; k <= 4; k++) { const o = L[i + k]; if (!o || o.p !== l.p || o.y - l.y > 6 * l.h) break; if (rowLines.has(o)) break; const cs = o.cells || cellsOf(o, dec); if (!cs.length) continue;
     const same = l.seg.length > 2 && l.seg.length === o.seg.length && cs.length === l.seg.length && cs.every(c => c.whole);
-    for (const s of l.seg) { let t = plain(s.t); const U = L[i - 1]; if (U && l.seg.length > 2 && U.p === l.p && U.seg.length === l.seg.length && l.y - U.y < 2 * l.h && !cellsOf(U, dec).length) t = plain(U.seg[l.seg.indexOf(s)].t) + ' ' + t; if (NOTBAL.test(t) || PAGET.test(t) || t.length > 60) continue; const c = cs.map(c => ({ c, o: Math.min(c.x2, s.x2) - Math.max(c.x1, s.x1) })).filter(z => same ? z.c === cs[l.seg.indexOf(s)] : z.o > -6).sort((a, b) => b.o - a.o)[0]; if (!c) continue; const v = (card ? c.c.k > 0 : c.c.k < 0) || c.c.g < 0 ? -c.c.c : c.c.c; if (OPEN.test(t)) pool.push({ v, li: i, k: 'o' }); else if (CLOSE.test(t)) pool.push({ v, li: i, k: 'c' }); else if (INW.test(t) || /payment/.test(t) && card) pool.push({ v: Math.abs(v), k: 'i' }); else if (OUTW.test(t)) pool.push({ v: Math.abs(v), k: 'u' }); } if (same) break; } }
-  if (groups.length === 1 && !g.rows.length && /\bno (transactions|activity)\b|keine umsatze|aucune (operation|transaction)|geen (transacties|mutaties)/.test(low)) for (const p of pool) if (p.k === 'o') g.open.push(p.v); else if (p.k === 'c') g.close.push(p.v);
+    if (l.group !== o.group) break;
+    const box = l.group.boxes;
+    for (const s of l.seg) { let t = plain(s.t); const U = L[i - 1]; if (U && l.seg.length > 2 && U.p === l.p && U.seg.length === l.seg.length && l.y - U.y < 2 * l.h && !cellsOf(U, dec).length) t = plain(U.seg[l.seg.indexOf(s)].t) + ' ' + t; if (NOTBAL.test(t) || PAGET.test(t) || t.length > 60) continue; const c = cs.map(c => ({ c, o: Math.min(c.x2, s.x2) - Math.max(c.x1, s.x1) })).filter(z => same ? z.c === cs[l.seg.indexOf(s)] : z.o > -6).sort((a, b) => b.o - a.o)[0]; if (!c) continue; const v = (card ? c.c.k > 0 : c.c.k < 0) || c.c.g < 0 ? -c.c.c : c.c.c; if (OPEN.test(t)) box.push({ v, li: i, k: 'o' }); else if (CLOSE.test(t)) box.push({ v, li: i, k: 'c' }); else if (INW.test(t) || /payment/.test(t) && card) box.push({ v: Math.abs(v), k: 'i' }); else if (OUTW.test(t)) box.push({ v: Math.abs(v), k: 'u' }); } if (same) break; } }
+  if (groups.length === 1 && !g.rows.length && /\bno (transactions|activity)\b|keine umsatze|aucune (operation|transaction)|geen (transacties|mutaties)/.test(low)) for (const p of g.boxes) if (p.k === 'o') g.open.push(p.v); else if (p.k === 'c') g.close.push(p.v);
 
-  const NUM = []; for (const l of L) { const t = l.t.replace(/\t/g, '  '); if (/\d[.,]\d\d(?!\d)/.test(t.replace(/\d{1,2}\.\d{1,2}\.\d{2,4}/g, '')) && !/^\W*(account|konto|compte|a\/c)/i.test(l.seg.map(s => s.t).find(s => /account|konto|compte|a\/c/i.test(s)) || '') || ONEPAY.test(plain(l.t)) || d0(l)) continue; let m; const q = /\biban\W*([a-z]{2}\d{2}(?: ?[\da-z]{1,4}){3,8})(?=\s{2}|\s*$|\s*[·|,])/i.exec(t); if (q) m = [q[1], 4]; else { const z = /\b(account|acct|a\/c|acc|card|konto|compte|rekening)\.?\s*-?\s*(number|no\.?|nr\.?|num\w*|ending(?: in| with)?|#|:)[^\da-z]{0,14}((?:[x*•\d][x*•\d -]*)?\d{3,})(?![\d.,]*\d)/i.exec(t); if (z) m = [z[3], /^ending/i.test(z[2]) ? 2 : 4]; else { const y = /\b(?:account|acct|a\/c|card|karte|carte|konto|compte|mastercard|visa|number|nummer)\b[ :·]{0,3}(?:(?:number|no\.?) )?(?:ending (?:in |with )?(\d{4})\b|([x*•.]{2,}[ -]{0,3}\d{4})\b|(\d[\d -]{6,}\d)(?![\d.,\/]))/i.exec(t); if (y) m = [y[1] || y[2] || y[3], y[3] ? 3 : 4]; } }
-    if (m) { const d = m[0].replace(/[^\d]/g, ''); if (d.length >= 4) NUM.push({ full: /[x*•]/i.test(m[0]) || d.length < 7 ? null : d, n: d.slice(-4), w: m[1], p: l.p, y: l.y }); } }
+  const NUM = [];
+  for (const l of L) for (const t of l.t.replace(/\t/g,'  ').split(/(?=\b(?:account|acct|a\/c|acc|card|konto|compte|rekening)\b)/i)) {
+    if (/\d[.,]\d\d(?!\d)/.test(t.replace(/\d{1,2}\.\d{1,2}\.\d{2,4}/g, '')) && !/^\W*(account|acct|konto|compte|a\/c)/i.test(l.seg.map(s => s.t).find(s => /account|acct|konto|compte|a\/c/i.test(s)) || '') || ONEPAY.test(plain(l.t)) || d0(l)) continue; let m; const q = /\biban\W*([a-z]{2}\d{2}(?: ?[\da-z]{1,4}){3,8})(?=\s{2}|\s*$|\s*[·|,])/i.exec(t); if (q) m = [q[1], 4]; else { const z = /\b(account|acct|a\/c|acc|card|konto|compte|rekening)\.?\s*-?\s*(number|id|no\.?|nr\.?|num\w*|ending(?: in| with)?|#|:)[^\da-z.*•]{0,14}((?:[x*•. -]*\d){3,})(?![\d.,]*\d)/i.exec(t); if (z) m = [z[3], /^ending/i.test(z[2]) ? 2 : 4, z[1]]; else { const y = /\b(?:account|acct|a\/c|card|karte|carte|konto|compte|mastercard|visa|number|nummer)\b[ :·]{0,3}(?:(?:number|no\.?) )?(?:ending (?:in |with )?(\d{4})\b|([x*•.]{2,}[ -]{0,3}\d{4})\b|(\d[\d .-]{1,}\d|\d{2,}[ -][x*•]{2,}[ -]?\d{4})(?![\d.,\/]))/i.exec(t); if (y) m = [y[1] || y[2] || y[3], y[1] ? 2 : y[3] && !/[x*•]/i.test(y[3]) ? 3 : 4, y[0]]; } }
+    // the card a purchase was paid with is not the account of a bank statement
+    if (m && m[2] && /^\W*(card|karte|carte|visa|mastercard)/i.test(m[2]) && !card) continue;
+    if (m) { const d = m[0].replace(/[^\d]/g, ''); const all = !/[x*•]|^\s*\.{2,}/i.test(m[0]) && m[1] !== 2; if (d.length >= 4 || all && d.length === 3) { NUM.push({ ending: !all && /(?:\d[ .-]*){4}$/.test(m[0]), all: all ? d.length : 0, full: all ? d : null, n: d.slice(-4), w: m[1], p: l.p, y: l.y }); } } }
   /* a page turn is no second account: "carried forward 4,307.40" and "brought forward 4,307.40" */
   const after = (x, y) => x.page > y.page || x.page === y.page && x.y > y.y, at = r => ({ page: r.l.p, y: r.l.y }), one = new Set(pairs.map(([a, b]) => JSON.stringify([a.num, a.d, a.m, a.y, b.num, b.d, b.m, b.y]))).size <= 1;
+  const headers = row => L.filter(l => l.p === row.l.p && l.y < row.l.y)
+    .flatMap(l => l.seg.map(s => plain(s.t).trim()))
+    .filter(t => /^(account|acct|card|iban|konto)\b.*\d{3,}/.test(t));
   for (let i = 1; i < groups.length; i++) {
-    const A = groups[i - 1], B = groups[i], end = A.rows.length ? at(A.rows[A.rows.length - 1]) : A.at, from = B.rows.length ? at(B.rows[0]) : B.at; if (!A.rows.length) continue;
+    const A = groups[i - 1], B = groups[i], end = A.rows.length ? at(A.rows[A.rows.length - 1]) : A.at, from = B.rows.length ? at(B.rows[0]) : B.at; if (!A.rows.length || B.summary) continue;
     const own = NUM.filter(x => x.w >= 2 && !after({ page: x.p, y: x.y }, at(A.rows[0]))).map(x => x.n), between = end && from ? NUM.filter(x => x.w >= 2 && after({ page: x.p, y: x.y }, end) && !after({ page: x.p, y: x.y }, from)).map(x => x.n) : [], other = between.length > 0 && !between.some(n => own.includes(n)) || !between.length && !NUM.length && A.acct && B.acct && A.acct !== B.acct || new Set(between).size > 1;
-    if (other) continue;
+    // An identical printed account heading before both tables outweighs
+    // an incidental ID in a mailing address. Still require a continuation,
+    // never join across a fresh summary or a different opening.
+    const firstHeaders = headers(A.rows[0]), nextHeaders = B.rows.length ? headers(B.rows[0]) : [];
+    const repeated = one && from && from.page === end.page + 1 &&
+      firstHeaders.length === 1 && nextHeaders.length === 1 && firstHeaders[0] === nextHeaders[0];
+    if (other && !repeated) continue;
     const rest = A.close.filter(v => !A.cf.includes(v)), last = hasBal(A), v = B.open[0], link = B.open.length && (A.close.includes(v) || last === v), turn = link && (A.cf.includes(v) || B.bf.includes(v) || one && between.length > 0);
-    if (!(turn || !B.open.length && !(rest.length && B.rows.length))) continue;
-    A.rows.push(...B.rows); A.close = B.close.length ? B.close : rest; A.cf = B.cf; A.cl = [...(A.cl || []), ...(B.cl || [])]; A.closeW = B.closeW || A.closeW; if (B.dated) A.dated = [...(A.dated || []), ...B.dated];
+    // An explicit carry pair still describes one boundary when its values
+    // disagree. Keep both figures for the check and the correction form.
+    const pair = one && from && from.page === end.page + 1 &&
+      A.cf.length && B.bf.length && (repeated || between.some(n => own.includes(n)));
+    if (!(turn || pair || !B.open.length && (repeated || !(rest.length && B.rows.length)))) continue;
+    A.boxes.push(...B.boxes);
+    if (B.caption) A.caption = true;
+    if (B.badNet || B.settlement) A.badNet = true;
+    if (B.daily) (A.daily ||= []).push(...B.daily);
+    if (B.badDaily) A.badDaily = true;
+    if (B.allDays) A.allDays = true;
+    A.rows.push(...B.rows);
+    A.close = repeated && rest.length ? [...rest, ...B.close] : B.close.length ? B.close : rest;
+    A.cf = B.cf; A.cl = [...(A.cl || []), ...(B.cl || [])]; A.closeW = B.closeW || A.closeW; if (B.dated) A.dated = [...(A.dated || []), ...B.dated];
     for (const k of ['ins', 'outs', 'topIn', 'topOut', 'secs']) A[k].push(...B[k]);
     groups.splice(i--, 1);
   }
@@ -480,32 +688,78 @@ function analyse(pages, opt) {
     const fit = o => { const c = period(o), x = { end: c.end, year: c.end ? +c.end.slice(0, 4) : null }; let k = 0, z = null, turn = 0, back = 0; for (const q of Q) { const s = withYear(settle({ ...q }, o), x); if (o === 'mdy' ? q.num[0] > 12 : q.num[1] > 12) k -= 2; if (s && c.end && s <= c.end && dayNo(s) >= (c.start ? dayNo(c.start) - 10 : dayNo(c.end) - 100)) k++; if (z && s && s < z) turn++; if (z && s && s > z) back++; z = s; } return k - 0.01 * Math.min(turn, back); };
     /* the printed period itself can only be read one way, and no date in the file speaks against it */
     const one = pairs.flatMap(([x, y]) => [x, y]).filter(q => q.num), settled = !dFirst && one.some(q => q.num[1] > 12) || !mFirst && one.some(q => q.num[0] > 12);
-    const a = fit('mdy'), b = fit('dmy'); const dots = groups.flatMap(g => g.rows).filter(r => r.q.num), dotted = dots.length && dots.every(r => /^\D{0,3}\d{1,2}\.\d{1,2}(\D|$)/.test(r.l.seg[0].t)); order = Math.abs(a - b) < 0.015 ? dotted ? 'dmy' : hint : a > b ? 'mdy' : 'dmy'; ambiguous = Q.length > 0 && !groups.some(g => g.rows.some(r => /^\d{1,2}\.\d{1,2}(\D|$)/.test(r.l.seg[0].t))) && Math.abs(a - b) < 0.015 && !settled && (ctx.end ||  currency === 'CAD' || !res.currencySeen); setPeriod(order);
+    const a = fit('mdy'), b = fit('dmy'), tied = Math.abs(a-b) < 0.015;
+    const m = period('mdy'), d = period('dmy');
+    const differs = m.start !== d.start || m.end !== d.end;
+    const monthly = p => p.start && dayNo(p.end)-dayNo(p.start) <= 35;
+    order = tied ? hint : a > b ? 'mdy' : 'dmy';
+    if (tied && differs && !settled) {
+      if (m.start && !d.start || monthly(m) && !monthly(d)) order = 'mdy';
+      if (d.start && !m.start || monthly(d) && !monthly(m)) order = 'dmy';
+    }
+    // A likely monthly range is a preview, never confirmation of the order.
+    ambiguous = tied && !settled && (Q.length > 0 || differs && (m.sure || d.sure || one.length > 0));
+    setPeriod(order);
+    if (ambiguous) endSure = false;
   }
   Object.assign(res, { start, end, endSure, currency, card, order, ambiguous });
   for (const G of groups) {
     for (const x of G.dated || []) if (x.q) { const s = withYear(settle({ ...x.q }, order), ctx); if (s && end) (Math.abs(dayNo(s) - dayNo(end)) <= 3 ? G.close : G.open).push(x.v); }
+    if (G.summary) {
+      const b = G.summary;
+      // A page carry is a check inside the period, not an endpoint.
+      for (const [values,carries] of [[G.open,G.bf],[G.close,G.cf]]) {
+        for (const v of carries) {
+          const i = values.indexOf(v);
+          if (i >= 0) values.splice(i,1);
+        }
+      }
+      if (!G.open.length) G.open.push(b.open);
+      if (!G.close.length) G.close.push(b.close);
+      G.ins = [b.credit]; G.outs = [b.debit];
+    }
+    if (G.settlement && !settleFunds(G)) G.badNet = true;
     if (!G.rows.length && !(G.open.length && G.close.length)) continue;
-    const A = decide(G, pool, { card, ctx, order, L });
+    const A = decide(G, G.summary || G.caption || G.settlement ? [] : G.boxes, { card, ctx, order, L });
     if (!A) continue; A.number = G.acct || acct || ''; A.at = G.rows.length ? at(G.rows[0]) : G.at; res.accounts.push(A);
   }
   /* summary only groups that repeat a real account */
   const withRows = res.accounts.filter(a => a.rows.length);
   res.accounts = res.accounts.filter(a => a.rows.length || !withRows.length || !withRows.some(b => b.opening === a.opening || b.closing === a.closing) && a.opening === a.closing && a.opening !== 0);
+  if (combined.length && groups.some(g => g.summary)) {
+    const totalOpen = res.accounts.reduce((v, a) => v + a.opening, 0);
+    const totalClose = res.accounts.reduce((v, a) => v + a.closing, 0);
+    if (combined.some(([o, c]) => o != null && o !== totalOpen || c !== totalClose))
+      for (const a of res.accounts) a.state = 'check';
+  }
   if (!res.accounts.length) res.notes.push('No transactions were found in this file.');
   if (NUM.length) { const v = {}; NUM.forEach(x => v[x.n] = (v[x.n] || 0) + x.w); const best = Object.keys(v).sort((a, b) => v[b] - v[a])[0];
     if (res.accounts.length === 1) res.accounts[0].number = best;
     else { const used = new Set(); res.accounts.forEach(a => { const r = a.at; const before = r ? NUM.filter(x => x.w === 4 && (x.p < r.page || x.p === r.page && x.y <= r.y)) : [], x = before[before.length - 1]; if (x && !used.has(x.n)) a.number = x.n; used.add(a.number); }); } }
-  for (const a of res.accounts) { const F = [...new Set(NUM.filter(x => x.n === a.number && x.full).map(x => x.full))]; a.full = F.length === 1 ? F[0] : null; }
+  for (const a of res.accounts) { const F = [...new Set(NUM.filter(x => x.n === a.number && x.full).map(x => x.full))]; a.full = F.length === 1 ? F[0] : null; const own = NUM.filter(x => x.n === a.number); a.ending = own.some(x => x.ending);
+    a.short = own.some(x => !x.ending && x.all < 7) || !!a.number && !own.length; }
   if (res.missingPages && res.missingPages.length) res.notes.push(`Page ${res.missingPages.join(', ')} ${of ? 'of ' + of + ' ' : ''}is not in this file.`);
-  /* two parts with one account number that hang together are one account that was cut */
-  if (one) for (const [i, a] of res.accounts.entries()) { const b = res.accounts[i + 1]; if (b && a.number && a.number === b.number && a.rows.length && b.rows.length && a.closing === b.opening) for (const z of [a, b]) { z.issues.push({ t: 'The file shows this account in two parts. They could not be joined.' }); z.state = 'check'; } }
-  for (const a of res.accounts) { if (ambiguous) { a.issues.push({ t: 'The dates can be read as day-month or month-day. Choose one.', order: true }); if (a.state === 'proven') a.state = 'check'; }
+  for (const a of res.accounts) { if (ambiguous) { a.issues.push({ t: 'The dates can be read as day-month or month-day. Choose one.', order: true });
+      // With no payments the arithmetic is independent of the period.
+      // The book still requires confirmation before using the statement.
+      if (a.rows.length && a.state === 'proven') a.state = 'check'; }
     if (res.missingPages && res.missingPages.length && a.state === 'proven') a.state = 'check';
     /* rows without a year take it from the statement date: if another date in the file speaks for the year before or after, it is not certain */
     if (end && !endSure && a.rows.length && a.rows.some(r => !r.hasYear) && raw.some(r => { const q = settle({ ...r.q }, order), y = +end.slice(0, 4); return q.y !== y && Math.abs(q.y - y) <= 1 && Math.abs(dayNo(iso(q.y, q.m, q.d)) - dayNo(q.y + end.slice(4))) <= 60 && Math.abs(dayNo(iso(q.y, q.m, q.d)) - dayNo(end)) > 200; })) { a.yearOpen = true; a.issues.push({ t: 'The year of these payments is not certain. This statement prints dates of two different years.' }); if (a.state !== 'check') a.state = 'check'; }
     /* neither an account number nor a period anywhere: these pages may be the rest of a longer statement */
     a.nameless = !a.number && !res.start; if (a.nameless && a.state === 'proven') a.state = 'adds'; }
+  // Final veto, after every account-level decision. A split can also give
+  // one piece a spurious identifier, so a mixed file cannot clear a suffix.
+  const incomplete = res.accounts.some(a => a.state !== 'proven');
+  for (const a of res.accounts) {
+    const covered = new Set(a.rows.map(r => r.page));
+    const gap = covered.size && Math.max(...covered) - Math.min(...covered) + 1 !== covered.size;
+    const split = res.accounts.some(b => b !== a && (!a.number || !b.number || a.number === b.number));
+    if (split || gap || (incomplete && a.state === 'proven')) {
+      if (split || gap) a.issues.push({ t: 'The file shows this account in two parts. They could not be joined.' });
+      a.state = 'check';
+    }
+  }
   if (res.accounts.some(a => a.rows.some(r => /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(r.text)))) res.notes.push('Descriptions in Arabic or Hebrew script can come out in the wrong word order. Dates and amounts are checked as usual.');
   return res;
 
@@ -515,6 +769,9 @@ let hid = 1e6;
 const hasBal = g => { const r = g.rows[g.rows.length - 1]; if (!r) return null; const c = r.cells[r.cells.length - 1]; return c.k < 0 || c.g < 0 ? -c.c : c.c; };
 function otherTable(l, cols, cells) { // a later page whose table stands elsewhere, without a heading of its own: the old column places say nothing there
   if (!cols || cells.length < 2) return cols; const t = l.seg.find(s => /[a-z]{3}/i.test(s.t) && !cells.some(c => c.whole && c.a === s.a)); if (!t) return cols;
+  // The description widens on continuation pages when a margin panel ends.
+  if (cols.m.some(k => k.r === 'balance') && cols.m.some(k => k.r === 'in') &&
+      cols.m.some(k => k.r === 'out') && cellCols(cells, cols, l).every((k, i) => k && Math.abs(k.x2 - cells[i].x2) <= l.h)) return cols;
   if (cols.tx === undefined) { cols.tx = t.x1; cols.tp = l.p; return cols; }
   return l.p !== cols.tp && Math.abs(t.x1 - cols.tx) > 12 ? null : cols; }
 function descCol(row, l) { const s = row.l.seg.find((s, i) => i > 0 && !row.l.cells.some(c => c.whole && c.a === s.a)) || row.l.seg[0], x = l.seg[0].x1; return x >= Math.min(s.x1, row.l.seg[0].x1 + 14) - 3 && !(l.cells && l.cells.some(c => c.whole)); }
@@ -531,14 +788,44 @@ function splitCheck(s, ctx, dec, l) {
 function cellCols(cells, cols, l) {
   return cells.map(c => { let best = null; for (const k of cols.m) { const o = Math.min(c.x2, k.x2) - Math.max(c.x1, k.x1), d = Math.min(Math.abs(c.x2 - k.x2), Math.abs((c.x1 + c.x2 - k.x1 - k.x2) / 2)), s = (o > 0 ? 0 : 40) + d;  if (!best || s < best.s) best = { k, s, o }; } if (best && (best.o > -2 || best.s < 62)) return best.k; const own = cols.c && cols.c.filter(k => k.x1 <= c.x1 + 2).pop(); return own && own.r !== 'text' && own.r !== 'date' && cols.m.includes(own) ? own : null; });
 }
+// In a settlement ledger only the net changes available funds. Require
+// the gross, fee, and each kind of withdrawal to foot independently.
+function settleFunds(g) {
+  const b = g.funds;
+  if (!b || b.duplicate || g.summary || g.open.length || g.close.length ||
+      !Number.isSafeInteger(b.open) || !Number.isSafeInteger(b.close)) return false;
+  let gross = 0, fee = 0, refund = 0, payout = 0, run = b.open;
+  for (const r of g.rows) {
+    const columns = r.cols && r.cols.funds, cells = r.cells;
+    if (!columns || ![3,4].includes(cells.length) || cells.some(c => !c.whole)) return false;
+    const [sale, cost, net, available] = cells.length === 4 ? cells : [cells[0], null, ...cells.slice(1)];
+    if ([sale,cost,net,available].some((c,i) => c && Math.min(
+        Math.abs(c.x1-columns[i].x1), Math.abs(c.x2-columns[i].x2)) > r.l.h)) return false;
+    const amount = ledgerValue(sale), charge = cost ? ledgerValue(cost) : 0;
+    if (charge > 0 || amount + charge !== ledgerValue(net)) return false;
+    if (amount > 0) { gross += amount; fee += charge; }
+    else if (charge) return false;
+    else if (/\brefund\b/i.test(r.text)) refund += amount;
+    else if (/\bpayout\b/i.test(r.text)) payout += amount;
+    else return false;
+    run += ledgerValue(net);
+    if (run !== ledgerValue(available)) return false;
+  }
+  if (run !== b.close || gross !== b.gross || fee !== b.fee ||
+      refund !== (b.refund ?? 0) || payout !== (b.payout ?? 0)) return false;
+  g.open = [b.open]; g.close = [b.close]; g.ins = [gross + fee]; g.outs = [-refund - payout];
+  for (const r of g.rows) { r.cells = r.cells.slice(-2); r.cols = null; }
+  return true;
+}
 function decide(G, pool, x) {
   const bal = c => c.k ? (x.card ? -c.k : c.k) * c.c : c.g < 0 ? -c.c : c.c;
   const uniq = a => [...new Set(a)];
   const opens = uniq([...G.open, ...pool.filter(p => p.k === 'o').map(p => p.v)]), closes = uniq([...pool.filter(p => p.k === 'c' && !G.close.includes(p.v)).map(p => p.v), ...(G.close.length ? G.close : G.closeW || [])]);
   const ins = uniq([...G.ins, ...pool.filter(p => p.k === 'i').map(p => p.v)]), outs = uniq([...G.outs, ...pool.filter(p => p.k === 'u').map(p => p.v)]);
   let best = null;
+  const legend = G.rows.find(r => r.sec.direction);
   const checks = G.rows.some(r => r.check) && G.rows.some(r => !r.check);
-  for (const flip of x.card ? [1, 0] : [0, 1]) for (const place of [0, 1]) for (const mode of [0, 1, 2]) for (const drop of checks ? [0, 1] : [0]) for (const bs of [1, -1]) {
+  for (const flip of x.card ? [1, 0] : [0, 1]) for (const place of [0, 1]) for (const mode of [0, 1, 2]) for (const drop of checks ? [0, 1] : [0]) for (const bs of legend ? [-1] : [1, -1]) {
     const R = [];
     for (const r of G.rows) {
       if (drop && r.check) continue;
@@ -549,11 +836,12 @@ function decide(G, pool, x) {
       if (r.day && r.day.b) b = null;
       if (!amt) { if (b) R.push({ r, a: 0, b: bal(b) * bs, none: true }); continue; }
       let s; const own = amt.k || amt.g;
-      if (col === 'in') s = amt.g < 0 && mode === 2 ? -1 : 1; else if (col === 'out') s = amt.g > 0 && mode === 2 ? 1 : -1;
+      if (r.sec.direction) s = amt.k || (amt.g || 1) * r.sec.direction;
+      else if (col === 'in') s = amt.g < 0 && mode === 2 ? -1 : 1; else if (col === 'out') s = amt.g > 0 && mode === 2 ? 1 : -1;
       else if (mode === 0) s = own ? (amt.k || (flip ? -amt.g : amt.g)) : r.sec.sign || (flip ? -1 : 1);
       else if (mode === 1) s = r.sec.sign ? r.sec.sign : own ? (amt.k || (flip ? -amt.g : amt.g)) : (flip ? -1 : 1);
       else s = amt.k ? amt.k : (r.sec.sign || (flip ? -1 : 1)) * (amt.g < 0 ? -1 : 1);
-      R.push({ r, col: fixed || col === 'in' || col === 'out' || !!own && !!r.cells.some(c => c.g > 0) || !!r.sec.sure && !(r.cols && r.cols.m.some(k => k.r === 'in' || k.r === 'out')), a: s * amt.c, b: b ? bal(b) * bs : null, against: side && !own && amt.c && (side === 'in') !== (s > 0) ? side : null });
+      R.push({ r, amt, col: !!r.sec.direction || fixed || col === 'in' || col === 'out' || !!own && !!r.cells.some(c => c.g > 0) || !!r.sec.sure && !(r.cols && r.cols.m.some(k => k.r === 'in' || k.r === 'out')), a: s * amt.c, b: b ? bal(b) * bs : null, against: side && !own && amt.c && (side === 'in') !== (s > 0) ? side : null });
     }
     const rows = R.filter(z => !z.none || z.b !== null);
     for (const rev of [0, 1]) {
@@ -574,18 +862,105 @@ function decide(G, pool, x) {
     }
   }
   if (!best) return null;
-  const A = { topIn: G.topIn, topOut: G.topOut, opening: best.open, closing: best.close, derived: best.derived, state: best.state, how: best.how, issues: best.issues, inTotal: best.inn, outTotal: best.out, printedIn: best.pin, printedOut: best.pout, ins, outs, rows: [] };
+  if (G.settlement && (!best.pin || !best.pout || best.derived || best.rev)) best.state = 'check';
+  if (G.caption && (!best.pin || !best.pout || best.derived ||
+      opens.length !== 1 || closes.length !== 1 || G.ins.some(v => v !== best.inn) ||
+      G.outs.some(v => v !== best.out))) best.state = 'check';
+  if (legend && (!best.pin || !best.pout || best.derived ||
+      G.rows.some(r => r.sec.direction !== legend.sec.direction || r.cells.length !== 1) ||
+      G.open.some(v => -v !== best.open) || G.close.some(v => -v !== best.close))) best.state = 'check';
+  if (G.summary && best.derived) best.state = 'check';
+  if (G.topIn.some(t => t !== best.inn) || G.topOut.some(t => t !== best.out)) best.state = 'check';
+  if (!G.rows.length && ((!best.pin && ins.some(Boolean)) || (!best.pout && outs.some(Boolean)))) best.state = 'check';
+  if (G.badNet || G.badDaily || (G.allDays && !G.daily)) best.state = 'check';
+  for (const z of best.rows) {
+    const { r, a, amt } = z;
+    // A column or section must not silently override an explicit sign.
+    // Cards print charges as increases in debt. CR/DR already describe the account side.
+    if (r.receipts && r.receipts.some(v => v !== Math.abs(a))) best.state = 'check';
+    const sign = Math.sign(a);
+    const direction = r.sec.direction || (x.card ? -1 : 1);
+    if (a && ((amt.k && amt.k !== sign) || (amt.g && amt.g !== direction * sign))) {
+      // Leave the printed side in the form and exports until the reader corrects it.
+      z.signConflict = -a;
+      z.a = -a;
+      best.inn -= a; best.out += a;
+      best.how = [];
+      best.state = 'check';
+    }
+    if (G.summary && G.summary.available) {
+      const k = r.cols && cellCols(r.cells, r.cols, r.l)[0];
+      if (r.cells.length !== 1 || !k || k.r !== (a < 0 ? 'out' : 'in') ||
+          (r.net !== undefined && r.net !== a)) best.state = 'check';
+    }
+  }
+  const A = { summary: G.summary, topIn: G.topIn, topOut: G.topOut, opening: best.open, closing: best.close, derived: best.derived, state: best.state, how: best.how, issues: best.issues, inTotal: best.inn, outTotal: best.out, printedIn: best.pin, printedOut: best.pout, ins, outs, rows: [] };
+  if (!checkSummary(A)) A.state = 'check';
   for (const z of best.rows) {
     if (z.none || !z.a && z.b === null) continue; const q = settle({ ...z.r.q }, x.order), date = withYear(q, x.ctx), l = z.r.l;
-    A.rows.push({ date, hasYear: !!z.r.q.y, amount: z.a, balance: z.b, text: z.r.text.replace(/\s+/g, ' ').trim(), page: l.p, y: l.y, h: l.h, x: l.x, x2: l.end, bad: z.bad || null, carried: !!z.r.noDate });
+    A.rows.push({ date: z.r.missingSale ? null : date, hasYear: !!z.r.q.y, amount: z.a, signConflict: z.signConflict, balance: z.b, text: z.r.text.replace(/\s+/g, ' ').trim(), page: l.p, y: l.y, h: l.h, x: l.x, x2: l.end, bad: z.bad || null, carried: !!z.r.noDate });
+  }
+  // Intermediate balances constrain the running sum at the page
+  // boundary even when the statement also prints both period totals.
+  if (!x.card && A.rows.length > 1) {
+    const from = G.rows[0].line, to = G.rows[G.rows.length - 1].line;
+    A.turns = [];
+    for (const l of x.L.slice(from, to).filter(l => l.forward)) {
+      const page = l.p + (l.forward.carried ? 1 : 0);
+      const field = l.forward.carried ? 'carried' : 'brought';
+      let turn = A.turns.find(t => t.page === page && t[field] == null);
+      if (!turn) A.turns.push(turn = {page});
+      turn[field] = l.forward.value;
+    }
+    if (!checkTurns(A)) A.state = 'check';
+  }
+  // Blank dates carry only within a day. A second day-end balance on the
+  // same date can mean that the next day's first date has disappeared.
+  if (G.rows.some(r => r.cols && r.cols.dayEnd)) {
+    if ((ins.length && !best.pin) || (outs.length && !best.pout) || G.rows.length !== A.rows.length || A.rows.some((r, i) =>
+        (r.balance !== null) !== (i === A.rows.length - 1 || r.date !== A.rows[i + 1].date))) A.state = 'check';
+  }
+  if (G.daily && A.state === 'proven') {
+    const movements = new Map();
+    for (const r of A.rows) movements.set(r.date, (movements.get(r.date) || 0) + r.amount);
+    const dates = [...movements.keys()].sort(), balances = G.daily.map(d => ({
+      date: withYear(settle(d.q, x.order), x.ctx), balance: d.balance
+    })).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    const reported = new Set(balances.map(b => b.date));
+    if (G.allDays && dates.some(date => !reported.has(date))) A.state = 'check';
+    let i = 0, run = A.opening;
+    for (const b of balances) {
+      while (i < dates.length && dates[i] <= b.date) run += movements.get(dates[i++]);
+      if (!b.date || run !== b.balance) A.state = 'check';
+    }
   }
   { const z = best.rows.find(z => z.against); if (z) { A.issues.push({ t: `“${z.r.text.replace(/\s+/g, ' ').trim().slice(0, 40)}” stands in the column for money ${z.against}, but the balance goes the other way.` }); if (A.state !== 'check') A.state = 'check'; } }
   if (A.state === 'adds') { const ti = G.topIn.length === 1 ? G.topIn[0] : null, to = G.topOut.length === 1 ? G.topOut[0] : null; if (ti !== null && to !== null && ti > A.inTotal && to > A.outTotal && ti - to === A.inTotal - A.outTotal) { A.state = 'check'; A.issues.push({ t: `The statement prints ${say(ti)} in and ${say(to)} out, the lines give ${say(A.inTotal)} in and ${say(A.outTotal)} out. Lines worth ${say(ti - A.inTotal)} on each side are missing or misread.` }); } }
-  if (A.rows.some(r => !r.date)) { A.issues.push({ t: 'Some dates have no year in this file.' }); if (A.state === 'proven') A.state = 'check'; }
+  if (A.rows.some(r => !r.date)) { A.issues.push({ t: G.rows.some(r => r.missingSale) ? 'Check the sale date on each line marked “no date”.' : 'Some dates have no year in this file.' }); if (A.state === 'proven') A.state = 'check'; }
   { const I = ins.filter(v => v), O = outs.filter(v => v); if (A.state === 'adds' && I.length === 1 && O.length === 1 && I[0] !== A.inTotal && O[0] !== A.outTotal && I[0] - O[0] === A.inTotal - A.outTotal) { A.state = 'check'; A.issues.push({ t: `The statement prints ${say(I[0])} in and ${say(O[0])} out, the lines give ${say(A.inTotal)} in and ${say(A.outTotal)} out. Lines worth ${say(I[0] - A.inTotal)} on each side are missing or misread.` }); } }
   { const off = A.rows.map((r, i) => [r, i]).filter(([r]) => r.date).map(([r, i]) => { return [i, offDate(r.date, x.ctx.start, x.ctx.end, A.rows.map(r => r.date))]; }).filter(z => z[1]);
     if (off.length) { const [i, w] = off[0], r = A.rows[i]; A.issues.push({ t: `The date ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[+r.date.slice(5, 7) - 1]} ${+r.date.slice(8)}, ${r.date.slice(0, 4)} of “${r.text.slice(0, 40)}” ${w}.` }); if (A.state === 'proven') A.state = 'check'; } }
   return A;
+}
+function checkSummary(a) {
+  const b = a.summary;
+  return !b || (a.opening === b.open && a.closing === b.close &&
+    a.inTotal === b.credit && a.outTotal === b.debit);
+}
+function checkTurns(a) {
+  let ok = true;
+  for (const turn of a.turns || []) {
+    const {page, carried, brought} = turn;
+    const expected = a.rows.reduce((v,r) => r.page < page ? v + r.amount : v, a.opening);
+    if ((carried == null || carried === expected) && (brought == null || brought === expected)) continue;
+    ok = false;
+    let t;
+    if (carried != null && brought != null && carried !== brought)
+      t = `Page ${page-1} carries forward ${say(carried)}, but page ${page} starts at ${say(brought)}.`;
+    else t = `The lines through page ${page-1} give ${say(expected)}, but the statement shows ${say(carried ?? brought)}.`;
+    a.issues.push({t,turn});
+  }
+  return ok;
 }
 function offDate(s, start, end, all) {
   if (end && all && real(...s.split('-').map(Number))) { const n = dayNo(s), long = start ? dayNo(start) - n > 31 : dayNo(end) - n > 100, near = all.filter(d => d && d !== s).map(d => Math.abs(dayNo(d) - n)); if (long && (start ? !near.some(k => k < 10) : !near.some(k => k <= 62))) return start ? 'lies long before the start of the statement' : 'lies far from all the other dates'; }
@@ -618,7 +993,7 @@ function prove(T, open, closes, ins, outs, delta, card, printed, x) {
   if (state === 'check') { if (!derived && !closed && calc !== null && closes.length && !breaks) list.push({ t: 'closing', diff: close - calc }); if (derived && !closed && start === null) list.push({ t: 'noopening' }); }
   return { rows, open: start, close, derived: derived && start !== null, state, how, issues: list, inn, out, pin, pout, score, key: rows.map(z => z.a).join() };
 }
-root.Statements = { analyse, toLines, dayNo, offDate };
+root.Statements = { analyse, toLines, dayNo, offDate, checkSummary, checkTurns };
 if (typeof module !== 'undefined') module.exports = root.Statements;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -631,15 +1006,77 @@ const nice = d => d ? MON[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + +d.slice(8) + 
 const lost = e => { const p = e.res.missingPages; return `page${p.length > 1 ? 's' : ''} ${p.length > 1 ? p.slice(0, -1).join(', ') + ' and ' : ''}${p[p.length - 1]}${e.res.pageOf ? ' of ' + e.res.pageOf : ''} ${p.length > 1 ? 'are' : 'is'} not in the file`; };
 const monthName = m => MON[m % 12] + ' ' + Math.floor(m / 12);
 
+// The reader also infers currency from addresses and bank terminology.
+// Only an explicit code or symbol on the statement can contradict a choice.
+function printedCurrency(file,res) {
+  if (!file.pages) return res.currencySure === false ? null : res.currency;
+  const signs = {US:'USD', C:'CAD', CA:'CAD', CDN:'CAD', A:'AUD', AU:'AUD', NZ:'NZD',
+    HK:'HKD', S:'SGD', SG:'SGD', '£':'GBP', '€':'EUR', '₹':'INR'};
+  const pattern = /(?<![A-Za-z])(?:(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?![A-Za-z])|(US|C|CA|CDN|A|AU|NZ|S|SG|HK)\s?\$|([€£₹]))/gi;
+  const codes = new Set(), ignored = new Set();
+  const rows = res.accounts.flatMap(a => a.rows);
+  let inDescription = false;
+  for (const [i,p] of file.pages.entries()) {
+    const table = rows.filter(r => r.page === i+1);
+    const first = Math.min(...table.map(r => r.y));
+    for (const item of p.items) {
+      const t = item.s.trim().replace(/\beuros?\b/i,'EUR');
+      const matches = [...t.matchAll(pattern)].filter(m => !m[2] || signs[m[2]]);
+      if (!matches.length) continue;
+      const row = table.find(r => Math.abs(r.y-item.y) <= r.h/2);
+      const value = Number(t.replace(/\D/g,''));
+      const amount = /^[-+(\d.,' $)]+$/.test(t.replace(pattern,'').trim()) && /\d[.,]\d\d/.test(t);
+      const label = !/[.!?]\s+[A-Z]/.test(t) && /\b(currency|valuta|monnaie|account|checking|chequing|savings|statement|balance|total|solde|saldo|kontostand|amount|bedrag|betrag|belastung|gutschrift|d[eé]bits?|cr[eé]dits?|deposits?|withdrawals?|\w*konto|\w*rekening)\b/i.test(t);
+      const heading = item.y < first && (matches[0][0] === t || /(?:^\w{3}\s*·|\d\s*[·/]\s*\w{3}$)/.test(t));
+      // Keep only an actual amount or balance on a transaction line. A payee
+      // can be a bare code, look like a field, or mention a foreign amount.
+      const description = row || (item.y >= first && table.some(r => r.text.includes(item.s.trim())));
+      const evidence = row ? amount && !row.text.includes(item.s.trim()) &&
+        (value === Math.abs(row.amount) || value === Math.abs(row.balance)) :
+        (label || heading || amount) && !description;
+      if (!evidence || /\b(exchange|rate|foreign)\b/i.test(t)) {
+        ignored.add(item);
+        if (description) inDescription = true;
+        continue;
+      }
+      for (const m of matches) codes.add(m[1]?.toUpperCase() || signs[m[2] || m[3]]);
+    }
+  }
+  // A description such as “Currency CAD” can also affect the reader's fallback.
+  if (!codes.size && ignored.size) {
+    const clean = S.analyse(file.pages.map(p => ({...p,items:p.items.filter(i => !ignored.has(i))})));
+    if (clean.currency !== res.currency && !inDescription) res.currencySure = false;
+    else for (const k of ['currency','currencySure','currencySeen','currencyClash']) res[k] = clean[k];
+  }
+  if (codes.size > 1 && !res.currencyClash) {
+    res.fieldClash = true; res.currencyClash = true; res.currencySure = false;
+  }
+  return !res.currencyClash && codes.size === 1 ? [...codes][0] : null;
+}
+// A month-only label has no day for the transaction reader to parse.
+function calendarMonth(file,res) {
+  if (res.start || res.endSure || !file.pages) return null;
+  const text = file.pages.flatMap(p => p.items.map(t => t.s)).join('\n');
+  const label = /\bstatement (?:period|for)\s*:?\s*([a-z]+)\s+((?:19|20)\d\d)\s*$/im.exec(text);
+  if (!label) return null;
+  const m = MON.findIndex(v => v.toLowerCase() === label[1].toLowerCase());
+  if (m < 0) return null;
+  const date = (i,d) => new Date(Date.UTC(+label[2],i,d)).toISOString().slice(0,10);
+  return { start: date(m,1), end: date(m+1,0) };
+}
 /* one entry for each account in each file */
 const look = f => { const s = new Set(); for (const i of f.pages && f.pages[0] ? f.pages[0].items : []) if (!/\d/.test(i.s)) for (const w of i.s.toLowerCase().split(/[^\p{L}]+/u)) if (w.length > 2) s.add(w); return s; };
 const alike = (a, b) => { if (!a.size || !b.size) return 1; let n = 0; for (const w of a) if (b.has(w)) n++; return n / Math.min(a.size, b.size); };
 function entries(file, res) {
-  const words = look(file);
+  res = {...res};
+  const words = look(file), printed = printedCurrency(file,res), month = calendarMonth(file,res);
+  if (printed) { res.currency = printed; res.currencySure = true; }
   return res.accounts.map((a, k) => { const dates = a.rows.map(r => r.date).filter(Boolean).sort();
-    return { id: file.id + '.' + k, file, res, a, number: a.number, currency: res.currency, card: res.accounts.length > 1 ? a.closing < 0 || a.opening < 0 : res.card || a.opening <= 0 && a.closing < 0, start: res.start, end: res.end || dates[dates.length - 1] || null, sure: !!(res.end && res.endSure), first: dates[0] || null, wantIn: a.printedIn ? a.inTotal : null, wantOut: a.printedOut ? a.outTotal : null, noIn: !a.inTotal, noOut: !a.outTotal, edits: 0, out: false, words, k }; });
+    if (res.ambiguous) a.state = 'check';
+    return { original: {rows:a.rows.slice(), opening:a.opening, closing:a.closing}, id: file.id + '.' + k, file, res, a, number: a.number, currency: res.currency, curSure: res.currencySure !== false, card: res.accounts.length > 1 ? a.closing < 0 || a.opening < 0 : res.card || a.opening <= 0 && a.closing < 0, start: month?.start || res.start, end: month?.end || res.end || dates[dates.length - 1] || null, sure: !!(month || res.end && res.endSure), first: dates[0] || null, wantIn: a.printedIn ? a.inTotal : null, wantOut: a.printedOut ? a.outTotal : null, noIn: !a.inTotal, noOut: !a.outTotal, edits: 0, out: false, words, printed, k }; });
 }
 /* the same checks as the reader, after a change by hand */
+const wrongSign = r => r.signConflict != null && r.amount === r.signConflict;
 function recheck(e) {
   const a = e.a; let run = a.opening, bad = 0, n = 0, inn = 0, out = 0; a.issues = [];
   a.rows.forEach((r, i) => { r.bad = null; run += r.amount; if (r.amount > 0) inn += r.amount; else out -= r.amount; if (r.balance === null || r.balance === undefined) return; n++; if (r.balance !== run) { r.bad = r.balance - run; bad++; a.issues.push({ row: i, diff: r.bad }); run = r.balance; } });
@@ -652,28 +1089,258 @@ function recheck(e) {
   const pages = e.res.missingPages && e.res.missingPages.length, wrong = a.rows.map(r => r.date ? S.offDate(r.date, e.res.start, e.res.end, a.rows.map(r => r.date)) && `The date ${nice(r.date)} of “${r.text.slice(0, 40)}” ${S.offDate(r.date, e.res.start, e.res.end, a.rows.map(r => r.date))}.` : 'A date is missing.').filter(Boolean), dates = !wrong.length && !e.res.ambiguous;
   if (e.res.ambiguous) a.issues.push({ t: 'The dates can be read as day-month or month-day. Choose one.', order: true }); else if (!dates) a.issues.push({ t: wrong[0] });
   if (a.yearOpen) a.issues.push({ t: 'The year of these payments is not certain. This statement prints dates of two different years.' });
-  a.state = !bad && closed && dates && !against.length && (!pages || e.edits) ? (!pages && !a.derived && !a.nameless && !a.yearOpen && (n || totals || !a.rows.length) ? 'proven' : 'adds') : 'check';
+  a.state = S.checkTurns(a) && S.checkSummary(a) && !a.rows.some(wrongSign) && !bad && closed && dates && !against.length && (!pages || e.edits) ? (!pages && !a.derived && !a.nameless && !a.yearOpen && (n || totals || !a.rows.length) ? 'proven' : 'adds') : 'check';
   return e;
 }
 const same = (a, b) => { const t = e => e.a.rows.map(r => r.date + r.amount + r.text.replace(/\s/g, '')).sort().join(); return t(a) === t(b); };
-const sig = e => e.a.opening + '>' + e.a.closing + ':' + e.a.rows.map(r => r.date + r.amount).sort().join();
+/* the printed period belongs to it: two quiet months with one balance are two statements */
+const sig = e => (e.start || '') + '~' + (e.end || '') + '|' + e.a.opening + '>' + e.a.closing + ':' + e.a.rows.map(r => r.date + r.amount).sort().join();
 const monthOf = e => { const b = e.end, s = e.start && day(e.end) - day(e.start) < 45 ? e.start : null; if (!b) return null; const mid = new Date((s ? (day(s) + day(b)) / 2 : day(b) - 14) * 864e5); return mid.getUTCFullYear() * 12 + mid.getUTCMonth(); };
 
-function book(list, opt) {
-  const join = (opt && opt.join) || {}, names = (opt && opt.names) || {}, G = {};
-  const tie = (e, q) => e.a.opening && e.a.opening === q.a.closing || q.a.opening && q.a.opening === e.a.closing;
-  /* the same days with another opening and another closing balance: another account with the same last digits */
-  const other = (e, L) => L.some(q => e.a.full && q.a.full && !e.a.full.endsWith(q.a.full) && !q.a.full.endsWith(e.a.full) && !tie(e, q)) || L.some(q => e.end && q.end === e.end && q.start === e.start && q.a.opening !== e.a.opening && q.a.closing !== e.a.closing);
-  const part = (e, L) => !other(e, L) && !L.some(q => q.file === e.file && q.k !== e.k && q.start === e.start) && L.some(q => e.a.opening && e.a.opening === q.a.closing || q.a.opening && q.a.opening === e.a.closing || alike(e.words, q.words) >= (e.number ? 0.3 : 0.55) && (e.number || e.k === q.k));
-  for (const e of [...list].sort((x, y) => (x.end || '') < (y.end || '') ? -1 : (x.end || '') > (y.end || '') ? 1 : 0)) { const b = (e.number || '?') + '|' + e.currency + '|' + (e.card ? 'card' : 'bank'); let k = b, n = 0; const on = () => { while (join[k] && n++ < 9) k = join[k]; }; on();
-    if (!n) { const C = Object.keys(G).filter(z => z === b || z.startsWith(b + '|')); k = C.find(z => G[z].some(q => tie(e, q)) && part(e, G[z])) || C.find(z => part(e, G[z])) || (C.length ? b + '|' + (C.length + 1) : b); on(); } (G[k] = G[k] || []).push(e); }
+/* Compare all printed pages for a re-save. Only pages with figures can
+   establish that a longer statement contains a shorter one. */
+const prints = new WeakMap();
+function paper(file) {
+  if (!prints.has(file.pages)) {
+    const pages = [], all = [];
+    file.pages.forEach(({items,w,h}, i) => {
+      const lines = items.map(({s,x,y,w,h,r}) => JSON.stringify([x,y,w,h,!!r,s])).sort();
+      const print = JSON.stringify([w,h,lines]);
+      all.push(print);
+      const text = items.map(t => t.s).join(' ');
+      if (!/\d[.,]\d{2}(?!\d|[.,]\d)|[$€£₹]\s*\d|(?:balance|solde|saldo|kontostand)\D{0,16}\d/i.test(text)) return;
+      pages.push({ print, page: i+1 });
+    });
+    prints.set(file.pages, {all:all.join('\n'), ledger:pages});
+  }
+  return prints.get(file.pages);
+}
+const missing = e => (e.res.missingPages || []).length;
+const first = (x,y) => x.file.id - y.file.id || x.k - y.k;
+// Bind a choice to the printed number or to the file that first identified the account.
+const anchor = e => e.a.full || e.assigned || '';
+const distinct = (a,b) => a.end && a.end === b.end && a.start === b.start &&
+  a.a.opening !== b.a.opening && a.a.closing !== b.a.closing;
+const apart = (a,b) => !!(anchor(a) && anchor(b) && anchor(a) !== anchor(b));
+// Account and period come from the entire PDF, including covers without amounts.
+const differentCurrency = (a,b) => a.printed && b.printed && a.printed !== b.printed;
+const incompatible = (a,b) => differentCurrency(a,b) || a.res.ambiguous || b.res.ambiguous || apart(a,b) || a.number && b.number && a.number !== b.number ||
+  a.start && b.start && a.start !== b.start || a.sure && b.sure && a.end !== b.end;
+const tie = (e,q) => e.a.opening && e.a.opening === q.a.closing || q.a.opening && q.a.opening === e.a.closing;
+const lookup = (map,a) => (a.aliases || [a.id]).map(id => map[id]).find(Boolean);
+const origin = e => 'f' + e.id;
+const choice = e => e.file.cur?.[e.k];
+const answer = e => e.file.answer?.[e.k];
+function copies(list, old, maybe) {
+  const files = new Map();
+  for (const e of list) {
+    if (!files.has(e.file)) files.set(e.file, []);
+    files.get(e.file).push(e);
+  }
+  const corrected = f => files.get(f).some(e => e.edits || e.out || e.keep);
+  const ranked = [...files.keys()].filter(f => f.pages?.length).sort((a,b) =>
+    paper(b).ledger.length - paper(a).ledger.length || b.pages.length - a.pages.length ||
+    corrected(b) - corrected(a) || a.id - b.id);
+  function target(e,targets) {
+    const fits = targets.filter(t => !incompatible(e,t) &&
+      (!e.number || !t.number || e.a.full === t.a.full) &&
+      (e.number && t.number || targets.length === 1 && files.get(e.file).length === 1) &&
+      (!missing(t) || missing(e) >= missing(t)));
+    return fits.length === 1 ? fits[0] : null;
+  }
+  const originals = new Map(), kept = [];
+  for (const file of ranked) {
+    const parts = files.get(file), {all,ledger:pages} = paper(file);
+    // Identical pages give the same tables. A correction changes only the rows.
+    const prior = originals.get(all);
+    if (prior && parts.every(e => prior.has(e.k))) {
+      for (const e of parts) old.set(e,prior.get(e.k));
+      continue;
+    }
+    originals.set(all,new Map(parts.map(e => [e.k,e])));
+    if (!pages.length) continue;
+    const changed = parts.some(e => e.keep || e.edits || e.out || e.original.rows.length !== e.a.rows.length || e.original.rows.some((r,i) => r !== e.a.rows[i]));
+    const match = !changed && kept.find(f => {
+      const targets = files.get(f);
+      // Leave masked replies for the account decision below. Never identify an
+      // account by its position when two numbers could fit the same page.
+      if (parts.some(e => !target(e,targets))) return false;
+      const left = paper(f).ledger.slice();
+      return pages.every(p => {
+        const i = left.findIndex(q => q.print === p.print);
+        if (i < 0) return false;
+        left.splice(i,1);
+        return true;
+      });
+    });
+    if (!match) { if (!changed) kept.push(file); continue; }
+    const targets = files.get(match);
+    for (const e of parts) {
+      const q = target(e,targets);
+      if (!q) continue;
+      if (pages.length < paper(match).ledger.length && !e.sure && !e.a.rows.some(r => r.date) && e.replace !== q.id) {
+        const n = paper(match).ledger.find(p => p.print === pages[0].print).page;
+        maybe.set(e, {q,text: e.file.name + ' matches page ' + n + ' of ' + q.file.name + '. Count that page just once?'});
+      } else old.set(e,q);
+    }
+  }
+}
+
+/* If the print differs, compare the surviving lines as before. Keep multiplicity. */
+function whole(e, list, ask, matching = false) {
+  if (e.clash || !missing(e) || e.edits && !ask || e.keep || e.out) return null;
+  const partial = e.edits ? e.original : e.a;
+  const K = r => JSON.stringify([r.date,r.amount,r.text.replace(/\s/g,'')]), n = partial.rows.length;
+  return list.find(q => {
+    if (q.file === e.file || q.out || incompatible(e,q) || missing(q) || q.a.state === 'check') return false;
+    const full = q.edits ? q.original : q.a;
+    const lines = full.rows.slice(), dated = e.sure && e.start && q.start === e.start && q.end === e.end;
+    let balances = dated;
+    for (const r of partial.rows) {
+      const i = lines.findIndex(z => K(z) === K(r));
+      if (i < 0) return false;
+      if (r.balance == null || lines[i].balance !== r.balance) balances = false;
+      lines.splice(i,1);
+    }
+    const firm = n > 2 || n > 0 && (ask || balances);
+    return (matching || q.currency === e.currency || !e.curSure || !e.number && firm ||
+      e.chosen && !e.printed && q.printed && dated) &&
+      (q.card === e.card && q.number === e.number || !e.number && firm) &&
+      (e.start && e.sure ? dated : (!e.sure || q.end === e.end) && firm) &&
+      (full.opening === partial.opening || full.closing === partial.closing || firm);
+  }) || null;
+}
+function book(list, opt = {}) {
+  const {join = {}, names = {}, called = {}, ids = {}} = opt;
+  const old = new Map(), maybe = new Map(), pending = [], G = {};
+  for (const e of list) e.assigned = e.reply || '';
+  // Keep completed exchanges out of the next round of account matching.
+  // A correction or "Keep both" still reopens the original copy.
+  for (const e of list) {
+    const q = e.whole;
+    if (q && list.includes(q) && !q.edits && whole(e,[q],e.replace === q.id,true)) old.set(e,q);
+    // Intermediate draws must not let the fastest PDF decide a batch.
+    if (!opt.reading) e.whole = null;
+  }
+  copies(list.filter(e => !old.has(e)), old, maybe);
+
+  // Keep the first file's identity even through a chain of longer copies.
+  const sources = new Map();
+  const identify = e => e.a.full || origin(sources.get(e)[0]);
+  function inherit() {
+    list = list.filter(e => !old.has(e));
+    for (const e of list) sources.set(e,[e]);
+    for (const [e,q] of old) {
+      let target = q;
+      while (old.has(target)) target = old.get(target);
+      old.set(e,target);
+      sources.get(target).push(e);
+    }
+    for (const e of list) {
+      const prior = sources.get(e).sort(first);
+      e.answer = answer(e) || prior.map(answer).find(Boolean);
+      e.chosen = choice(e) || prior.map(choice).find(Boolean);
+      e.conflict = null;
+      e.clash = !!e.res.currencyClash && !e.answer;
+      e.currency = e.answer || (!e.printed && e.chosen) || e.res.currency;
+      e.curSure = !e.clash && (!!e.answer || !!e.chosen || e.res.currencySure !== false);
+      if (!anchor(e)) e.assigned = prior.find(q => q.a.full)?.a.full || '';
+    }
+  }
+  inherit();
+  // Decide which account a reply can settle before looking for any replacements.
+  const related = (e,q) => q !== e && !q.out && !differentCurrency(e,q) && q.number === e.number && q.card === e.card;
+  // A mismatch excludes that peer alone. A masked reply can be different
+  // from Taxes and still contain every surviving transaction of Payroll.
+  for (const e of list) {
+    const answered = sources.get(e).find(z => z.reply);
+    if (answered) e.assigned = answered.reply;
+    else if (e.chosen && !anchor(e) && list.some(q => q.reply === origin(q) && related(e,q))) e.assigned = identify(e);
+  }
+  const known = list.filter(e => !e.out && (anchor(e) || list.some(q => related(e,q) && distinct(e,q))));
+  const decisions = new Map();
+  list = list.filter(e => {
+    if (anchor(e) || e.out || !e.number) return true;
+    const peers = list.filter(q => related(e,q));
+    const options = known.filter(q => related(e,q) && !distinct(e,q));
+    const matches = options.filter(q => whole(q,[e],true,true) || whole(e,[q],true,true) && anchor(q));
+    const tied = options.filter(q => tie(e,q));
+    const targets = matches.length ? matches : tied.length ? tied : options;
+    const candidates = [...new Set(targets.map(q => anchor(q) || identify(q)))].sort();
+    if (candidates.length > 1 || matches.length && !missing(e) && !e.a.rows.length && matches.some(q => q.a.full)) {
+      pending.push({e,candidates}); return false;
+    }
+    if (candidates.length && (matches.length || tied.length)) decisions.set(e,candidates[0]);
+    else if (known.includes(e)) decisions.set(e,identify(e));
+    if (!decisions.has(e) && !e.chosen && !peers.some(q => tie(e,q) || whole(q,[e],true) || whole(e,[q],true))) {
+      const corrected = peers.find(q => q.chosen);
+      if (corrected) {
+        corrected.assigned = identify(corrected);
+        pending.push({e,candidates:[anchor(corrected)], currency:corrected.currency});
+        return false;
+      }
+    }
+    return true;
+  });
+  for (const [e,n] of decisions) e.assigned = n;
+  // Always restart from the printed evidence. An answer to a conflict belongs to
+  // that statement alone. An account correction also applies to later files.
+  function currencies() {
+    for (const e of list) {
+      if (!e.number || e.res.currencyClash || e.answer) continue;
+      let peers = list.filter(q => related(e,q) && (!q.res.currencyClash || q.answer) && !apart(e,q) &&
+        (anchor(e) && anchor(q) || !distinct(e,q)));
+      if (!anchor(e)) {
+        const tied = peers.filter(q => tie(e,q));
+        if (tied.length) peers = tied;
+      }
+      const chosen = [e,...peers].filter(q => q.chosen);
+      const evidence = chosen.length ? chosen : peers.filter(q => q.answer || q.res.currencySure !== false && !q.res.currencyClash);
+      const C = new Set(evidence.map(q => q.chosen || q.answer || q.res.currency));
+      if (C.size !== 1) continue;
+      const [currency] = C;
+      if (chosen.length && e.printed && currency !== e.res.currency) {
+        e.conflict = chosen[0]; e.clash = true; e.curSure = false;
+      } else if (!e.printed && (chosen.length || !e.curSure || evidence.some(q => q.answer))) { e.currency = currency; e.curSure = true; }
+    }
+  }
+  currencies();
+  for (const e of list) {
+    if (maybe.has(e) || !missing(e)) continue;
+    const q = whole(e,list);
+    if (q) old.set(e,q);
+    else {
+      const m = whole(e,list,true);
+      if (m && e.replace === m.id) old.set(e,m);
+      else if (m) maybe.set(e,{q:m,text:e.edits ?
+        m.file.name + ' includes the original lines from ' + e.file.name + '. Replacing the shorter copy will leave out your corrections.' : null});
+    }
+  }
+  if (list.some(e => old.has(e))) { inherit(); currencies(); }
+  const other = (e,L) => L.some(q => differentCurrency(e,q) || apart(e,q) || distinct(e,q));
+  const part = (e,L) => !other(e,L) && !L.some(q => q.file === e.file && q.k !== e.k && q.start === e.start) &&
+    L.some(q => anchor(e) && anchor(q) || tie(e,q) || alike(e.words,q.words) >= (e.number ? 0.3 : 0.55) && (e.number || e.k === q.k));
+  const byDate = (x,y) => (x.end || '').localeCompare(y.end || '') || (x.start || '').localeCompare(y.start || '') || first(x,y);
+  for (const e of [...list].sort((x,y) => anchor(y).length - anchor(x).length || anchor(x).localeCompare(anchor(y)) || byDate(x,y))) {
+    const b = (e.number || '?') + '|' + (e.conflict?.chosen || e.currency) + '|' + (e.card ? 'card' : 'bank');
+    const C = Object.keys(G).filter(z => z === b || z.startsWith(b + '|'));
+    let k = C.find(z => G[z].some(q => tie(e,q)) && part(e,G[z])) || C.find(z => part(e,G[z])) || (C.length ? b + '|' + (C.length+1) : b);
+    for (let n = 0; join[k] && n < 9; n++) k = join[k];
+    (G[k] = G[k] || []).push(e);
+  }
   const accounts = Object.keys(G).map(key => {
-    const L = G[key].sort((x, y) => (x.end || '') < (y.end || '') ? -1 : (x.end || '') > (y.end || '') ? 1 : (x.start || '') < (y.start || '') ? -1 : 1), [num, cur, kind, nth] = key.split('|');
-    const A = { key, number: num === '?' ? '' : num, currency: cur, card: kind === 'card', name: names[key] || (kind === 'card' ? 'Card' : 'Account') + (num === '?' ? '' : ' ending ' + num) + (nth ? ' (' + nth + ')' : ''), list: [], findings: [], missing: [] };
+    const L = G[key].sort(byDate), [num, cur, kind, nth] = key.split('|');
+    const history = L.flatMap(e => sources.get(e)).sort(first);
+    const printed = history.find(e => e.a.full)?.a.full || L.find(e => /^\d+$/.test(e.assigned))?.assigned || '';
+    const id = printed ? '=' + printed : origin(history[0]);
+    // Look up prior labels without copying them onto a provisional match.
+    const aliases = [id,...history.map(origin)];
+    const ending = history.some(e => e.a.ending !== false);
+    const A = { key, id, aliases, labelId:origin(history.find(e => e.a.full) || history[0]), full: printed, accountId: lookup(ids,{aliases}), short: history.some(e => e.a.short), ending, number: num === '?' ? '' : num, currency: cur, card: kind === 'card', name: lookup(names,{aliases}) || (kind === 'card' ? 'Card' : 'Account') + (num === '?' ? '' : ' ending ' + num) + (nth ? ' (' + nth + ')' : ''), list: [], findings: [], missing: [], sure: L.every(e => e.out || e.curSure) };
     let prev = null; const seen = {}, step = L.map(monthOf).filter((m, i, M) => m !== null && m !== M[i - 1]), steps = step.slice(1).map((m, i) => m - step[i]), least = Math.min(...steps), every = steps.length > 1 && least > 1 && steps.every(z => z % least === 0) ? least : 1;
     for (const e of L) {
-      e.month = monthOf(e); e.dup = null; e.link = null; const s = sig(e);
-      if (seen[s]) { e.dup = seen[s]; A.findings.push({ kind: 'twice', e, text: `${e.file.name} ${same(e, seen[s]) ? 'is the same statement as ' + seen[s].file.name + '.' : 'has the same dates and amounts as ' + seen[s].file.name + ', but some descriptions differ.'} It is counted once.` }); A.list.push(e); continue; }
+      e.month = monthOf(e); e.dup = null; e.link = null; const s = e.keep || e.edits || e.out || e.clash || e.res.ambiguous ? e.id : sig(e) + '|' + missing(e);
+      if (seen[s]) { e.dup = seen[s]; A.findings.push({ kind: 'twice', e, text: e.file.name === seen[s].file.name && e.month !== null && same(e, seen[s]) ? `${monthName(e.month)} was added twice. It is counted once.` : `${e.file.name} ${same(e, seen[s]) ? 'is the same statement as ' + seen[s].file.name + '.' : 'has the same dates and amounts as ' + seen[s].file.name + ', but some descriptions differ.'} It is counted once.` }); A.list.push(e); continue; }
       seen[s] = e; A.list.push(e); if (e.out) continue;
       if (prev) {
         const diff = e.a.opening - prev.a.closing, days = e.start && prev.end ? day(e.start) - day(prev.end) - 1 : null, far = e.month !== null && prev.month !== null ? e.month - prev.month : 0;
@@ -690,23 +1357,56 @@ function book(list, opt) {
       prev = e;
     }
     for (const e of A.list) if (!e.dup && !e.out) { const p = e.res.missingPages; if (p && p.length) A.findings.push({ kind: 'page', e, text: `${e.file.name}: ${lost(e)}.` }); if (e.a.state === 'check' && !(p && p.length)) A.findings.push({ kind: 'check', e, text: `${e.file.name} does not add up yet.` }); if (e.a.state === 'adds' && !(p && p.length)) A.findings.push({ kind: 'adds', e, text: e.a.derived ? `${e.file.name} adds up, but no opening balance is printed on its pages. Its first page may be missing.` : `${e.file.name} adds up, but prints too little to check it a second way.` }); }
+    for (const [e, {q,text}] of maybe) if (A.list.includes(q)) A.findings.push({ kind: 'maybe', e, q, text: text || `${q.file.name} includes ${e.a.rows.length === 1 ? 'the one transaction' : `all ${e.a.rows.length} transactions`} of ${e.file.name}, which has a page missing. Replace that copy?` });
+    for (const [e, q] of old) if (A.list.includes(q)) { e.month = q.month; e.dup = null; if (!opt.reading) e.whole = q;
+      if (!missing(e) || missing(q)) {
+        A.findings.push({ kind:'twice', e, text: `${e.file.name} is a copy of ${q.file.name}. It is counted once.` });
+        continue;
+      }
+      A.findings.push({ kind: 'whole', e, text: `${q.file.name === e.file.name ? 'The new copy of ' + q.file.name : q.file.name} is the complete ${q.month === null ? '' : monthName(q.month) + ' '}statement. It replaces the copy without page${e.res.missingPages.length > 1 ? 's' : ''} ${e.res.missingPages.join(', ')} and adds ${q.a.rows.length - e.a.rows.length} transaction${q.a.rows.length - e.a.rows.length === 1 ? '' : 's'}.` }); }
     const ms = A.list.map(e => e.month).filter(m => m !== null); A.from = Math.min(...ms); A.to = Math.max(...ms); A.live = A.list.filter(e => !e.dup && !e.out);
     return A;
   });
-  accounts.sort((a, b) => a.card - b.card || (a.number < b.number ? -1 : 1));
+  // One OFX file has one currency. If both were confirmed, keep separate
+  // import IDs even when the PDFs print the same account number.
+  for (const a of accounts) {
+    if (!a.full || !accounts.some(b => b.full === a.full && b.currency !== a.currency && b.live.length)) continue;
+    a.split = true;
+    a.id += '|' + a.currency;
+    a.aliases.unshift(a.id);
+    a.accountId = lookup(ids,a);
+    a.name = lookup(names,a) || a.name;
+  }
+  /* two accounts with the same last digits: as many more digits as it takes to tell them apart */
+  for (const a of accounts) { const like = accounts.filter(b => b !== a && b.number && b.number === a.number && b.card === a.card); if (!like.length) continue;
+    const shown = z => z.full.replace(/^0+(?=\d)/, ''), mine = shown(a), rest = like.map(shown); a.twin = true; if (!mine || rest.some(f => !f || f === mine)) continue; let n = a.number.length; while (n < mine.length && rest.some(f => f.slice(-n) === mine.slice(-n))) n++; const tail = mine.slice(-n); if (n > a.number.length && !lookup(names,a)) a.name = (a.card ? 'Card' : 'Account') + ' ending ' + tail;
+    if (a.list.every(e => e.a.ending === undefined) && mine.length - n > 2 && rest.every(f => f.slice(-n) !== tail)) a.tail = tail; }       /* a letter never holds a whole number: at least three digits stay out of it */
+  accounts.sort((a, b) => a.card - b.card || a.number.localeCompare(b.number) || a.id.localeCompare(b.id));
   /* a card or account that goes on under a new number */
   for (const a of accounts) for (const b of accounts) { if (a === b || a.currency !== b.currency || a.card !== b.card || !a.live.length || !b.live.length) continue; const x = a.live[a.live.length - 1], y = b.live[0]; if (x.a.closing && x.a.closing === y.a.opening && x.end && y.end && y.end > x.end && day(y.start || y.end) - day(x.end) < 36) a.findings.push({ kind: 'join', e: y, into: a.key, from: b.key, text: `${b.name} starts with the exact balance on which ${a.name} ends. It may be the same account under a new number.` }); }
-  return { accounts, entries: accounts.flatMap(a => a.live) };
+  for (const p of pending) p.options = p.candidates.map(n => {
+    const a = accounts.find(a => a.list.some(e => anchor(e) === n));
+    return {n, name: a ? lookup(called,a) || a.name : 'Account ending ' + p.e.number};
+  });
+  return { accounts, pending, entries: accounts.flatMap(a => a.live) };
 }
 const iso = n => new Date(n * 864e5).toISOString().slice(0, 10);
 /* what is wrong, in words */
 function explain(e) {
   const a = e.a, out = [];
+  a.rows.forEach((r,row) => {
+    if (!wrongSign(r)) return;
+    const before = row ? a.rows[row-1].balance : a.opening;
+    const change = before != null && r.balance != null && r.balance - before === -r.amount
+      ? ', but the balance ' + (r.amount > 0 ? 'falls' : 'rises') + ' by ' + money(Math.abs(r.amount)) : '';
+    out.push({row, text: (r.text || 'This line') + ' shows ' + (r.amount > 0 ? '+' : '') + money(r.amount) + change + '. Check the amount and sign.'});
+  });
   for (const i of a.issues) {
+    if (i.row != null && a.rows[i.row] && wrongSign(a.rows[i.row])) continue;
     if (i.row !== undefined) { const r = a.rows[i.row]; if (!r) continue; const half = a.rows.slice(Math.max(0, i.row - 12), i.row + 1).find(q => q.amount && 2 * -q.amount === i.diff); out.push({ row: i.row, text: `${nice(r.date)}, “${r.text.slice(0, 48)}”: the balance printed there is ${money(Math.abs(i.diff))} ${i.diff < 0 ? 'lower' : 'higher'} than the lines above it give. ` + (half ? `The line of ${money(Math.abs(half.amount))} may belong on the other side.` : 'A line just above it is missing or misread.') }); }
     else if (i.t === 'closing') out.push({ text: `The lines lead to ${money(a.closing - i.diff)}, the statement prints ${money(a.closing)}. Lines worth ${money(i.diff)} are missing or misread.` });
     else if (i.t === 'noopening') out.push({ text: 'The opening balance was not found on the pages.' });
-    else out.push({ text: i.t, order: i.order });
+    else out.push({ text: i.t, order: i.order, turn: i.turn });
   }
   if (a.nameless && !a.derived && a.state === 'adds') out.push({ text: 'These pages print no account number and no statement period. They may be part of a longer statement.' });
   if (a.derived && a.state === 'adds') out.push({ text: 'No opening balance is printed on these pages. The first page may be missing.' });
@@ -714,32 +1414,39 @@ function explain(e) {
   if (!out.length && a.state === 'check') out.push({ text: a.derived ? `The lines lead back to an opening balance of ${money(a.opening)}, and the statement prints another one. An amount may stand on the wrong side.` : 'The printed figures do not agree with each other. Look at the lines beside the page.' });
   return out;
 }
-root.Book = { entries, recheck, book, explain, money, nice, monthName, iso, MON };
+root.Book = { lookup, whole, entries, recheck, book, explain, money, nice, monthName, iso, MON };
 if (typeof module !== 'undefined') module.exports = root.Book;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+/* A printed number of six digits or less never goes in: its end would give away most of it. */
 /* What is still missing, as a list for the client. No balance, amount, line, file name or own account label goes in: only the kind of account, its last digits and the period. */
 const Ask = (() => {
   const B = Book, long = d => { const [y, m, n] = d.split('-').map(Number); return B.MON[m - 1] + ' ' + n + ', ' + y; }, and = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
-  const title = a => { const [num, cur, kind, nth] = a.key.split('|'); return (kind === 'card' ? 'Card' : 'Account') + (num === '?' ? '' : ' ending ' + num) + (nth ? ` (number ${nth}, ${cur})` : ''); };
+  function title(a, called) {
+    const word = a.card ? 'Card' : 'Account', name = B.lookup(called || {},a);
+    if (a.short || !a.ending) return name || word;
+    const digits = !name && a.tail || a.number;
+    return (name || word) + (digits ? ' ending ' + digits : '');
+  }
   // one calendar month has its name, any other period its two dates
   const period = e => { const s = e.start, b = e.end; if (!b) return ''; if (!s) return 'the statement that ends on ' + long(b);
     const last = new Date(Date.UTC(+b.slice(0, 4), +b.slice(5, 7), 0)).getUTCDate(); return s.slice(0, 7) === b.slice(0, 7) && +s.slice(8) <= 3 && +b.slice(8) >= last - 3 ? `the ${B.monthName(+b.slice(0, 4) * 12 + +b.slice(5, 7) - 1)} statement` : `the statement covering ${long(s)} to ${long(b)}`; };
   const RESEND = { scan: 'Please send the original PDF from your bank. This copy is a scan or photo.', locked: 'Please send a copy I can open without a password.', broken: 'This file is damaged. Please download it again and resend it.' };
-  const pages = P => (P.length === 1 ? 'Page ' : 'Pages ') + and(P.map(String));
-  function items(book, files, who = {}) {
-    const out = [], seen = new Set(), count = {}; for (const a of book.accounts) count[title(a)] = (count[title(a)] || 0) + 1;
+  const pages = P => (P.length === 1 ? 'Page ' : 'Pages ') + and(P.map(String)), first = P => `${pages(P)} ${P.length === 1 ? 'was' : 'were'} missing from the first copy.`;
+  const all = t => t.replace(/^(the|The) /, 'The complete ');
+  function items(book, files, who = {}, called = {}) {
+    const out = [], seen = new Set(), count = {}; const T = a => title(a, called); for (const a of book.accounts) count[T(a)] = (count[T(a)] || 0) + 1;
     for (const a of book.accounts) {
-      const where = title(a) + (count[title(a)] > 1 ? ` (${a.currency})` : ''), key = a.key;
+      const where = T(a) + (count[T(a)] > 1 && new Set(book.accounts.filter(b => T(b) === T(a)).map(b => b.currency)).size > 1 ? ` (${a.currency})` : ''), key = a.key;
       for (const f of a.findings) if (f.kind === 'missing' && f.e.sure && f.e.link.prev.sure) {          // a gap counts only between two printed periods
         if (f.months && f.months.length) f.months.forEach(m => out.push({ key, where, text: 'The statement for ' + B.monthName(m) }));
         else { const m = /^([A-Z][a-z]{2} \d+, \d{4} to [A-Z][a-z]{2} \d+, \d{4}) is missing/.exec(f.text); if (m) out.push({ key, where, text: 'The statement that covers ' + m[1] }); }
       }
-      for (const e of a.live) { const P = e.res.missingPages || []; if (!P.length || seen.has(e.file) || !e.sure) continue; seen.add(e.file); out.push({ key, where, text: `${pages(P)} of ${period(e)}` }); }
+      for (const e of a.live) { const P = e.res.missingPages || []; if (!P.length || seen.has(e.file) || !e.sure) continue; seen.add(e.file); out.push({ key, where, text: `${all(period(e))}. ${first(P)}` }); }
     }
     for (const u of unknown(book, files)) {
-      const w = who[u.id]; if (!w || !w.account || !w.period) continue;
-      const near = out.find(i => i.where.toLowerCase() === w.account.toLowerCase()), base = `The statement for ${w.period}`, text = `${base}. ${u.pages ? 'I need ' + pages(u.pages).toLowerCase() + '.' : RESEND[u.state]}`;
+      const w = who[u.id]; if (!validFile(book,w)) continue;
+      const near = out.find(i => i.where.toLowerCase() === w.account.toLowerCase()), base = `The statement for ${readPeriod(w.period)}`, text = u.pages ? `${all(base)}. ${first(u.pages)}` : `${base}. ${RESEND[u.state]}`;
       // the month that is missing is often the very file that could not be read: one line, not two
       const twin = near && out.find(i => i.key === near.key && i.text.toLowerCase() === base.toLowerCase()); if (twin) { twin.text = text; continue; }
       out.push({ key: near ? near.key : '~' + w.account.toLowerCase(), where: near ? near.where : w.account, text });
@@ -752,11 +1459,60 @@ const Ask = (() => {
     for (const a of book.accounts) for (const e of a.live) if (!e.sure && (e.res.missingPages || []).length && !had.has(e.file)) { had.add(e.file); L.push({ id: e.file.id, name: e.file.name, state: 'undated', pages: e.res.missingPages }); }
     return L;
   }
+  // two accounts whose last digits do not tell them apart: only a name the client knows does
+  function unnamed(book, items, called = {}) {
+    return book.accounts.filter(a => {
+      if (B.lookup(called,a) || !items.some(i => i.key === a.key)) return false;
+      return a.short || a.twin && !a.tail || !a.ending &&
+        book.accounts.some(b => b !== a && b.card === a.card && b.currency === a.currency);
+    });
+  }
+  // a name must tell the accounts apart and hold no number
+  const normal = t => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  function bad(book,a,t,called = {}) {
+    const digits = t.replace(/\D/g,'');
+    if (!normal(t) || digits.length >= 4) return true;
+    return book.accounts.some(b => {
+      const name = B.lookup(called,b);
+      return b.short && b.full && digits.includes(b.full) || b !== a && name && normal(name) === normal(t);
+    });
+  }
+  // Parse the entire field. Never interpolate the original paste into a letter.
+  function readPeriod(value) {
+    if (typeof value !== 'string') return '';
+    const text = value.trim().replace(/\s+/g,' ').toLowerCase();
+    const month = word => B.MON.findIndex(m => [m,m.slice(0,3)].some(t => t.toLowerCase() === word)) + 1;
+    const single = /^([a-z]+) ((?:19|20)\d\d)$/.exec(text);
+    if (single && month(single[1])) return B.MON[month(single[1])-1] + ' ' + single[2];
+    function date(t) {
+      let y,m,d,r;
+      if ((r = /^(\d{4})-(\d\d)-(\d\d)$/.exec(t))) [,y,m,d] = r;
+      else if ((r = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t))) {
+        [,m,d,y] = r;
+        if (+m <= 12 && +d <= 12 && +m !== +d) return '';
+        if (+m > 12) [m,d] = [d,m];
+      }
+      else if ((r = /^([a-z]+) (\d{1,2}),? (\d{4})$/.exec(t))) [,m,d,y] = r;
+      else if ((r = /^(\d{1,2}) ([a-z]+) (\d{4})$/.exec(t))) [,d,m,y] = r;
+      else return '';
+      m = +m || month(m);
+      if (+y < 1900 || +y > 2099 || !m || m > 12 || !+d || +d > new Date(Date.UTC(+y,m,0)).getUTCDate()) return '';
+      return new Date(Date.UTC(+y,m-1,+d)).toISOString().slice(0,10);
+    }
+    const dates = text.split(/ (?:to|through|-) | *[–—] */).map(date);
+    if (dates.length > 2 || !dates.every(Boolean) || dates[1] < dates[0]) return '';
+    return dates.map(long).join(' to ');
+  }
+  function validFile(book,w) {
+    if (!w || !readPeriod(w.period) || !w.account) return false;
+    const ending = /^(?:account|card) ending (\d{4})$/i.exec(w.account);
+    return ending ? !book.accounts.some(a => (a.short || !a.ending) && a.number === ending[1]) : !bad(book,null,w.account);
+  }
   const groups = L => { const G = []; for (const i of L) { let g = G.find(x => x.key === i.key); if (!g) G.push(g = { key: i.key, where: i.where, list: [] }); g.list.push(i); } return G; };
   const OPEN = 'Could you send me the items below so I can finish your bookkeeping?';
-  const HOW = 'You can download statements as PDFs from your bank’s website. For a full statement, please include every page, even blank ones. If I’ve listed a page number, just that page is fine.';
+  const HOW = 'Please download each statement from your bank’s website and send the whole PDF, including any blank pages.';
   const text = (L, to, from) => [`Hello${to ? ' ' + to : ''},`, '', OPEN, ...groups(L).flatMap(g => ['', g.where, ...g.list.map(i => '[ ] ' + i.text)]), '', HOW, '', 'Thank you' + (from ? ',\n' + from : '')].join('\n');
-  return { items, unknown, groups, text, OPEN, HOW };
+  return { items, unknown, unnamed, bad, readPeriod, validFile, groups, text, OPEN, HOW };
 })();
 if (typeof module !== 'undefined') module.exports = Ask;
 
@@ -782,6 +1538,7 @@ function sheet(head, rows, widths, freeze) {
   const cell = (v, r, c, st) => { const a = col(c) + r; if (v === null || v === undefined || v === '') return ''; if (typeof v === 'string') return `<c r="${a}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`; if (v.d !== undefined) return v.d ? `<c r="${a}" s="3"><v>${day(v.d) + 25569}</v></c>` : ''; if (v.f) return `<c r="${a}" s="${v.s || 2}"><f>${xml(v.f)}</f><v>${(v.m || 0) / 100}</v></c>`; if (v.m !== undefined) return v.m === null ? '' : `<c r="${a}" s="${v.s || 2}"><v>${v.m / 100}</v></c>`; if (v.n !== undefined) return `<c r="${a}"><v>${v.n}</v></c>`; if (v.t !== undefined) return cell(v.t, r, c, v.s); return ''; };
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${freeze === 'tab' ? ' tabSelected="1"' : ''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${head.map((h, c) => cell(h, 1, c, 1)).join('')}</row>${rows.map((R, i) => `<row r="${i + 2}">${R.map((v, c) => cell(v, i + 2, c)).join('')}</row>`).join('')}</sheetData>${rows.length ? `<autoFilter ref="A1:${col(head.length - 1)}${rows.length + 1}"/>` : ''}</worksheet>`;
 }
+const BLIND = 'In our last test with 100 new sample statements, we read 74 correctly and flagged 22 for review. Four looked balanced and had the right amounts, but some of their dates were one or two days late. Before you import, compare the dates and check that every transaction on the PDF is in the file.';
 const WORD = { proven: 'Balanced', adds: 'Adds up, checked one way only', check: 'Does not add up' };
 const sorted = a => a.live.flatMap(e => e.a.rows.filter(r => r.amount).map((r, i) => ({ r, e, i }))).sort((x, y) => (x.r.date || '') < (y.r.date || '') ? -1 : (x.r.date || '') > (y.r.date || '') ? 1 : 0);
 function xlsx(book, limit) {
@@ -790,7 +1547,7 @@ function xlsx(book, limit) {
   const P = E.map((e, i) => { const a = e.a, r = i + 2, c = a.opening + a.inTotal - a.outTotal, live = !cut; return [{ n: i + 1 }, nameOf.get(e), e.file.name, { d: e.start }, { d: e.end }, { m: a.opening }, live ? { f: `SUMIFS(Transactions!$E:$E,Transactions!$H:$H,A${r})`, m: a.inTotal } : { m: a.inTotal }, live ? { f: `SUMIFS(Transactions!$D:$D,Transactions!$H:$H,A${r})`, m: a.outTotal } : { m: a.outTotal }, { f: `F${r}+G${r}-H${r}`, m: c }, { m: a.closing }, { f: `ROUND(I${r}-J${r},2)`, m: c - a.closing }, { t: WORD[a.state], s: a.state === 'proven' ? 5 : 6 }, a.how.join('; '), e.edits ? e.edits + ' by hand' : '']; });
   const M = book.accounts.flatMap(a => a.live.map((e, k) => { const n = no.get(e), p = e.link && no.get(e.link.prev), x = e.link, say = !x ? 'first statement' : x.kind === 'tied' ? 'follows on' : (a.findings.find(f => f.e === e && f.kind === x.kind) || { text: '' }).text; return [a.name, { n }, { d: e.start }, { d: e.end }, { f: `Check!F${n + 1}`, m: e.a.opening }, p ? { f: `Check!J${p + 1}`, m: x.prev.a.closing } : '', p ? { f: 'ROUND(E#-F#,2)', m: x.diff } : '', { t: say, s: !x ? 0 : x.kind === 'tied' ? 5 : 6 }]; }));
   M.forEach((r, i) => { if (r[6] && r[6].f) r[6].f = r[6].f.replace(/#/g, i + 2); });
-  const F = book.accounts.flatMap(a => a.findings.map(f => [a.name, f.text])); const notes = [...(F.length ? F : [['All accounts', 'Nothing is missing between the statements given.']]), ['How to read this', '“Balanced” means: the opening balance plus every line gives the printed closing balance, and the lines also fit the printed running balances or the printed totals.'], ['How to read this', 'The check covers the amounts and their signs. Dates are only compared with the statement period. Compare a few dates and descriptions with your own pages.'], ...(cut ? [['Free version', `This workbook holds the first ${limit} lines. The full version writes them all.`]] : [])];
+  const F = book.accounts.flatMap(a => a.findings.map(f => [a.name, f.text])); const notes = [...(F.length ? F : [['All accounts', 'Nothing is missing between the statements given.']]), ['How to read this', '“Balanced” means: the opening balance plus every line gives the printed closing balance, and the lines also fit the printed running balances or the printed totals.'], ['How to read this', {t: BLIND, s: 4}], ...(cut ? [['Free version', `This workbook holds the first ${limit} lines. The full version writes them all.`]] : [])];
   const H = ['Account', 'Date', 'Description', 'Money out', 'Money in', 'Amount', 'Printed balance', 'Statement', 'File', 'Page', 'Remark'];
   const S = [['Transactions', sheet(H, R, [20, 12, 58, 13, 13, 13, 15, 10, 30, 7, 34], 'tab')], ['Check', sheet(['Statement', 'Account', 'File', 'From', 'To', 'Opening', 'Money in', 'Money out', 'Adds up to', 'Printed closing', 'Difference', 'Result', 'What was checked', 'Changed'], P, [10, 20, 30, 12, 12, 14, 14, 14, 14, 15, 12, 22, 80, 12])], ['Month to month', sheet(['Account', 'Statement', 'From', 'To', 'Opening', 'Closing before it', 'Difference', 'Finding'], M, [20, 10, 12, 12, 14, 16, 12, 90])], ['Findings', sheet(['Account', 'Finding'], notes, [22, 130])]];
   const ns = 'http://schemas.openxmlformats.org/', rel = ns + 'officeDocument/2006/relationships';
@@ -800,7 +1557,7 @@ function xlsx(book, limit) {
     { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
     { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${rel}"><sheets>${S.map((s, i) => `<sheet name="${s[0]}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>` },
     { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}package/2006/relationships">${S.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${rel}/styles" Target="styles.xml"/></Relationships>` },
-    { name: 'xl/styles.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${ns}spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00;\\-#,##0.00"/></numFmts><fonts count="4">${fonts.join('')}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF00463C"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">${[xf(0, 0, 0), xf(0, 1, 2), xf(164, 0, 0), xf(14, 0, 0), xf(0, 0, 0), xf(0, 2, 0), xf(0, 3, 0)].join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
+    { name: 'xl/styles.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${ns}spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00;\\-#,##0.00"/></numFmts><fonts count="4">${fonts.join('')}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF00463C"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">${[xf(0, 0, 0), xf(0, 1, 2), xf(164, 0, 0), xf(14, 0, 0), '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1"/></xf>', xf(0, 2, 0), xf(0, 3, 0)].join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
     ...S.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: s[1] }))]);
 }
 const q = s => { s = String(s); if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = ' ' + s; return /[",\n\r]|^ /.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -808,6 +1565,7 @@ const num = c => (c < 0 ? '-' : '') + Math.floor(Math.abs(c) / 100) + '.' + Stri
 const safe = s => String(s).replace(/[^\w .\-]+/g, ' ').replace(/ +/g, ' ').trim().slice(0, 60) || 'account';
 /* one file for each account; QuickBooks takes small files, so a big one is cut in parts */
 function csv(book, kind, limit) {
+  if (kind === 'xero' && book.accounts.some(a => hasLines(a) && a.live.some(e => e.clash))) return [];
   const out = []; for (const a of book.accounts) { let R = sorted(a); if (!R.length) continue; if (limit) R = R.slice(0, limit);
     const head = kind === 'quickbooks' ? 'Date,Description,Amount' : kind === 'xero' ? '*Date,*Amount,Payee,Description,Reference,Check Number' : 'Date,Description,Money out,Money in,Amount,Printed balance,File,Page';
     const L = R.map(({ r, e }) => (kind === 'quickbooks' ? [us(r.date), r.text.slice(0, 250), num(r.amount)] : kind === 'xero' ? [a.currency === 'USD' ? us(r.date) : (r.date || '').split('-').reverse().join('/'), num(r.amount), '', r.text, e.file.name, ''] : [r.date || '', r.text, r.amount < 0 ? num(-r.amount) : '', r.amount > 0 ? num(r.amount) : '', num(r.amount), r.balance === null || r.balance === undefined ? '' : num(r.balance), e.file.name, r.page || '']).map(q).join(','));
@@ -819,14 +1577,25 @@ const LAT = { '’': "'", '‘': "'", '“': '"', '”': '"', '–': '-', '—':
 const latin = s => String(s).replace(/[^\x20-\x7e]/g, c => LAT[c] || c.normalize('NFD').replace(/[^\x20-\x7e]/g, '') || ' ').replace(/ +/g, ' ').trim();
 const gone = s => /\p{L}/u.test(s) && (latin(s).match(/[A-Za-z]/g) || []).length * 2 < (s.match(/\p{L}/gu) || []).length;
 const unlatin = book => book.accounts.reduce((n, a) => n + a.live.reduce((m, e) => m + e.a.rows.filter(r => gone(r.text)).length, 0), 0);
+const idOf = a => a.accountId || a.full || a.number;
+const hasLines = a => a.live.some(e => e.a.rows.some(r => r.amount));
+const forOfx = a => a.live.some(e => e.a.rows.some(r => r.amount && r.date));
+const inUse = (book,a,id) => book.accounts.some(b => b !== a && forOfx(b) &&
+  (b.accountId === id || b.full === id));
 function ofx(book, limit) {
+  const accounts = book.accounts.filter(forOfx);
+  if (accounts.some(a => a.live.some(e => e.clash))) return [];
+  /* the program that imports the file knows an account by this number: two accounts never share one */
+  if (accounts.some(a => a.accountId && inUse(book,a,a.accountId))) return [];
+  const ids = accounts.map(idOf);
+  if (ids.some(id => !id) || new Set(ids).size !== ids.length) return [];
   const x = (s, k) => (gone(s) ? 'Description in another script' : latin(s)).slice(0, k).trim().replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])), dt = d => d.replace(/-/g, '') + '120000';
-  return book.accounts.filter(a => a.live.length && a.live.some(e => e.a.rows.some(r => r.date))).map(a => { let R = sorted(a).filter(z => z.r.date); if (limit) R = R.slice(0, limit); const n = {}, last = a.live[a.live.length - 1], first = R[0].r.date, until = last.end || R[R.length - 1].r.date;
+  return accounts.map(a => { let R = sorted(a).filter(z => z.r.date); if (limit) R = R.slice(0, limit); const n = {}, last = a.live[a.live.length - 1], first = R[0].r.date, until = last.end || R[R.length - 1].r.date;
     const tx = R.map(({ r }) => { const k = r.date.replace(/-/g, '') + (r.amount < 0 ? 'D' : 'C') + Math.abs(r.amount); n[k] = (n[k] || 0) + 1; const chk = /^check #?(\d+)/i.exec(r.text); return `<STMTTRN><TRNTYPE>${chk ? 'CHECK' : r.amount < 0 ? 'DEBIT' : 'CREDIT'}<DTPOSTED>${dt(r.date)}<TRNAMT>${num(r.amount)}<FITID>${k}N${n[k]}${chk ? '<CHECKNUM>' + chk[1] : ''}<NAME>${x(r.text, 32) || 'Transaction'}<MEMO>${x(r.text, 250)}</STMTTRN>`; }).join('\r\n');
-    const body = `<CURDEF>${a.currency}${a.card ? `<CCACCTFROM><ACCTID>${a.number || '0000'}</CCACCTFROM>` : `<BANKACCTFROM><BANKID>000000000<ACCTID>${a.number || '0000'}<ACCTTYPE>CHECKING</BANKACCTFROM>`}<BANKTRANLIST><DTSTART>${dt(first)}<DTEND>${dt(until)}\r\n${tx}\r\n</BANKTRANLIST><LEDGERBAL><BALAMT>${num(last.a.closing)}<DTASOF>${dt(until)}</LEDGERBAL>`, st = '<TRNUID>1<STATUS><CODE>0<SEVERITY>INFO</STATUS>';
+    const body = `<CURDEF>${a.currency}${a.card ? `<CCACCTFROM><ACCTID>${idOf(a)}</CCACCTFROM>` : `<BANKACCTFROM><BANKID>000000000<ACCTID>${idOf(a)}<ACCTTYPE>CHECKING</BANKACCTFROM>`}<BANKTRANLIST><DTSTART>${dt(first)}<DTEND>${dt(until)}\r\n${tx}\r\n</BANKTRANLIST><LEDGERBAL><BALAMT>${num(last.a.closing)}<DTASOF>${dt(until)}</LEDGERBAL>`, st = '<TRNUID>1<STATUS><CODE>0<SEVERITY>INFO</STATUS>';
     return { name: safe(a.name) + '.ofx', data: `OFXHEADER:100\r\nDATA:OFXSGML\r\nVERSION:102\r\nSECURITY:NONE\r\nENCODING:USASCII\r\nCHARSET:1252\r\nCOMPRESSION:NONE\r\nOLDFILEUID:NONE\r\nNEWFILEUID:NONE\r\n\r\n<OFX><SIGNONMSGSRSV1><SONRS><STATUS><CODE>0<SEVERITY>INFO</STATUS><DTSERVER>${dt(until)}<LANGUAGE>ENG</SONRS></SIGNONMSGSRSV1>${a.card ? `<CREDITCARDMSGSRSV1><CCSTMTTRNRS>${st}<CCSTMTRS>${body}</CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1>` : `<BANKMSGSRSV1><STMTTRNRS>${st}<STMTRS>${body}</STMTRS></STMTTRNRS></BANKMSGSRSV1>`}</OFX>\r\n` }; });
 }
-root.Out = { unlatin, zip, xlsx, csv, ofx, safe };
+root.Out = { BLIND, hasLines, forOfx, inUse, unlatin, zip, xlsx, csv, ofx, safe };
 if (typeof module !== 'undefined') module.exports = root.Out;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -872,8 +1641,9 @@ if (typeof module !== 'undefined') module.exports = root.Sample;
 
 (function () {
 'use strict';
-const FREE = false, LIMIT = 25, PRICE = '$15', SHOP = '', $ = s => document.querySelector(s), B = Book, money = B.money, files = [], names = {}, join = {}, WORD = { proven: 'Balanced', adds: 'Adds up, checked one way only', check: 'Does not add up' };
-let book = { accounts: [], entries: [] }, sel = null, row = -1, editing = null, edited = false, busy = 0, total = 0, note = '', nextId = 1, pageNo = 1, asking = false, client = '', me = '', who = {};
+const FREE = false, LIMIT = 25, PRICE = '$15', SHOP = '', $ = s => document.querySelector(s), B = Book, money = B.money, files = [], names = {}, join = {}, ids = {}, WORD = { proven: 'Balanced', adds: 'Adds up, checked one way only', check: 'Does not add up' };
+let book = { accounts: [], entries: [] }, sel = null, row = -1, editing = null, edited = false, busy = 0, total = 0, note = '', nextId = 1, pageNo = 1, asking = false, clearing = false, ofxOpen = false, changingId = '', client = '', me = '', who = {}, called = {};
+const CUR = ['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'GBP', 'EUR', 'CHF', 'ZAR', 'INR'];
 const el = (tag, at, ...kids) => { const e = document.createElement(tag); for (const k in at || {}) { const v = at[k]; if (v === null || v === undefined || v === false) continue; k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k === 'value' ? e.value = v : e.setAttribute(k, v === true ? '' : v); } e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; };
 const many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
 const say = t => { note = t || ''; $('#say').textContent = note; };
@@ -895,52 +1665,153 @@ async function read(f) {
   } catch (e) { f.state = e && e.name === 'PasswordException' ? 'locked' : 'broken'; f.tried = !!f.pw; f.pw = null; f.error = String(e && e.message || e); }
 }
 function analyse(f) {
-  const res = Statements.analyse(f.pages, f.opt || {}); f.res = res; f.entries = B.entries(f, res);
+  const res = Statements.analyse(f.pages, f.opt || {}); f.res = res; const previous = f.entries;
+  f.entries = B.entries(f, res);
+  for (const e of f.entries) {
+    const prior = previous[e.k];
+    if (prior) { e.reply = prior.reply; e.keep = prior.keep; e.replace = prior.replace; e.out = prior.out; }
+  }
   f.state = f.entries.length ? 'read' : res.scan || !f.pages.some(p => p.items.length > 5) ? 'scan' : 'none';
 }
 async function take(input) {
   const L = [...input].filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf'), other = input.length - L.length; if (!L.length) { say(other ? 'Only PDF files can be read here.' : ''); return; }
-  total += L.length; busy += L.length; say(`Reading ${many(L.length, 'file')}…`);
-  const Q = L.map(x => ({ id: nextId++, name: x.name, src: x })); files.push(...Q); const work = async () => { let f; while ((f = Q.shift())) { try { f.data = f.src.data || new Uint8Array(await f.src.arrayBuffer()); f.src = null; await read(f); } catch (e) { f.state = 'broken'; } busy--; if (busy) say(`Reading ${total - busy} of ${total}…`); draw(true); } };
-  await Promise.all([work(), work()]); if (!busy) { total = 0; say(other ? `${many(other, 'file')} skipped: not a PDF.` : ''); draw(); }
+  const real = L.filter(f => !f.sample);
+  if (!real.length && (files.length || busy || folders)) return;
+  if (real.length && files.length && files.every(f => f.sample)) clear();
+  const now = era, Q = (real.length ? real : L).map(x => ({ id: nextId++, name: x.name, sample: !!x.sample, src: x }));
+  total += Q.length; busy += Q.length; files.push(...Q);
+  say(`Reading ${many(Q.length, 'file')}…`); draw(true);
+  const work = async () => {
+    let f;
+    while (now === era && (f = Q.shift())) {
+      try {
+        const bytes = f.src.data || new Uint8Array(await f.src.arrayBuffer());
+        if (now !== era) return;
+        f.src = null;
+        // Compare the PDF before parsing. A repeat cannot undo a correction,
+        // a date choice, or a decision to leave a statement out.
+        const first = files.find(q => q.data?.length === bytes.length && bytes.every((v,i) => q.data[i] === v));
+        if (first) { files.splice(files.indexOf(f),1); (first.repeats ||= []).push(f.name); }
+        else { f.data = bytes; await read(f); }
+      } catch (e) { f.state = 'broken'; }
+      if (now !== era) return;
+      busy--; if (busy) say(`Reading ${total - busy} of ${total}…`);
+      draw(true);
+    }
+  };
+  await Promise.all([work(), work()]);
+  if (now === era && !busy) { total = 0; say(other ? `${many(other, 'file')} skipped: not a PDF.` : ''); draw(); }
 }
-const rebook = () => { book = B.book(files.flatMap(f => f.entries || []), { names, join }); if (sel && !files.some(f => (f.entries || []).includes(sel))) sel = null; };
+/* one client at a time: nothing of the one before stays */
+let era = 0, folders = 0; function clear() { era++; total = busy = folders = 0; ofxOpen = false; changingId = ''; files.length = 0; for (const o of [names, join, who, called, ids]) for (const k in o) delete o[k]; client = ''; sel = null; row = -1; editing = null; edited = false; asking = false; clearing = false; kept = null; drawn = ''; job++; const d = shown.doc; shown = { doc: null, f: null }; if (d) d.loadingTask.destroy(); }
+// A second currency can appear later under the same printed number.
+function setName(labels,a,value) {
+  for (const id of a.aliases) delete labels[id];
+  if (value) labels[a.labelId] = value;
+}
+function money_of(a,c,statement) {
+  if (statement) (statement.file.answer ||= {})[statement.k] = c;
+  else for (const e of a.list) {
+    if (!e.printed && !e.res.currencyClash && !e.answer) (e.file.cur ||= {})[e.k] = c;
+  }
+  draw();
+}
+const rebook = () => { book = B.book(files.flatMap(f => f.entries || []), { names, join, called, ids, reading: busy }); if (sel && !files.some(f => (f.entries || []).includes(sel))) sel = null; };
 
 /* ---- the year ---- */
-function draw(soft) { rebook(); const has = files.some(f => f.state && f.state !== 'reading'); $('#save').hidden = $('#more').hidden = !book.entries.length; if (soft && (sel || editing)) return; const m = $('#m'); m.replaceChildren(...(sel ? detail() : asking && has ? request() : has ? year() : busy ? [el('p', { class: 'sum' }, 'Reading your statements…')] : [empty()])); $('#f').textContent = 'Everything happens in this page. No statement leaves your computer, and nothing is kept when you close it.'; if (sel) paint(); }
-const empty = () => el('div', { class: 'drop two' }, el('div', {}, el('h2', {}, 'Drop a year of bank statements here.'), el('p', {}, 'Every statement is checked against its own printed totals, and every month against the one before it. You see which ones balance, and which month or page is missing.'), el('div', { class: 'go' }, el('button', { class: 'main', onclick: () => $('#pick').click() }, 'Choose PDF files'), el('button', { onclick: () => take(Sample.sample(new Date().getFullYear() - 1).map(f => ({ name: f.name, type: 'application/pdf', data: f.data }))) }, 'Try it with an example year'))), el('div', { class: 'wall peek', 'aria-hidden': 'true' }, ['14,093.48', '16,133.36', '24,616.98', '30,371.41', '32,518.45', '', '42,672.21', '47,049.08', '51,404.49', '52,533.10', '50,839.57', '55,215.63'].map((v, i) => el('div', { class: 'cell ' + (i === 5 ? 'gone' : i === 8 ? 'check' : 'proven') }, el('b', {}, B.MON[i].slice(0, 3)), i === 5 ? el('small', {}, 'missing') : null, i === 8 ? el('small', {}, 'page missing') : null, v ? el('span', { class: 'n' }, v) : null))));
+function draw(soft) { rebook(); const has = files.some(f => f.state && f.state !== 'reading'); $('#save').hidden = $('#more').hidden = !book.entries.length; if (soft && (sel || editing)) return; const m = $('#m'); m.replaceChildren(...(sel ? detail() : asking && has ? request() : has ? year() : busy || folders ? [el('p', { class: 'sum' }, 'Reading your statements…')] : [empty()])); $('#f').textContent = 'Everything happens in this page. No statement leaves your computer, and nothing is kept when you close it.'; if (sel) paint(); }
+const empty = () => el('div', { class: 'drop two' }, el('div', {}, el('h2', {}, 'Drop a year of bank statements here.'), el('p', {}, 'Every statement is checked against its own printed totals, and every month against the one before it. You see which ones balance, and which month or page is missing.'), el('div', { class: 'go' }, el('button', { class: 'main', onclick: () => $('#pick').click() }, 'Choose PDF files'), el('button', { onclick: () => !files.length && !busy && !folders && take(Sample.sample(new Date().getFullYear() - 1).map(f => ({ name: f.name, type: 'application/pdf', data: f.data, sample: true }))) }, 'Try it with an example year'))), el('div', { class: 'wall peek', 'aria-hidden': 'true' }, ['14,093.48', '16,133.36', '24,616.98', '30,371.41', '32,518.45', '', '42,672.21', '47,049.08', '51,404.49', '52,533.10', '50,839.57', '55,215.63'].map((v, i) => el('div', { class: 'cell ' + (i === 5 ? 'gone' : i === 8 ? 'check' : 'proven') }, el('b', {}, B.MON[i].slice(0, 3)), i === 5 ? el('small', {}, 'missing') : null, i === 8 ? el('small', {}, 'page missing') : null, v ? el('span', { class: 'n' }, v) : null))));
+/* of two copies of the same days the one with a page missing goes first */
+const leave = f => { const p = f.e.link && f.e.link.prev, short = e => (e.res.missingPages || []).length > 0, t = f.kind === 'overlap' && p && short(p) && !short(f.e) ? p : f.e; return el('button', { onclick: () => { t.out = true; draw(); } }, t === p ? 'Leave out the copy with the missing page' : 'Leave this one out'); };
+const repeats = f => (f.repeats || []).map(name => el('li', { class: 'quiet' }, el('span', {}, name === f.name ? `${name} was added twice. It is counted once.` : `${name} is the same file as ${f.name}. It is counted once.`)));
 function year() {
   const E = book.entries, ok = E.filter(e => e.a.state === 'proven').length, miss = book.accounts.flatMap(a => a.findings.filter(f => f.kind === 'missing')), out = [];
-  const lead = !E.length ? 'No statement could be read.' : ok === E.length ? (E.length === 1 ? 'The statement balances.' : `All ${E.length} statements balance.`) : E.length === 1 ? 'The statement does not balance yet.' : `${ok} of ${many(E.length, 'statement')} ${ok === 1 ? 'balances' : 'balance'}.`;
-  const m = miss.flatMap(f => f.months.map(B.monthName)); out.push(el('h2', { class: 'sum' }, lead + (m.length ? ` ${list(m)} ${m.length > 1 ? 'are' : 'is'} missing.` : miss.length ? ' Some days are missing.' : '')));
-  if (Ask.items(book, files, who).length || Ask.unknown(book, files).length) out.push(el('p', { class: 'askline' }, el('button', { class: 'ask', onclick: () => { asking = true; draw(); window.scrollTo(0, 0); $('#asked').focus({ preventScroll: true }); } }, 'Ask your client for missing items')));
-  if (E.length) out.push(el('p', { class: 'sub' }, 'Balanced means the opening balance plus every line gives the printed closing balance, and the lines also fit the printed balances or totals. It covers the amounts. Compare a few dates and descriptions with your own pages.'));
+  const lead = !E.length ? 'No statement could be read.' : ok === E.length ? (E.length === 1 ? 'The statement balances.' : E.length === 2 ? 'Both statements balance.' : `All ${E.length} statements balance.`) : E.length === 1 ? 'The statement does not balance yet.' : `${ok} of ${many(E.length, 'statement')} ${ok === 1 ? 'balances' : 'balance'}.`;
+  const m = [...new Set(miss.flatMap(f => f.months.map(B.monthName)))];
+  const gaps = m.length ? ` ${list(m)} ${m.length > 1 ? 'are' : 'is'} missing.` : miss.length ? ' Some days are missing.' : '';
+  const pages = E.filter(e => e.res.missingPages?.length).map(e => {
+    const p = e.res.missingPages;
+    return ` ${e.sure && e.month !== null ? B.monthName(e.month) : e.file.name} is missing page${p.length > 1 ? 's' : ''} ${list(p)}.`;
+  });
+  out.push(el('h2', { class: 'sum' }, lead + gaps + [...new Set(pages)].join('')));
+  if (E.length) out.push(el('p', {class:'sub'}, Out.BLIND));
+  for (const {e,options,currency} of book.pending) {
+    const labels = options.map(o => o.name);
+    const month = e.end ? B.MON[+e.end.slice(5,7)-1] + ' ' : '';
+    const question = currency ? `You chose ${currency} for this account. Does the new statement belong to the same account?`
+      : options.length === 1 ? `Does ${e.file.name} replace ${labels[0]}’s ${month}statement?`
+      : `This ${month}statement could be for ${labels.slice(0,-1).join(', ')} or ${labels.at(-1)}. Which account is it for?`;
+    const choose = (name,n) => el('button', { onclick: () => {
+      e.reply = n; say(''); draw();
+      if (currency || !month || !book.entries.includes(e) || e.a.state !== 'proven' || !options.some(o => o.n === n)) return;
+      const left = book.accounts.flatMap(a => a.live.filter(q => q.start === e.start && q.end === e.end && q.res.missingPages?.length)
+        .map(q => `We still need page${q.res.missingPages.length > 1 ? 's' : ''} ${list(q.res.missingPages)} of the ${month}statement for ${B.lookup(called,a) || a.name}.`));
+      say([`${options.find(o => o.n === n).name}’s ${month}statement is complete.`, ...left].join(' '));
+    } }, name);
+    out.push(el('section', {class:'open'}, el('b',{},e.file.name + (currency ? ' · ' + labels[0] : '')), el('span',{},question),
+      el('div',{class:'go'},options.map(o => choose(currency ? 'Yes' : options.length === 1 ? `Replace ${o.name}’s copy` : o.name,o.n)), choose(currency ? 'No' : options.length === 1 ? 'Keep separate' : 'Neither','f'+e.id))));
+  }
+  if (ofxOpen) out.push(...idForms());
+  if (Ask.items(book, files, who, called).length || Ask.unknown(book, files).length) out.push(el('p', { class: 'askline' }, el('button', { class: 'ask', onclick: () => { asking = true; draw(); window.scrollTo(0, 0); $('#asked').focus({ preventScroll: true }); } }, 'Ask your client for missing items')));
+  out.push(el('div', { class: 'one' }, clearing ? [el('p', {}, 'Save anything you need first. This clears the current statements and request.'), el('button', { id: 'clear', onclick: () => { clear(); say(''); draw(); } }, 'Clear and start'), el('button', { onclick: () => { clearing = false; draw(); } }, 'Cancel')] : [el('p', {}, files.some(f => f.sample) ? 'This is the example year. It goes away when you add your own statements.' : 'Add statements for one client at a time.'), el('button', { onclick: () => { clearing = true; draw(); $('#clear').focus(); } }, files.some(f => f.sample) ? 'Close the example' : 'Start another client')]));
+  if (E.length) out.push(el('p', { class: 'sub' }, 'We mark a statement as balanced when adding the transactions to the opening balance gives the printed closing balance. The amounts must also match the running balances or totals on the statement.'));
   for (const a of book.accounts) {
     const wall = el('div', { class: 'wall' }); let prev = null;
     for (const e of a.live) {
       const L = e.link; if (L && (L.kind === 'missing' || L.kind === 'quiet')) { const f = a.findings.find(f => f.e === e && f.kind === L.kind), ms = f && f.months || []; (ms.length ? ms : [null]).forEach(k => wall.append(el('div', { class: 'cell gone', title: f && f.text }, el('b', {}, k === null ? 'Days' : B.MON[k % 12].slice(0, 3) + ' ' + Math.floor(k / 12)), el('small', {}, 'missing')))); }
       const t = e.month === null ? e.file.name : B.MON[e.month % 12].slice(0, 3) + ' ' + Math.floor(e.month / 12); wall.append(el('button', { class: 'cell ' + e.a.state, onclick: () => show(e), title: `${e.file.name}: ${WORD[e.a.state]}`, 'aria-label': `${t}, closing balance ${money(e.a.closing)}, ${WORD[e.a.state]}` }, el('b', {}, t), e.a.state !== 'proven' && el('small', {}, e.res.missingPages && e.res.missingPages.length ? 'page missing' : e.a.state === 'adds' ? 'one check' : 'does not add up'), el('span', { class: 'n' }, money(e.a.closing)))); prev = e;
     }
-    const F = a.findings.map(f => el('li', { class: f.kind === 'quiet' || f.kind === 'adds' || f.kind === 'join' || f.kind === 'twice' ? 'quiet' : null }, el('span', {}, f.text), f.kind === 'join' ? el('button', { onclick: () => { join[f.from] = f.into; draw(); } }, 'Treat as one account') : f.kind === 'overlap' || f.kind === 'untied' ? el('button', { onclick: () => { f.e.out = true; draw(); } }, 'Leave this one out') : null, f.kind !== 'twice' && f.kind !== 'join' && f.kind !== 'missing' && f.kind !== 'quiet' ? el('button', { onclick: () => show(f.e) }, 'Open it') : null));
+    const F = a.findings.map(f => el('li', { class: f.kind === 'quiet' || f.kind === 'adds' || f.kind === 'join' || f.kind === 'twice' || f.kind === 'whole' ? 'quiet' : null }, el('span', {}, f.text), f.kind === 'join' ? el('button', { onclick: () => { join[f.from] = f.into; draw(); } }, 'Treat as one account') : f.kind === 'overlap' || f.kind === 'untied' ? leave(f) : f.kind === 'maybe' ? [el('button', { onclick: () => { f.e.replace = f.q.id; say(''); draw(); } }, 'Replace that copy'), el('button', { onclick: () => { f.e.keep = true; say(''); draw(); } }, 'Keep both')] : f.kind === 'whole' ? el('button', { onclick: () => { f.e.keep = true; say(''); draw(); } }, 'Keep both copies') : null, f.kind !== 'twice' && f.kind !== 'join' && f.kind !== 'missing' && f.kind !== 'quiet' ? el('button', { onclick: () => show(f.e) }, 'Open it') : null));
     a.list.filter(e => e.out).forEach(e => F.push(el('li', { class: 'quiet' }, el('span', {}, `${e.file.name} is left out.`), el('button', { onclick: () => { e.out = false; draw(); } }, 'Put it back'))));
-    out.push(el('section', { class: 'acct' }, el('div', { class: 'top' }, el('input', { class: 'name', value: a.name, 'aria-label': 'Account name', size: Math.max(12, a.name.length), onchange: v => { names[a.key] = v.target.value.trim() || undefined; draw(); } }), el('span', { class: 'sub' }, `${many(a.live.length, 'statement')}, ${many(a.live.reduce((n, e) => n + e.a.rows.length, 0), 'line')}, ${a.currency}` + (a.card ? '. What you owe is shown with a minus.' : ''))), wall, F.length ? el('ul', { class: 'finds' }, F) : null));
+    if (Out.forOfx(a) && a.full && a.accountId && !ids[a.id] && !inUse(a,a.accountId) && changingId !== a.id) {
+      out.push(el('div',{class:'one'},`Keep using ${a.accountId} for ${a.name}?`,
+        el('button',{onclick:()=>{ ids[a.id] = a.accountId; draw(); }},'Keep ' + a.accountId),
+        el('button',{onclick:()=>{ changingId = a.id; ofxOpen = true; draw(); say(ID_HELP); }},'Change ID')));
+    }
+    const ordinary = a.live.filter(e => !e.res.currencyClash && !e.conflict && !e.answer), settled = ordinary.every(e => e.curSure);
+    const conflicts = a.live.filter(e => e.res.currencyClash || e.conflict || e.answer).map(e => {
+      const month = e.month === null ? '' : B.MON[e.month % 12];
+      const from = e.conflict;
+      const chosenFor = from && from.month != null ? B.MON[from.month % 12] : from?.file.name;
+      const currency = e.currency === 'USD' ? 'US dollars' : e.currency;
+      const question = from ? `You chose ${from.chosen} for ${chosenFor}. ${month || e.file.name} shows ${currency}. Which currency should I use for ${month || e.file.name}?`
+        : e.res.fieldClash ? 'This statement shows more than one currency. Which currency should I use?'
+        : month ? `${month}’s opening and closing balances show different currencies. Which currency should I use for ${month}?` : 'The balances show different currencies. Which currency should I use for this statement?';
+      return el('div',{class:e.clash ? 'cur' : 'one'},el('b',{},e.file.name),e.clash ? el('span',{},question) : null,pick_cur(a,'Currency',e));
+    });
+    out.push(el('section', { class: 'acct' }, el('div', { class: 'top' }, el('input', { class: 'name', value: a.name, 'aria-label': 'Account name', size: Math.max(12, a.name.length), onchange: v => { setName(names,a,v.target.value.trim()); draw(); } }), el('span', { class: 'sub' }, `${many(a.live.length, 'statement')}, ${many(a.live.reduce((n, e) => n + e.a.rows.length, 0), 'line')}` + (a.card ? '. What you owe is shown with a minus.' : '')), ordinary.length && settled && !conflicts.length ? ordinary.length > 1 && ordinary.every(e => e.printed) ? el('span',{},a.currency) : pick_cur(a,'Currency',ordinary.length === 1 && ordinary[0].printed ? ordinary[0] : null) : null),
+      conflicts, conflicts.length && ordinary.length && settled ? el('div',{class:'one'}, 'Currency for the other statements', pick_cur(a,'Currency')) : null, ordinary.length && !settled ? el('div', {class:'cur'}, el('span', {}, 'Which currency does this account use? ' + (ordinary.some(e => e.res.currencySeen) ? 'The $ sign alone doesn’t tell us.' : 'None is printed on its statements.')), pick_cur(a,'Currency')) : null,
+      wall, F.length ? el('ul', {class:'finds'}, F) : null));
   }
-  const X = files.filter(f => ['locked', 'scan', 'none', 'broken'].includes(f.state)); if (X.length) out.push(el('section', { class: 'files' }, el('h3', {}, 'Files that could not be read'), el('ul', { class: 'finds' }, X.map(f => el('li', {}, el('span', {}, f.name + ': ' + (f.state === 'locked' ? (f.tried ? 'that password did not open it.' : 'locked with a password.') : f.state === 'scan' ? 'this is a scan, a picture without text. Download the statement from the bank’s website instead.' : f.state === 'none' ? 'no statement table was found in it.' : 'the PDF is damaged.')), f.state === 'locked' ? el('form', { class: 'pw', onsubmit: async v => { v.preventDefault(); f.pw = v.target.p.value; await read(f); draw(); } }, el('input', { name: 'p', type: 'password', autocomplete: 'off', 'aria-label': 'Password for ' + f.name }), el('button', {}, 'Unlock')) : null, el('button', { onclick: () => { files.splice(files.indexOf(f), 1); draw(); } }, 'Remove'))))));
+  const repeated = files.filter(f => f.state === 'read').flatMap(repeats);
+  if (repeated.length) out.push(el('ul', {class:'finds'}, repeated));
+  const X = files.filter(f => ['locked', 'scan', 'none', 'broken'].includes(f.state)); if (X.length) out.push(el('section', { class: 'files' }, el('h3', {}, 'Files that could not be read'), el('ul', { class: 'finds' }, X.flatMap(f => [el('li', {}, el('span', {}, f.name + ': ' + (f.state === 'locked' ? (f.tried ? 'that password did not open it.' : 'locked with a password.') : f.state === 'scan' ? 'this is a scan, a picture without text. Download the statement from the bank’s website instead.' : f.state === 'none' ? 'no statement table was found in it.' : 'the PDF is damaged.')), f.state === 'locked' ? el('form', { class: 'pw', onsubmit: async v => { v.preventDefault(); f.pw = v.target.p.value; await read(f); draw(); } }, el('input', { name: 'p', type: 'password', autocomplete: 'off', 'aria-label': 'Password for ' + f.name }), el('button', {}, 'Unlock')) : null, el('button', { onclick: () => { if (!files.includes(f)) return; files.splice(files.indexOf(f), 1); delete who[f.id]; if (!files.length) { clear(); say(''); } draw(); } }, 'Remove')),...repeats(f)]))));
   if (FREE && E.length) out.push(el('p', { class: 'sub' }, `This free version checks everything and saves the first ${LIMIT} lines. ${SHOP ? `The full version saves every line${PRICE ? ' and costs ' + PRICE + ' once' : ''}. ` : `The full version, which saves every line, goes on sale here soon${PRICE ? ' for ' + PRICE + ' once' : ''}.`}`, SHOP ? el('a', { href: SHOP, target: '_blank', rel: 'noopener', style: 'color:inherit' }, 'Get the full version') : null));
   return out;
 }
 
 /* ---- the request to the client: what is missing, and no balance ---- */
+const accountLabel = a => book.accounts.some(b => b.name === a.name && b.currency !== a.currency)
+  ? a.name + ' (' + a.currency + ')' : a.name;
 function request() {
-  const L = Ask.items(book, files, who), U = Ask.unknown(book, files), open = U.filter(u => !(who[u.id] && who[u.id].account && who[u.id].period));
+  const L = Ask.items(book, files, who, called), U = Ask.unknown(book, files), N = Ask.unnamed(book, L, called), open = U.filter(u => !Ask.validFile(book,who[u.id]));
   const hello = el('p', { id: 'hello' }), bye = el('p', { id: 'bye' }), names = () => { hello.textContent = `Hello${client ? ' ' + client : ''},`; bye.replaceChildren('Thank you' + (me ? ',' : ''), ...(me ? [el('br'), me] : [])); }; names();
   const back = el('button', { onclick: () => { asking = false; say(''); draw(); } }, 'Back to the statements');
   if (!L.length && !U.length) return [back, el('h2', { id: 'asked', class: 'sum', tabindex: -1 }, 'Nothing is missing any more.')];
   const copy = async () => { const t = Ask.text(L, client, me); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { const x = el('textarea', { value: t, style: 'position:fixed;opacity:0' }); document.body.append(x); x.select(); ok = document.execCommand('copy'); x.remove(); } say(ok ? 'Copied. Paste it into an email.' : 'Your browser did not allow copying. Print the page instead.'); };
-  const tell = u => el('form', { class: 'tell', onsubmit: v => { v.preventDefault(); const f = v.target.elements; who[u.id] = { account: f.account.value.trim(), period: f.period.value.trim() }; draw(); } }, el('b', {}, u.name), el('span', {}, u.state === 'scan' ? 'A scan or photo. ' : u.state === 'locked' ? 'Locked with a password. ' : u.state === 'broken' ? 'Damaged. ' : 'I couldn’t tell which period this statement covers. ', 'Which statement is it?'), el('label', {}, 'Account', el('input', { name: 'account', placeholder: 'Account ending 4417', autocomplete: 'off', value: (who[u.id] || {}).account || '' })), el('label', {}, 'Period', el('input', { name: 'period', placeholder: 'June 2025', autocomplete: 'off', value: (who[u.id] || {}).period || '' })), el('button', {}, 'Add to the request'));
+  const tell = u => el('form', { class: 'tell', onsubmit: v => { v.preventDefault(); const f = v.target.elements; const w = { account: f.account.value.trim(), period: Ask.readPeriod(f.period.value) };
+    if (!Ask.validFile(book,w)) { say(!w.period ? /\d\/\d/.test(f.period.value) ? 'Write the month names, for example April 3, 2025 to May 3, 2025.' : 'Enter just the dates or month and year, such as January 2025. Leave out the account number.' : 'What name will your client recognize? Leave out the account number.'); return; }
+    say(''); who[u.id] = w; draw(); } }, el('b', {}, u.name), el('span', {}, u.state === 'scan' ? 'A scan or photo. ' : u.state === 'locked' ? 'Locked with a password. ' : u.state === 'broken' ? 'Damaged. ' : 'I couldn’t tell which period this statement covers. ', 'Which statement is it?'), el('label', {}, 'Account', el('input', { name: 'account', placeholder: 'Account ending 4417', autocomplete: 'off', value: (who[u.id] || {}).account || '' })), el('label', {}, 'Period', el('input', { name: 'period', placeholder: 'June 2025', autocomplete: 'off', value: (who[u.id] || {}).period || '' })), el('button', {}, 'Add to the request'));
+  const label = a => el('form', { class: 'tell', onsubmit: v => { v.preventDefault(); const t = v.target.elements.name.value.trim(); if (Ask.bad(book, a, t, called)) { say('Use a different name for each account. Leave out the account numbers.'); return; } say(''); setName(called,a,t); draw(); } }, el('b', {}, accountLabel(a)), el('span', {}, 'What name will your client recognize? Leave out the account number.'), el('label', {}, 'Name in the letter', el('input', { name: 'name', placeholder: 'Payroll account', autocomplete: 'off' })), el('button', {}, 'Use this name')), ready = L.length && !open.length && !N.length;
   return [el('div', { class: 'askbar' }, back, el('h2', { id: 'asked', class: 'sum', tabindex: -1 }, 'A request you can send'),
       open.length ? el('section', { class: 'open' }, el('h3', {}, open.length === 1 ? 'One file is not in the request yet' : `${open.length} files are not in the request yet`), open.map(tell)) : null,
-      el('div', { class: 'who' }, el('label', {}, 'Client', el('input', { id: 'client', value: client, autocomplete: 'off', oninput: v => { client = v.target.value.trim(); names(); } })), el('label', {}, 'Your name', el('input', { id: 'me', value: me, autocomplete: 'name', oninput: v => { me = v.target.value.trim(); names(); } })), L.length && !open.length ? el('button', { class: 'ask', onclick: copy }, 'Copy for an email') : null, L.length && !open.length ? el('button', { onclick: () => print() }, 'Print') : null), el('p', { class: 'sub' }, open.length ? 'Copy and Print appear as soon as each file above is in the request.' : 'Check the names and dates before you send this.')),
+      N.length ? el('section', { class: 'open' }, el('h3', {}, N.length === 1 ? 'What should we call this account in the letter?' : 'Your client can’t tell these accounts apart yet'), N.map(label)) : null,
+      // Show the bookkeeper which name goes with each account. This control
+      // stays outside the article used for printing and copying.
+      book.accounts.filter(a => a.twin && !a.short && !a.ending && B.lookup(called,a) && L.some(i => i.key === a.key))
+        .map(a => el('div',{class:'one'},el('b',{},B.lookup(called,a) + ' ending ' + a.number),
+          el('button',{onclick:()=>{setName(called,a);draw();}},'Change name in letter'))),
+      el('div', { class: 'who' }, el('label', {}, 'Client', el('input', { id: 'client', value: client, autocomplete: 'off', oninput: v => { client = v.target.value.trim(); names(); } })), el('label', {}, 'Your name', el('input', { id: 'me', value: me, autocomplete: 'name', oninput: v => { me = v.target.value.trim(); names(); } })), ready ? el('button', { class: 'ask', onclick: copy }, 'Copy for an email') : null, ready ? el('button', { onclick: () => print() }, 'Print') : null), el('p', { class: 'sub' }, N.length && open.length ? 'Name each account and add each file to the request before you copy or print it.' : N.length ? 'Copy and Print appear as soon as each account above has a name.' : open.length ? 'Copy and Print appear as soon as each file above is in the request.' : 'Check the names and dates before you send this.')),
     L.length ? el('article', { class: 'request' }, hello, el('p', {}, Ask.OPEN), Ask.groups(L).map(g => el('section', {}, el('h3', {}, g.where), el('ul', {}, g.list.map(i => el('li', {}, i.text))))), el('p', {}, Ask.HOW), bye) : null].filter(Boolean);
 }
 
@@ -953,19 +1824,36 @@ function detail() {
   const foot = el('div', { class: 'foot ' + a.state }, num('Opening', money(a.opening)), num('Money in', '+ ' + money(a.inTotal)), num('Money out', '− ' + money(a.outTotal)), num('Printed closing', '= ' + money(a.closing), 'cl'), el('button', { title: 'Correct balances', 'aria-label': 'Correct balances', onclick: () => { editing = 'ends'; draw(); } }, 'Correct'));
   const ends = editing === 'ends' ? form([['opening', 'Opening balance', money(a.opening)], ['closing', 'Closing balance', money(a.closing)]], v => { const o = cents(v.opening), c = cents(v.closing); if (o === null || c === null) return 'Type both balances as numbers, such as 1,250.00.'; a.opening = o; a.closing = c; }) : null;
   const how = el('p', { class: 'how ' + a.state }, WORD[a.state] + (e.edits ? ` after ${many(e.edits, 'correction')} by hand` : ''), a.how.length ? el('small', {}, 'Checked: ' + a.how.join('; ') + '.') : null);
-  const why = W.length ? el('ul', { class: 'why' }, W.map(w => el('li', {}, el('span', {}, w.text), w.row !== undefined ? el('button', { onclick: () => pick(w.row, true) }, 'Show line') : null, w.order ? ['mdy', 'dmy'].map(o => el('button', { onclick: () => redo({ order: o }) }, o === 'mdy' ? 'Month first' : 'Day first')) : null))) : null;
-  const cur = !e.res.currencySeen ? el('p', { class: 'sub' }, el('label', {}, 'No currency is printed on this statement. ', el('select', { style: 'width:auto', onchange: v => redo({ currency: v.target.value }) }, ['USD', 'CAD', 'AUD', 'NZD', 'GBP', 'EUR', 'ZAR', 'INR', 'SGD'].map(c => el('option', { selected: c === e.currency }, c))))) : null;
-  const tb = el('tbody', {}); a.rows.forEach((r, i) => { tb.append(el('tr', { tabindex: i === Math.max(0, row) ? 0 : -1, class: [i === row ? 'on' : '', r.bad ? 'bad' : '', r.typed ? 'typed' : ''].join(' '), 'data-i': i, onclick: () => pick(i), onkeydown: key }, el('td', { class: 'd' }, r.date ? B.nice(r.date) : 'no date'), el('td', { class: 't' }, r.text), el('td', { class: 'r z o' }, r.amount < 0 ? money(-r.amount) : ''), el('td', { class: 'r z i' }, r.amount > 0 ? money(r.amount) : ''), el('td', { class: 'r b z' }, r.balance === null || r.balance === undefined ? '' : money(r.balance)))); if (i === row) tb.append(el('tr', { class: 'ed' }, el('td', { colspan: 5 }, editing === 'row' ? rowForm(r, i) : editing === 'new' ? rowForm(null, i) : el('div', { class: 'edit' }, el('div', { class: 'go' }, el('button', { onclick: () => { editing = 'row'; draw(); $('.edit input').focus(); } }, 'Correct this line'), el('button', { onclick: () => { editing = 'new'; draw(); $('.edit input').focus(); } }, 'Add a line below'), el('button', { onclick: () => { a.rows.splice(i, 1); row = Math.min(i, a.rows.length - 1); changed(); } }, 'Delete')))))); });
+  const pageBalances = turn => {
+    if (editing !== turn) return el('button',{onclick:()=>{editing=turn;draw();}},'Correct page balances');
+    const fields = [['carried', 'Balance carried forward'], ['brought', 'Balance brought forward']]
+      .filter(([key]) => turn[key] != null).map(([key,label]) => [key,label,money(turn[key])]);
+    return form(fields,v => {
+      for (const [key] of fields) if (cents(v[key]) === null) return 'Enter the balance printed on the page.';
+      for (const [key] of fields) turn[key] = cents(v[key]);
+    });
+  };
+  const why = W.length ? el('ul', { class: 'why' }, W.map(w => el('li', {}, el('span', {}, w.text), w.turn ? pageBalances(w.turn) : null, w.row !== undefined ? el('button', { onclick: () => pick(w.row, true) }, 'Show line') : null, w.order ? ['mdy', 'dmy'].map(o => el('button', { onclick: () => redo({ order: o }) }, o === 'mdy' ? 'Month first' : 'Day first')) : null))) : null;
+  const cur = null;
+  const tb = el('tbody', {}); a.rows.forEach((r, i) => { tb.append(el('tr', { tabindex: i === Math.max(0, row) ? 0 : -1, class: [i === row ? 'on' : '', r.bad ? 'bad' : '', r.typed ? 'typed' : ''].join(' '), 'data-i': i, onclick: () => pick(i), onkeydown: key }, el('td', { class: 'd' }, r.date ? B.nice(r.date) : 'no date'), el('td', { class: 't' }, r.text), el('td', { class: 'r z o' }, r.amount < 0 ? money(-r.amount) : ''), el('td', { class: 'r z i' }, r.amount > 0 ? money(r.amount) : ''), el('td', { class: 'r b z' }, r.balance === null || r.balance === undefined ? '' : money(r.balance)))); if (i === row) tb.append(el('tr', { class: 'ed' }, el('td', { colspan: 5 }, editing === 'row' ? rowForm(r, i) : editing === 'new' ? rowForm(null, i) : el('div', { class: 'edit' }, el('div', { class: 'go' }, el('button', { onclick: () => { editing = 'row'; draw(); $('.edit input').focus(); } }, 'Correct this line'), el('button', { onclick: () => { editing = 'new'; draw(); $('.edit input').focus(); } }, 'Add a line below'), el('button', { onclick: () => { if (e.res.ambiguous) { say('Choose the date order before you make corrections.'); return; } a.rows.splice(i, 1); row = Math.min(i, a.rows.length - 1); changed(); } }, 'Delete')))))); });
   if (!a.rows.length) tb.append(el('tr', { class: 'ed' }, el('td', { colspan: 5 }, editing === 'new' ? rowForm(null, -1) : el('div', { class: 'edit' }, 'This statement has no lines.', el('button', { onclick: () => { editing = 'new'; draw(); } }, 'Add a line')))));
   const table = el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ['Date', 'Description', 'Money out', 'Money in', 'Balance'].map((t, i) => el('th', { class: i > 1 ? 'r' : null, scope: 'col' }, t)))), tb));
   const sheet = el('div', { class: 'sheet' }, el('div', { class: 'bar' }, el('span', { id: 'pn' }), el('button', { onclick: () => turn(-1), 'aria-label': 'Previous page' }, '‹'), el('button', { onclick: () => turn(1), 'aria-label': 'Next page' }, '›')), el('div', { class: 'paper' }, el('div', { id: 'paper' })));
   return [nav, el('div', { class: 'det' }, el('div', {}, foot, ends, how, why, cur, e.res.notes.filter(t => /script/.test(t)).map(t => el('p', { class: 'sub' }, t)), table), sheet)];
 }
+function pick_cur(a,t,e) {
+  const sure = e ? e.curSure : a.live.filter(z => !z.res.currencyClash && !z.conflict).every(z => z.curSure);
+  return el('label', {class:'pc'}, el('span',{class:'vh'}, t + ' of ' + (e ? e.file.name : a.name)),
+    el('select',{onchange:v => { if (v.target.value) { say(''); money_of(a,v.target.value,e); } }},
+      sure ? null : el('option',{value:''},'Choose'), [...new Set([...CUR,a.currency])].map(c => el('option',{value:c,selected:sure && c===(e ? e.currency : a.currency)},c))));
+}
 const cents = t => { t = String(t).trim(); if (!t) return null; const neg = /^[(\-−]/.test(t), m = t.replace(/[^\d.,]/g, ''); if (!/\d/.test(m)) return null; const k = /[.,](\d{1,2})$/.exec(m), whole = (k ? m.slice(0, k.index) : m).replace(/\D/g, ''), c = (+whole || 0) * 100 + (k ? +k[1].padEnd(2, '0') : 0); return neg ? -c : c; };
-function form(F, save) { const err = el('p', { role: 'alert', style: 'grid-column:1/-1;color:var(--bad)' }); return el('form', { class: 'edit', onsubmit: v => { v.preventDefault(); const o = {}; F.forEach(f => o[f[0]] = v.target.elements[f[0]].value); const bad = save(o); if (bad) err.textContent = bad; else changed(); } }, F.map(f => el('label', { class: f[3] === 'wide' ? 'w' : null }, f[1], el('input', { name: f[0], value: f[2], type: f[3] === 'date' ? 'date' : 'text', inputmode: f[3] ? null : 'decimal', autocomplete: 'off' }))), err, el('div', { class: 'go' }, el('button', {}, 'Keep'), el('button', { type: 'button', onclick: () => { editing = null; draw(); } }, 'Cancel'))); }
+function form(F, save) {
+  if (sel.res.ambiguous) return el('p',{},'Choose the date order before you make corrections.');
+  const err = el('p', { role: 'alert', style: 'grid-column:1/-1;color:var(--bad)' }); return el('form', { class: 'edit', onsubmit: v => { v.preventDefault(); const o = {}; F.forEach(f => o[f[0]] = v.target.elements[f[0]].value); const bad = save(o); if (bad) err.textContent = bad; else changed(); } }, F.map(f => el('label', { class: f[3] === 'wide' ? 'w' : null }, f[1], el('input', { name: f[0], value: f[2], type: f[3] === 'date' ? 'date' : 'text', inputmode: f[3] ? null : 'decimal', autocomplete: 'off' }))), err, el('div', { class: 'go' }, el('button', {}, 'Keep'), el('button', { type: 'button', onclick: () => { editing = null; draw(); } }, 'Cancel'))); }
 function rowForm(r, i) { const a = sel.a, near = a.rows[i]; return form([['date', 'Date', r ? r.date || '' : near && near.date || sel.end || '', 'date'], ['text', 'Description', r ? r.text : '', 'wide'], ['out', 'Money out', r && r.amount < 0 ? money(-r.amount) : ''], ['in', 'Money in', r && r.amount > 0 ? money(r.amount) : ''], ['bal', 'Printed balance, if any', r && r.balance !== null && r.balance !== undefined ? money(r.balance) : '']], v => { const o = cents(v.out), n = cents(v.in); if ((o === null) === (n === null)) return 'Type the amount in one of the two fields, money out or money in.'; if (!v.date) return 'Choose the date of this line.'; const z = { ...(r || { page: near ? near.page : null }), date: v.date, text: v.text.trim(), amount: o !== null ? -Math.abs(o) : Math.abs(n), balance: cents(v.bal), typed: true }; if (r) a.rows[i] = z; else { a.rows.splice(i + 1, 0, z); row = i + 1; } }); }
 function changed() { sel.edits++; edited = true; editing = null; B.recheck(sel); draw(); }
-function redo(o) { const f = sel.file, k = f.entries.indexOf(sel); if (f.entries.some(e => e.edits)) { say('Choose this before correcting lines by hand. Your corrections were kept.'); return; } f.opt = { ...(f.opt || {}), ...o }; analyse(f); sel = f.entries[k] || f.entries[0] || null; draw(); }
+function redo(o) { const f = sel.file, k = f.entries.indexOf(sel); if (f.entries.some(e => e.edits)) { say('Choose this before correcting lines by hand. Your corrections were kept.'); return; } f.opt = { ...(f.opt || {}), ...o }; analyse(f); editing = null; sel = f.entries[k] || f.entries[0] || null; draw(); }
 function pick(i, scroll) { row = i; editing = null; const r = sel.a.rows[i]; if (r && r.page) pageNo = r.page; const t = $('.scroll'), y = t.scrollTop; draw(); const n = $('.scroll'); n.scrollTop = y; const tr = n.querySelector(`tr[data-i="${i}"]`); if (tr) { tr.focus({ preventScroll: true }); if (scroll) tr.scrollIntoView({ block: 'center' }); else { const q = tr.getBoundingClientRect(), z = n.getBoundingClientRect(); if (q.top < z.top + 40) n.scrollTop -= z.top + 44 - q.top; else if (q.bottom > z.bottom) n.scrollTop += q.bottom - z.bottom + 8; } } }
 function key(v) { const d = { ArrowDown: 1, ArrowUp: -1 }[v.key], i = +v.currentTarget.dataset.i; if (d) { v.preventDefault(); const n = i + d; if (sel.a.rows[n]) pick(n); } else if (v.key === 'Enter') { v.preventDefault(); if (row !== i) pick(i); else { editing = 'row'; draw(); $('.edit input').focus(); } } }
 
@@ -979,20 +1867,64 @@ async function paint() {
   try {
     if (shown.f !== e.file) { const old = shown.doc; shown = { doc: null, f: null }; if (old) old.loadingTask.destroy(); const d = await open(e.file); if (mine !== job) { d.loadingTask.destroy(); return; } shown = { doc: d, f: e.file }; }
     const p = await shown.doc.getPage(pageNo), w = Math.max(320, box.clientWidth), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: Math.min(3, w / v0.width * Math.max(1.5, devicePixelRatio || 1)) }), c = el('canvas', { role: 'img', 'aria-label': `Page ${pageNo} of ${e.file.name}` }); c.width = v.width; c.height = v.height; await p.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v }).promise; if (mine !== job || !$('#paper')) return; kept = c; drawn = id; $('#paper').replaceChildren(c); mark();
-  } catch (x) { if (mine === job) box.replaceChildren(el('p', { style: 'padding:20px;color:#333' }, 'This page could not be drawn. The lines at the left are not affected.')); }
+  } catch (x) { if (mine === job) box.replaceChildren(el('p', { style: 'padding:20px;color:#333' }, 'I couldn’t show this PDF page. You can still review the transactions.')); }
 }
 
 /* ---- saving ---- */
 function give(name, data, type) { const u = URL.createObjectURL(new Blob([data], { type })), a = el('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); }
+const ID_HELP = 'Enter the ID your bookkeeping software uses for each account. The file will save when you enter the last ID.';
+const inUse = (a,id) => Out.inUse(book,a,id);
+const needsId = a => Out.forOfx(a) && (changingId === a.id ||
+  (a.accountId ? inUse(a,a.accountId) : !a.full || a.split && inUse(a,a.full)));
+function idForms() {
+  return book.accounts.filter(needsId).map(a => el('form',{class:'tell',onsubmit:v => {
+    v.preventDefault();
+    const id = v.target.elements.accountId.value.trim();
+    if (!/^[ -~]{1,22}$/.test(id) || /[<>&]/.test(id)) { say('Use up to 22 letters, numbers or symbols. Leave out <, > and &.'); return; }
+    if (inUse(a,id)) { say('Another account already uses that ID. Enter a different one.'); return; }
+    ids[a.id] = id;
+    if (changingId === a.id) changingId = '';
+    draw();
+    if (!book.accounts.some(needsId)) { ofxOpen = false; draw(); save('ofx'); }
+    else say('');
+  }}, el('b',{},`Which account ID does your bookkeeping software use for ${a.split ? a.name + ' (' + a.currency + ')' : accountLabel(a)}?`),
+    el('label',{},'Account ID',el('input',{name:'accountId',autocomplete:'off',value:a.accountId || a.number})),
+    el('button',{},'Use this ID')));
+}
 function save(kind) {
-  const L = FREE ? LIMIT : 0, ys = book.accounts.flatMap(a => [a.from, a.to]).filter(isFinite).map(m => Math.floor(m / 12)), base = 'Statements' + (ys.length ? ' ' + [...new Set([Math.min(...ys), Math.max(...ys)])].join('-') : '');
-  if (kind === 'xlsx') give(base + '.xlsx', Out.xlsx(book, L), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); else { const F = kind === 'ofx' ? Out.ofx(book, L) : Out.csv(book, kind, L); if (!F.length) { say(kind === 'ofx' && book.accounts.some(a => a.live.some(e => e.a.rows.length)) ? 'These lines have no year in their dates, and OFX needs it. Add the dates by hand, or save Excel.' : 'There are no lines to save.'); return; } if (F.length === 1) give(F[0].name, F[0].data, kind === 'ofx' ? 'application/x-ofx' : 'text/csv'); else { const seen = {}; F.forEach(f => { const n = seen[f.name] = (seen[f.name] || 0) + 1; if (n > 1) f.name = f.name.replace(/(\.\w+)$/, ' ' + n + '$1'); }); give(`${base} ${kind}.zip`, Out.zip(F), 'application/zip'); } }
-  edited = false; const lostText = kind === 'ofx' ? Out.unlatin(book) : 0; const bad = book.entries.filter(e => e.a.state === 'check'); say((FREE ? `Saved the first ${LIMIT} lines${kind === 'xlsx' ? '' : ' of each account'}.` : 'Saved.') + (bad.length ? ` ${bad.length === 1 ? 'One statement in it does' : bad.length + ' statements in it do'} not add up yet: ${(n => list(n.slice(0, 3)) + (n.length > 3 ? ' and others' : ''))([...new Set(bad.map(e => e.file.name))])}.` : '') + (lostText ? ` OFX holds only Latin letters. ${lostText === 1 ? 'One description' : lostText + ' descriptions'} in another script could not be kept there; Excel and CSV keep them.` : ''));
+  if (busy || folders || files.some(f => f.state === 'reading')) { say('I’m still reading your files. Save again when I’m done.'); return; }
+  const accounts = kind === 'ofx' ? book.accounts.filter(Out.forOfx) :
+    kind === 'xlsx' ? book.accounts : book.accounts.filter(Out.hasLines);
+  const entries = accounts.flatMap(a => a.live);
+  const unclear = entries.find(e => e.res.ambiguous);
+  if (unclear) { say('Choose the date order in ' + unclear.file.name + ' before you save.'); return; }
+  const pending = book.pending.find(({e}) => kind === 'xlsx' || e.a.rows.some(r => r.amount));
+  if (pending) { sel = null; asking = false; draw(); say('Choose an account for ' + pending.e.file.name + ' before you save.'); return; }
+  const twice = accounts.flatMap(a => a.findings).find(f => f.kind === 'maybe'); if (twice) { sel = null; asking = false; draw(); say(twice.text + ' Choose before you save, or its transactions count twice.'); return; }
+  const open = accounts.filter(a => !a.sure && a.live.length); if (open.length && (kind === 'ofx' || kind === 'xero')) { sel = null; asking = false; draw(); say(`Choose the currency of ${list(open.map(a => a.name))} first. ${kind === 'ofx' ? 'An OFX file' : 'The Xero file'} needs it.`); const s = $('.cur select'); if (s) s.focus(); return; }
+  if (kind === 'ofx' && book.accounts.some(needsId)) {
+    ofxOpen = true; sel = null; asking = false; draw(); say(ID_HELP); return;
+  }
+  if (kind === 'ofx' && accounts.some(a => !a.accountId && a.full && inUse(a,a.full))) {
+    say('Two accounts show the same number. Check their currencies and statements before saving OFX.'); return;
+  }
+  const L = FREE ? LIMIT : 0, ys = accounts.flatMap(a => [a.from, a.to]).filter(isFinite).map(m => Math.floor(m / 12)), base = 'Statements' + (ys.length ? ' ' + [...new Set([Math.min(...ys), Math.max(...ys)])].join('-') : '');
+  if (kind === 'xlsx') give(base + '.xlsx', Out.xlsx(book, L), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); else { const F = kind === 'ofx' ? Out.ofx(book, L) : Out.csv(book, kind, L); if (!F.length) { say(kind === 'ofx' && book.accounts.some(Out.hasLines) ? 'These lines have no year in their dates, and OFX needs it. Add the dates by hand, or save Excel.' : 'There are no lines to save.'); return; } if (F.length === 1) give(F[0].name, F[0].data, kind === 'ofx' ? 'application/x-ofx' : 'text/csv'); else { const seen = {}; F.forEach(f => { const n = seen[f.name] = (seen[f.name] || 0) + 1; if (n > 1) f.name = f.name.replace(/(\.\w+)$/, ' ' + n + '$1'); }); give(`${base} ${kind}.zip`, Out.zip(F), 'application/zip'); } }
+  edited = false; const lostText = kind === 'ofx' ? Out.unlatin(book) : 0; const bad = entries.filter(e => e.a.state === 'check'); say((FREE ? `Saved the first ${LIMIT} lines${kind === 'xlsx' ? '' : ' of each account'}.` : 'Saved.') + (bad.length ? ` ${bad.length === 1 ? 'One statement in it does' : bad.length + ' statements in it do'} not add up yet: ${(n => list(n.slice(0, 3)) + (n.length > 3 ? ' and others' : ''))([...new Set(bad.map(e => e.file.name))])}.` : '') + (lostText ? ` OFX holds only Latin letters. ${lostText === 1 ? 'One description' : lostText + ' descriptions'} in another script could not be kept there; Excel and CSV keep them.` : ''));
 }
 $('#add').onclick = () => $('#pick').click(); $('#pick').onchange = v => { take(v.target.files); v.target.value = ''; }; $('#save').onclick = () => save('xlsx'); document.querySelectorAll('.menu button').forEach(b => b.onclick = () => { $('#more').open = false; save(b.dataset.k); });
 document.addEventListener('click', v => { if (!$('#more').contains(v.target)) $('#more').open = false; }); document.addEventListener('keydown', v => { if (v.key === 'Escape') { if ($('#more').open) $('#more').open = false; else if (editing) { editing = null; draw(); } } });
 addEventListener('dragover', v => { v.preventDefault(); document.body.classList.add('over'); }); addEventListener('dragleave', v => { if (!v.relatedTarget) document.body.classList.remove('over'); });
-addEventListener('drop', async v => { v.preventDefault(); document.body.classList.remove('over'); const E = [...v.dataTransfer.items || []].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean); if (!E.some(e => e.isDirectory)) return take(v.dataTransfer.files); const L = [], walk = async e => { if (e.isFile) L.push(await new Promise((a, b) => e.file(a, b))); else { const r = e.createReader(); for (;;) { const n = await new Promise((a, b) => r.readEntries(a, b)); if (!n.length) break; for (const x of n) await walk(x); } } }; for (const e of E) await walk(e); take(L.filter(f => /\.pdf$/i.test(f.name))); });
+addEventListener('drop', async v => { v.preventDefault(); document.body.classList.remove('over'); const E = [...v.dataTransfer.items || []].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean); if (!E.some(e => e.isDirectory)) return take(v.dataTransfer.files);
+  if (files.length && files.every(f => f.sample)) clear();
+  const L = [], now = era, walk = async e => { if (e.isFile) L.push(await new Promise((a, b) => e.file(a, b))); else { const r = e.createReader(); for (;;) { const n = await new Promise((a, b) => r.readEntries(a, b)); if (!n.length) break; for (const x of n) await walk(x); } } };
+  folders++; draw(true);
+  try { for (const e of E) await walk(e); }
+  catch { if (now === era) say('I couldn’t read this folder. Choose the PDF files instead.'); return; }
+  finally { if (now === era) { folders--; draw(true); } }
+  if (now === era) return take(L.filter(f => /\.pdf$/i.test(f.name)));
+  say('I skipped a folder you added before you switched clients.');
+});
 addEventListener('beforeunload', v => { if (edited) v.preventDefault(); });
 window.App = { take, get book() { return book; }, files }; draw();
 })();
