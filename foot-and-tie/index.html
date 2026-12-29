@@ -482,7 +482,7 @@ function analyse(pages, opt) {
     const one = pairs.flatMap(([x, y]) => [x, y]).filter(q => q.num), settled = !dFirst && one.some(q => q.num[1] > 12) || !mFirst && one.some(q => q.num[0] > 12);
     const a = fit('mdy'), b = fit('dmy'); const dots = groups.flatMap(g => g.rows).filter(r => r.q.num), dotted = dots.length && dots.every(r => /^\D{0,3}\d{1,2}\.\d{1,2}(\D|$)/.test(r.l.seg[0].t)); order = Math.abs(a - b) < 0.015 ? dotted ? 'dmy' : hint : a > b ? 'mdy' : 'dmy'; ambiguous = Q.length > 0 && !groups.some(g => g.rows.some(r => /^\d{1,2}\.\d{1,2}(\D|$)/.test(r.l.seg[0].t))) && Math.abs(a - b) < 0.015 && !settled && (ctx.end ||  currency === 'CAD' || !res.currencySeen); setPeriod(order);
   }
-  Object.assign(res, { start, end, currency, card, order, ambiguous });
+  Object.assign(res, { start, end, endSure, currency, card, order, ambiguous });
   for (const G of groups) {
     for (const x of G.dated || []) if (x.q) { const s = withYear(settle({ ...x.q }, order), ctx); if (s && end) (Math.abs(dayNo(s) - dayNo(end)) <= 3 ? G.close : G.open).push(x.v); }
     if (!G.rows.length && !(G.open.length && G.close.length)) continue;
@@ -637,7 +637,7 @@ const alike = (a, b) => { if (!a.size || !b.size) return 1; let n = 0; for (cons
 function entries(file, res) {
   const words = look(file);
   return res.accounts.map((a, k) => { const dates = a.rows.map(r => r.date).filter(Boolean).sort();
-    return { id: file.id + '.' + k, file, res, a, number: a.number, currency: res.currency, card: res.accounts.length > 1 ? a.closing < 0 || a.opening < 0 : res.card || a.opening <= 0 && a.closing < 0, start: res.start, end: res.end || dates[dates.length - 1] || null, first: dates[0] || null, wantIn: a.printedIn ? a.inTotal : null, wantOut: a.printedOut ? a.outTotal : null, noIn: !a.inTotal, noOut: !a.outTotal, edits: 0, out: false, words, k }; });
+    return { id: file.id + '.' + k, file, res, a, number: a.number, currency: res.currency, card: res.accounts.length > 1 ? a.closing < 0 || a.opening < 0 : res.card || a.opening <= 0 && a.closing < 0, start: res.start, end: res.end || dates[dates.length - 1] || null, sure: !!(res.end && res.endSure), first: dates[0] || null, wantIn: a.printedIn ? a.inTotal : null, wantOut: a.printedOut ? a.outTotal : null, noIn: !a.inTotal, noOut: !a.outTotal, edits: 0, out: false, words, k }; });
 }
 /* the same checks as the reader, after a change by hand */
 function recheck(e) {
@@ -728,14 +728,14 @@ const Ask = (() => {
   const RESEND = { scan: 'Please send the original PDF from your bank. This copy is a scan or photo.', locked: 'Please send a copy I can open without a password.', broken: 'This file is damaged. Please download it again and resend it.' };
   const pages = P => (P.length === 1 ? 'Page ' : 'Pages ') + and(P.map(String));
   function items(book, files, who = {}) {
-    const out = [], seen = new Set();
+    const out = [], seen = new Set(), count = {}; for (const a of book.accounts) count[title(a)] = (count[title(a)] || 0) + 1;
     for (const a of book.accounts) {
-      const where = title(a), key = a.key;
+      const where = title(a) + (count[title(a)] > 1 ? ` (${a.currency})` : ''), key = a.key;
       for (const f of a.findings) if (f.kind === 'missing') {
         if (f.months && f.months.length) f.months.forEach(m => out.push({ key, where, text: 'The statement for ' + B.monthName(m) }));
         else { const m = /^([A-Z][a-z]{2} \d+, \d{4} to [A-Z][a-z]{2} \d+, \d{4}) is missing/.exec(f.text); if (m) out.push({ key, where, text: 'The statement that covers ' + m[1] }); }
       }
-      for (const e of a.live) { const P = e.res.missingPages || []; if (!P.length || seen.has(e.file) || !e.end) continue; seen.add(e.file); out.push({ key, where, text: `${pages(P)} of ${period(e)}` }); }
+      for (const e of a.live) { const P = e.res.missingPages || []; if (!P.length || seen.has(e.file) || !e.sure) continue; seen.add(e.file); out.push({ key, where, text: `${pages(P)} of ${period(e)}` }); }
     }
     for (const u of unknown(book, files)) {
       const w = who[u.id]; if (!w || !w.account || !w.period) continue;
@@ -749,7 +749,7 @@ const Ask = (() => {
   // files that only the bookkeeper can name; the file name stays on this page
   function unknown(book, files) {
     const L = files.filter(f => RESEND[f.state]).map(f => ({ id: f.id, name: f.name, state: f.state })), had = new Set();
-    for (const a of book.accounts) for (const e of a.live) if (!e.end && (e.res.missingPages || []).length && !had.has(e.file)) { had.add(e.file); L.push({ id: e.file.id, name: e.file.name, state: 'undated', pages: e.res.missingPages }); }
+    for (const a of book.accounts) for (const e of a.live) if (!e.sure && (e.res.missingPages || []).length && !had.has(e.file)) { had.add(e.file); L.push({ id: e.file.id, name: e.file.name, state: 'undated', pages: e.res.missingPages }); }
     return L;
   }
   const groups = L => { const G = []; for (const i of L) { let g = G.find(x => x.key === i.key); if (!g) G.push(g = { key: i.key, where: i.where, list: [] }); g.list.push(i); } return G; };
@@ -937,10 +937,10 @@ function request() {
   const back = el('button', { onclick: () => { asking = false; say(''); draw(); } }, 'Back to the statements');
   if (!L.length && !U.length) return [back, el('h2', { id: 'asked', class: 'sum', tabindex: -1 }, 'Nothing is missing any more.')];
   const copy = async () => { const t = Ask.text(L, client, me); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { const x = el('textarea', { value: t, style: 'position:fixed;opacity:0' }); document.body.append(x); x.select(); ok = document.execCommand('copy'); x.remove(); } say(ok ? 'Copied. Paste it into an email.' : 'Your browser did not allow copying. Print the page instead.'); };
-  const tell = u => el('form', { class: 'tell', onsubmit: v => { v.preventDefault(); const f = v.target.elements; who[u.id] = { account: f.account.value.trim(), period: f.period.value.trim() }; draw(); } }, el('b', {}, u.name), el('span', {}, u.state === 'scan' ? 'A scan or photo. ' : u.state === 'locked' ? 'Locked with a password. ' : u.state === 'broken' ? 'Damaged. ' : 'No date was found in it. ', 'Which statement is it?'), el('label', {}, 'Account', el('input', { name: 'account', placeholder: 'Account ending 4417', autocomplete: 'off', value: (who[u.id] || {}).account || '' })), el('label', {}, 'Period', el('input', { name: 'period', placeholder: 'June 2025', autocomplete: 'off', value: (who[u.id] || {}).period || '' })), el('button', {}, 'Add to the request'));
+  const tell = u => el('form', { class: 'tell', onsubmit: v => { v.preventDefault(); const f = v.target.elements; who[u.id] = { account: f.account.value.trim(), period: f.period.value.trim() }; draw(); } }, el('b', {}, u.name), el('span', {}, u.state === 'scan' ? 'A scan or photo. ' : u.state === 'locked' ? 'Locked with a password. ' : u.state === 'broken' ? 'Damaged. ' : 'I couldn’t tell which period this statement covers. ', 'Which statement is it?'), el('label', {}, 'Account', el('input', { name: 'account', placeholder: 'Account ending 4417', autocomplete: 'off', value: (who[u.id] || {}).account || '' })), el('label', {}, 'Period', el('input', { name: 'period', placeholder: 'June 2025', autocomplete: 'off', value: (who[u.id] || {}).period || '' })), el('button', {}, 'Add to the request'));
   return [el('div', { class: 'askbar' }, back, el('h2', { id: 'asked', class: 'sum', tabindex: -1 }, 'A request you can send'),
       open.length ? el('section', { class: 'open' }, el('h3', {}, open.length === 1 ? 'One file is not in the request yet' : `${open.length} files are not in the request yet`), open.map(tell)) : null,
-      el('div', { class: 'who' }, el('label', {}, 'Client', el('input', { id: 'client', value: client, autocomplete: 'off', oninput: v => { client = v.target.value.trim(); names(); } })), el('label', {}, 'Your name', el('input', { id: 'me', value: me, autocomplete: 'name', oninput: v => { me = v.target.value.trim(); names(); } })), L.length ? el('button', { class: 'ask', onclick: copy }, 'Copy for an email') : null, L.length ? el('button', { onclick: () => print() }, 'Print') : null), el('p', { class: 'sub' }, 'Check the names and dates before you send this.')),
+      el('div', { class: 'who' }, el('label', {}, 'Client', el('input', { id: 'client', value: client, autocomplete: 'off', oninput: v => { client = v.target.value.trim(); names(); } })), el('label', {}, 'Your name', el('input', { id: 'me', value: me, autocomplete: 'name', oninput: v => { me = v.target.value.trim(); names(); } })), L.length && !open.length ? el('button', { class: 'ask', onclick: copy }, 'Copy for an email') : null, L.length && !open.length ? el('button', { onclick: () => print() }, 'Print') : null), el('p', { class: 'sub' }, open.length ? 'Copy and Print appear as soon as each file above is in the request.' : 'Check the names and dates before you send this.')),
     L.length ? el('article', { class: 'request' }, hello, el('p', {}, Ask.OPEN), Ask.groups(L).map(g => el('section', {}, el('h3', {}, g.where), el('ul', {}, g.list.map(i => el('li', {}, i.text))))), el('p', {}, Ask.HOW), bye) : null].filter(Boolean);
 }
 
