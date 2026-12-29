@@ -1,3 +1,5 @@
+(()=>{
+"use strict";
 /* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Finds words and pictures that a PDF still holds although the page does not show them.
 // Each page is drawn three times: as it is, without its words, and with its pictures alone.
@@ -11,7 +13,7 @@ const at = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
 const flatArgs = a => a && a.length === 1 && a[0] && a[0].length !== undefined ? a[0] : a;
 
 /** Walks the drawing steps of a page and says where every letter and every picture lands, in pixels. */
-export function walk(OPS, list, base, fontOf) {
+function walk(OPS, list, base, fontOf) {
   const name = []; for (const k in OPS) name[OPS[k]] = k;
   const fresh = m => ({ m, font: null, size: 0, dir: 1, tm: null, x: 0, y: 0, lx: 0, ly: 0, cs: 0, ws: 0, h: 1, lead: 0, rise: 0, mode: 0, line: 1 });
   let s = fresh(base), stack = [], note = false; const letters = [], images = [], textOps = new Set(), paths = new Set(), shapes = [];
@@ -83,7 +85,7 @@ function inkOf(F, T, l) { // how much this letter shows, and what it stands on (
   const colour = mid.map(v => v / (m || 1)); let off = 0, dark = 0; for (const k of at) { if (lum([T.data[k], T.data[k + 1], T.data[k + 2]]) < 90) dark++; if (Math.max(Math.abs(T.data[k] - colour[0]), Math.abs(T.data[k + 1] - colour[1]), Math.abs(T.data[k + 2] - colour[2])) > 32) off++; }
   return { n: at.length, diff, flat: m > 0 && off <= 0.13 * at.length, solid: at.length > 0 && dark > 0.93 * at.length, share: dark / (at.length || 1), colour };
 }
-export function paperOf(T) { // the colour most of the page has
+function paperOf(T) { // the colour most of the page has
   const seen = new Map(); for (let k = 0; k < T.data.length; k += 4 * 97) { const q = (T.data[k] >> 4) << 8 | (T.data[k + 1] >> 4) << 4 | T.data[k + 2] >> 4; seen.set(q, (seen.get(q) || 0) + 1); }
   let best = 0xfff, most = 0; for (const [q, n] of seen) if (n > most) { most = n; best = q; }
   return [(best >> 8) * 16 + 8, (best >> 4 & 15) * 16 + 8, (best & 15) * 16 + 8];
@@ -107,7 +109,7 @@ function wordsOf(letters) { // letters in drawing order, cut where a space or a 
 const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 const said = run => { const t = run.map(l => l.c); return t.filter(c => RTL.test(c)).length * 2 < t.filter(c => c.trim()).length ? t.join('') : t.reverse().join('').replace(/[0-9][0-9.,:/-]*[0-9]/g, n => [...n].reverse().join('')).normalize('NFKC'); };
 /** The words that the file holds and the page does not show. `again(skip)` draws the page without the given steps; `over` lists every shape and picture on it. */
-export async function hiddenWords(F, T, letters, again, over = [], textOps = new Set()) {
+async function hiddenWords(F, T, letters, again, over = [], textOps = new Set()) {
   const W = F.width, H = F.height, paper = paperOf(T), words = wordsOf(letters), pieces = [];
   const inside = l => { const x = (l.a[0] + l.b[0] + l.t[0] * 2) / 4, y = (l.a[1] + l.b[1] + l.t[1] * 2) / 4; return x >= 0 && y >= 0 && x < W && y < H; };
   const look = new Map(), shows = new Map(), later = new Map(), off = new Set(), onPaper = c => far(c, paper) <= 60;
@@ -164,7 +166,7 @@ function groups(w, h, on) { // joined squares, with gaps of one square bridged
   return out;
 }
 /** Dark blocks on the page as it is drawn. */
-export function darkBlocks(T) {
+function darkBlocks(T) {
   const c = cells(T), on = new Uint8Array(c.w * c.h); for (let k = 0; k < on.length; k++) on[k] = c.mean[k] < 60 && c.vary[k] < 50 ? 1 : 0;
   return groups(c.w, c.h, on).filter(g => { const w = g.box[2] - g.box[0], h = g.box[3] - g.box[1]; return g.n >= 6 && w >= 18 && h >= 10 && w * h < 0.4 * T.width * T.height && g.n * CELL * CELL > 0.6 * w * h; }).map(g => g.box);
 }
@@ -207,7 +209,7 @@ function inkUnder(L, b, short = 0) {
 /** Places where a picture in the file shows something and the page shows one plain colour. */
 // Letters far apart under one bar are still one bar.
 const onePerBlock = (pics, blocks) => { const out = [], by = new Map(); for (const p of pics) { const x = (p.box[0] + p.box[2]) / 2, y = (p.box[1] + p.box[3]) / 2, b = p.dark && blocks.find(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), q = b && by.get(b); if (!q) { if (b) by.set(b, p); out.push(p); } else q.box = [0, 1, 2, 3].map(i => (i < 2 ? Math.min : Math.max)(q.box[i], p.box[i])); } return out; };
-export function coveredPictures(F, T, P, images) {
+function coveredPictures(F, T, P, images) {
   const f = cells(T), p = cells(P), on = new Uint8Array(f.w * f.h), paper = lum(paperOf(T)), edge = oldEdges(p, f); let light = 0, all = 0;
   for (let k = 0; k < on.length; k++) { if (p.mean[k] > 200) light++; all++; on[k] = !edge[k] && f.vary[k] < 24 && p.vary[k] > 50 && Math.abs(f.mean[k] - p.mean[k]) > 12 ? 1 : 0; }
   const big = images.some(i => (i.box[2] - i.box[0]) * (i.box[3] - i.box[1]) > 0.6 * T.width * T.height), scan = big && light / all > 0.6;
@@ -220,7 +222,7 @@ async function fieldWords(page, view, read, T, finds) {
     if (f.subtype !== 'Widget' || f.password) continue; const text = [f.fieldValue].flat().filter(v => typeof v === 'string').join(', ').trim(), need = [...text].filter(c => LETTER.test(c)).length; if (!need || !['Tx', 'Ch'].includes(f.fieldType)) continue;
     const p = at(view.transform, f.rect[0], f.rect[1]), q = at(view.transform, f.rect[2], f.rect[3]), box = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])], x = (box[0] + box[2]) / 2, y = (box[1] + box[3]) / 2;
     const in_ = (l, e) => l.a[0] >= box[0] - e && l.a[0] <= box[2] + e && l.a[1] >= box[1] - e && l.a[1] <= box[3] + e; if (read.filter(l => in_(l, 3)).length >= Math.min(need, 3) || finds.some(o => meets(o.box, box) && o.text.replace(/\s/g, '').includes(text.replace(/\s/g, '').slice(0, 12)))) continue;
-    const dark = blocks.some(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), size = Math.min(24, 0.7 * (box[3] - box[1])), low = box[3] - Math.max(4, (box[3] - box[1] - size) / 2); finds.push({ why: dark ? 'bar' : 'field', field: true, text: text.slice(0, 400), box, line: [[box[0] + 4, low], [Math.min(box[2] - 4, box[0] + 4 + size * 0.55 * text.length), low]], size, ink: 'field', on: dark ? [0, 0, 0] : [255, 255, 255], trace: 0, i: 1e9 });
+    const dark = blocks.some(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]), size = Math.min(24, 0.7 * (box[3] - box[1])), low = box[3] - Math.max(4, (box[3] - box[1] - size) / 2); finds.push({ why: dark ? 'bar' : 'field', field: true, text, box, line: [[box[0] + 4, low], [Math.min(box[2] - 4, box[0] + 4 + size * 0.55 * text.length), low]], size, ink: 'field', on: dark ? [0, 0, 0] : [255, 255, 255], trace: 0, i: 1e9 });
   }
 }
 /** Places that somebody marked to be blacked out, where the last step was never taken: the words are still in plain sight. */
@@ -251,7 +253,7 @@ function plain(o, canvasOf) {
 }
 /** How many pictures of a drawn page the reader had to leave out because it could not decode them. */
 const lostPictures = (OPS, page, list) => list.fnArray.reduce((n, op, i) => { const id = list.argsArray[i]?.[0]?.data ?? list.argsArray[i]?.[0]; if (![OPS.paintImageXObject, OPS.paintImageMaskXObject].includes(op) || typeof id !== 'string') return n; const at = id.startsWith('g_') ? page.commonObjs : page.objs; return n + (at.has(id) && at.get(id) ? 0 : 1); }, 0);
-export async function readPage(pdfjs, page, canvasOf, width = 1400) {
+async function readPage(pdfjs, page, canvasOf, width = 1400) {
   const one = page.getViewport({ scale: 1 }), scale = Math.min(4, width / one.width, 2200 / one.height), view = page.getViewport({ scale }), W = Math.max(1, Math.round(view.width)), H = Math.max(1, Math.round(view.height));
   let list = null; const draw = async keep => { const c = canvasOf(W, H), x = c.getContext('2d', { willReadFrequently: true, alpha: false }); await page.render({ canvas: null, canvasContext: x, viewport: view, background: '#fff', operationsFilter: (i, l) => { list = l; return keep ? keep(i) : true; } }).promise; return { canvas: c, data: x.getImageData(0, 0, W, H) }; };
   const full = await draw(null); if (!list) return { W, H, finds: [], marks: [], pictures: [], blocks: [], letters: 0, full, bare: full, images: 0, lost: 0 };
@@ -272,18 +274,18 @@ export async function readPage(pdfjs, page, canvasOf, width = 1400) {
   }
   const blocks = darkBlocks(bare.data), hit = b => [...pictures, ...finds.filter(f => f.why === 'bar')].some(p => p.box[0] < b[2] && p.box[2] > b[0] && p.box[1] < b[3] && p.box[3] > b[1]), { bars, over: doubled } = barShapes(seen.shapes, blocks.filter(b => !hit(b)));
   if (doubled.length) { const lifted = await draw(i => !seen.textOps.has(i) && !bars.has(i)); for (const { b, sure } of doubled) if (inkUnder(lifted.data, b)) pictures.push({ on: 0, box: b, dark: true, sure, drawn: true, from: lifted.canvas }); }
-  return { W, H, scale, finds, marks, pictures, blocks, letters: seen.letters.filter(l => !l.space).length, full, bare, alone, images: imgs.length, lost: lostPictures(pdfjs.OPS, page, list) };
+  return { W, H, scale, finds, marks, pictures, blocks, letters: seen.letters.filter(l => !l.space).length, full, bare, alone, images: seen.images.length, lost: lostPictures(pdfjs.OPS, page, list) };
 }
 
 /** The page as one picture, with the faint remains under see-through bars taken out. */
-export function flatten(r) {
+function flatten(r) {
   const x = r.full.canvas.getContext('2d'), whole = b => [Math.floor(b[0]), Math.floor(b[1]), Math.ceil(b[2] - b[0]) + 1, Math.ceil(b[3] - b[1]) + 1];
   for (const f of r.finds) if (f.why !== 'outside' && f.trace > 0) { const b = whole(f.box); x.drawImage(r.bare.canvas, ...b, ...b); }
   for (const p of r.pictures) { const v = Math.round(p.on); if (p.sure) { x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(p.box[0] + 4, p.box[1] + 4, p.box[2] - p.box[0] - 8, p.box[3] - p.box[1] - 8); } }
   return r.full.canvas;
 }
 /** A PDF whose pages are pictures and nothing else. Each page: { w, h, W, H, jpeg }, sizes in points and in pixels. */
-export function picturePdf(pages) {
+function picturePdf(pages) {
   const enc = new TextEncoder(), parts = [], at = []; let n = 0; const put = v => { const b = typeof v === 'string' ? enc.encode(v) : v; parts.push(b); n += b.length; }, obj = (i, ...v) => { at[i] = n; put(`${i} 0 obj\n`); v.forEach(put); put('\nendobj\n'); };
   put('%PDF-1.4\n'); obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
   pages.forEach((p, i) => { const k = 3 + i * 3, w = +p.w.toFixed(2), h = +p.h.toFixed(2), draw = `q ${w} 0 0 ${h} 0 0 cm /P Do Q`;
@@ -294,13 +296,13 @@ export function picturePdf(pages) {
 }
 
 /** Earlier versions of the file that are still inside it: every save that only added to the end leaves the one before. */
-export function olderEnds(bytes) {
+function olderEnds(bytes) {
   const ends = [], s = [37, 37, 69, 79, 70]; for (let i = bytes.length - 5; i >= 0; i--) if (bytes[i] === 37 && s.every((c, j) => bytes[i + j] === c)) { let e = i + 5; while (e < bytes.length && (bytes[e] === 13 || bytes[e] === 10)) e++; ends.unshift(e); }
   const head = String.fromCharCode(...bytes.subarray(0, 2048)), quick = /\/Linearized/.test(head); return (quick ? ends.slice(1) : ends).slice(0, -1);
 }
 
 /** Words that an earlier version of the file had on a page and the file as it opens now does not. */
-export async function olderWords(open, bytes, doc) {
+async function olderWords(open, bytes, doc) {
   const textOf = async (d, n) => (await (await d.getPage(n)).getTextContent()).items.filter(i => i.str !== undefined).map(i => i.str + (i.hasEOL ? '\n' : '')).join(' ');
   const split = t => t.split(/\s+/).filter(w => LETTER.test(w)), tally = l => { const m = new Map(); for (const w of l) m.set(w, (m.get(w) || 0) + 1); return m; }, out = [], ends = olderEnds(bytes).reverse(); out.pairs = new Map(); if (!ends.length) return out;
   const today = []; for (let n = 1; n <= doc.numPages; n++) today.push(tally(split(await textOf(doc, n))));
@@ -323,7 +325,7 @@ export async function olderWords(open, bytes, doc) {
 }
 
 /** Places where a picture showed something in an earlier version and shows one plain colour now: a scan that was blacked out, with the old scan still in the file. */
-export async function olderPictures(pdfjs, open, bytes, doc, canvasOf, pairs) {
+async function olderPictures(pdfjs, open, bytes, doc, canvasOf, pairs) {
   const found = []; let unsure = false;
   for (const end of olderEnds(bytes).reverse()) {
     if (!/\/Subtype\s*\/Image\b/.test(new TextDecoder('latin1').decode(bytes.subarray(end)))) continue;
@@ -341,3 +343,6 @@ export async function olderPictures(pdfjs, open, bytes, doc, canvasOf, pairs) {
   }
   return { found, unsure };
 }
+
+globalThis.BarReader={readPage,olderWords,olderPictures,olderEnds,flatten,picturePdf,walk};
+})();
