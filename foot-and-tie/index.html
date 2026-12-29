@@ -294,7 +294,7 @@ function analyse(pages, opt) {
   const curs = [['EUR', /€|\bEUR\b/g], ['GBP', /£|\bGBP\b/g], ['INR', /₹|\bINR\b|\bRs\.?\s?\d/g], ['USD', /(?<![A-Za-z])US ?\$|(?:\bUSD(?= ?[-(]?\d)|\d ?USD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['CAD', /(?<![A-Za-z])C(?:A|AD|DN)? ?\$|(?:\bCAD(?= ?[-(]?\d)|\d ?CAD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['AUD', /(?<![A-Za-z])AU?D? ?\$|(?:\bAUD(?= ?[-(]?\d)|\d ?AUD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['NZD', /(?<![A-Za-z])NZD? ?\$|(?:\bNZD(?= ?[-(]?\d)|\d ?NZD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['SGD', /(?<![A-Za-z])SG?D? ?\$|(?:\bSGD(?= ?[-(]?\d)|\d ?SGD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['HKD', /(?<![A-Za-z])HKD? ?\$|(?:\bHKD(?= ?[-(]?\d)|\d ?HKD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['ZAR', /\bR ?\d[\d ,]*[.,]\d{2}\b/g], ['CHF', /\bCHF\b/g], ['$', /(?<![A-Za-z])\$/g]].map(([c, r]) => [c, cnt(r)]).sort((a, b) => b[1] - a[1]);
   /* a $ alone is no proof of US dollars: a US address, insurer or bank number is */
   const zip = /\b(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|P[AR]|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\.?,? +\d{5}(-\d{4})?(?!\d)/.test(all), home = zip || /\bACH\b/.test(all) || /\bfdic\b|\bncua\b|\brouting (number|no\b|#)|\bchecking\b|\bunited states\b|(late|minimum) payment warning|\bchecks? (paid|number|no\b|#)|\bzelle\b/i.test(all);
-  const dollar = () => { for (const [c, r] of [['CAD', /\bCAD\b|C\$|\bCanad/], ['AUD', /\bAUD\b|A\$|\bAustralia|\bBSB\b/], ['NZD', /\bNZD\b|NZ\$|New Zealand/], ['SGD', /\bSGD\b|Singapore/], ['HKD', /\bHKD\b|Hong Kong/]]) if (r.test(head)) return c; if (!/\bUSD\b|\bU\.?S\.? dollar/i.test(head)) { if (/\b(AB|BC|MB|NB|NL|NS|ON|PE|QC|SK|YT|NT|NU),? +[A-Z]\d[A-Z] ?\d[A-Z]\d\b|\bchequing\b/i.test(head)) return 'CAD'; if (/\b((NSW|VIC|QLD|SA|WA|TAS|ACT|NT),? +[1-9]\d{3}|NT,? +08\d\d|ACT,? +02\d\d)(?![\d-]| +[Cc]ard)/.test(head) && !zip) return 'AUD'; if (!home && dec === ',') return 'CAD'; } return ''; };
+  const dollar = () => { for (const [c, r] of [['CAD', /\bCAD\b|C\$|\bCanad/], ['AUD', /\bAUD\b|A\$|\bAustralia|\bBSB\b/], ['NZD', /\bNZD\b|NZ\$|New Zealand/], ['SGD', /\bSGD\b|Singapore/], ['HKD', /\bHKD\b|Hong Kong/]]) if (r.test(head)) return c; if (!/\bUSD\b|\bU\.?S\.? dollar/i.test(head)) { if (/\b(AB|BC|MB|NB|NL|NS|ON|PE|QC|SK|YT|NT|NU),? +[A-Z]\d[A-Z] ?\d[A-Z]\d\b|\bchequing\b/i.test(head)) return 'CAD'; if (/\b((NSW|VIC|QLD|SA|WA|TAS|ACT|NT),? +[1-9]\d{3}|NT,? +08\d\d|ACT,? +02\d\d)(?![\d-]| +[Cc]ard)/.test(head) && !zip) return 'AUD'; if (!home && dec === ',' && /\$/.test(all)) return 'CAD'; } return ''; };
   const named = /\bcurrency\b[^\n\d]{0,24}?\b(USD|EUR|GBP|CAD|AUD|NZD|INR|SGD|HKD|ZAR|CHF)\b/i.exec(all), usd = !SIGN.test(tiers[0]) && /\b(balance|total)[^\n]*\bUSD\b/i.test(tiers[0]);
   const land = dollar();
   const currency = opt.currency || (named ? named[1].toUpperCase() : usd ? 'USD' : null) || (curs[0][1] && curs[0][0] !== '$' ? curs[0][0] : land || 'USD');
@@ -480,7 +480,7 @@ function analyse(pages, opt) {
     if (!d1 && cells.length >= 2) { const tags = cells.map((c, i) => plain(l.t.slice(i ? cells[i - 1].b : 0, c.a)).replace(/[\t:]+/g, ' ').trim());
       if (cells.length === 2 && tags.every(t => /^([a-z]+ )?(soll|haben|debits?|credits?|lastschriften|gutschriften|belastungen)$/.test(t)) && INW.test(tags[0]) !== INW.test(tags[1])) { cells.forEach((c, i) => (INW.test(tags[i]) ? g.ins : g.outs).push(c.c)); lastRow = null; continue; }
       if (tags.every(t => /[a-z]{3}/.test(t)) && tags.filter(t => /balance|solde|saldo|kontostand|\bheld\b/.test(t) && !NOTBAL.test(t)).length >= 2 || tags.length >= 3 && tags.every(t => /^(credits?|debits?|deposits?|withdrawals?|closing|opening)( \d{1,4})?$/.test(t)) && tags.some(t => /^(closing|opening)/.test(t))) {
-        cells.forEach((c, i) => { const t = tags[i], v = c.k ? (card ? -c.k : c.k) * c.c : c.g < 0 ? -c.c : c.c; if (NOTBAL.test(t)) return; if (OPEN.test(t)) g.open.push(v); else if (CLOSE.test(t)) g.close.push(v); else if (/balance|solde|saldo|kontostand/.test(t)) { const w = t.replace(/^.*?(balance|solde|saldo|kontostand)/, ''); let q = null; for (let k = 0; k < w.length && !q; k++) if ((!k || /[\s(]/.test(w[k - 1])) && /[a-z\d]/.test(w[k])) q = dateAt(w.slice(k), ctx); if (q) (g.dated = g.dated || []).push({ v, q }); } else if (INW.test(t) && !OUTW.test(t)) g.ins.push(c.c); else if (OUTW.test(t) && !INW.test(t)) g.outs.push(c.c); });
+        cells.forEach((c, i) => { const t = tags[i], v = c.k ? (card ? -c.k : c.k) * c.c : c.g < 0 ? -c.c : c.c; if (NOTBAL.test(t)) return; if (c.k && card) g.marked = true; if (OPEN.test(t)) g.open.push(v); else if (CLOSE.test(t)) g.close.push(v); else if (/balance|solde|saldo|kontostand/.test(t)) { const w = t.replace(/^.*?(balance|solde|saldo|kontostand)/, ''); let q = null; for (let k = 0; k < w.length && !q; k++) if ((!k || /[\s(]/.test(w[k - 1])) && /[a-z\d]/.test(w[k])) q = dateAt(w.slice(k), ctx); if (q) (g.dated = g.dated || []).push({ v, q }); } else if (INW.test(t) && !OUTW.test(t)) g.ins.push(c.c); else if (OUTW.test(t) && !INW.test(t)) g.outs.push(c.c); });
         lastRow = null; continue; } }
     // A value may sit above a caption in a separate column. Stop at
     // the first overlapping line so a neighbouring box cannot supply it.
@@ -501,7 +501,7 @@ function analyse(pages, opt) {
     if (!d1 && cells.length === 1 && /\b(carried|brought) forward\b/.test(label))
       l.forward = { carried: /carried/.test(label), value: ledgerValue(cells[0]) };
     const isOpen = OPEN.test(label), isClose = !isOpen && CLOSE.test(label), bad = NOTBAL.test(label), c0 = cells[0];
-    const asBal = c => c.k ? (card ? -c.k : c.k) * c.c : c.g < 0 ? -c.c : c.c;
+    const asBal = c => { if (c.k && card) g.marked = true; return c.k ? (card ? -c.k : c.k) * c.c : c.g < 0 ? -c.c : c.c; };
     if (cells.length && (isOpen || isClose) && !bad && label.length < 90 && !(d1 && cells.length > 1 && cols && cols.m.length > 1 && !/balance|solde|saldo/.test(label))) {
       const v = asBal(cells[cells.length - 1]), first = asBal(c0), val = cols && cols.m.some(c => c.r === 'balance') && cells.length > 1 ? v : /balance|solde|saldo|kontostand|forward/.test(label) && cells.length > 1 && !d1 ? (isClose ? v : first) : v;
       if (!g.rows.length && /^total (closing|ending) balance$/.test(label)) {
@@ -818,8 +818,8 @@ function settleFunds(g) {
   return true;
 }
 // Reversing every sign of a card still adds up, so the arithmetic cannot say what a printed minus means. The page can: 1 = a charge (the account's side), -1 = a payment (what is owed), 0 = it does not say.
-const CREDITED = /\b(payments?|refund(ed)?|returned|credited|(statement|merchant|purchase|account|travel|reward) credit|credit (adjustment|voucher|memo)|reversal|cash ?back|thank you|einzahlung|gutschrift|erstattung|zahlung|paiement|remboursement|betaling|terugbetaling|pago|reembolso)\b/;
-function cardSide(G, opens) {
+const CREDITED = /\b(payments?|pymts?|pmts?|autopay|refund(ed)?|returned|credited|(statement|merchant|purchase|account|travel|reward) credit|credit (adjustment|voucher|memo)|reversal|cash ?back|thank you|einzahlung|gutschrift|erstattung|zahlung|paiement|remboursement|betaling|terugbetaling|pago|reembolso)\b/;
+function cardSide(G, opens, closes) {
   let minus = 0, credited = 0, other = 0;
   for (const r of G.rows) {
     const c = r.cells.length > 1 ? r.cells[r.cells.length - 2] : r.cells[0];
@@ -827,10 +827,17 @@ function cardSide(G, opens) {
     const pay = CREDITED.test(plain(r.text)) && !/\b(fee|interest|charge)s?\b/.test(plain(r.text));
     if (c.g < 0) { minus++; if (pay) credited++; } else if (pay) other++;
   }
-  if (!minus) return 0;
-  if (credited && !other) return -1;
-  if (other && !credited) return 1;
-  return credited || opens.length !== 1 || !opens[0] ? 0 : -Math.sign(opens[0]);
+  if (!minus) return { side: 0, sure: true };
+  if (G.marked) return { side: -1, sure: true };      // CR or DR beside a balance says whose it is
+  const words = !credited === !other ? 0 : credited ? -1 : 1;
+  // A card that is owed on both ends shows its side by itself. A payee can carry the word too (a phone bill payment), so words never outvote both balances.
+  const signs = new Set([...opens, ...closes].map(Math.sign).filter(Boolean));
+  const ends = opens.length && closes.length && signs.size === 1 ? -[...signs][0] : 0;
+  // Owed on one end only (the other is zero): a word that says otherwise is enough to ask.
+  const both = opens.some(Boolean) && closes.some(Boolean);
+  if (ends) return { side: ends, sure: words === ends || (both ? !words : !credited && !other) };
+  if (words) return { side: words, sure: true };
+  return { side: opens.length === 1 && opens[0] ? -Math.sign(opens[0]) : 0, sure: false };
 }
 function decide(G, pool, x) {
   const bal = c => c.k ? (x.card ? -c.k : c.k) * c.c : c.g < 0 ? -c.c : c.c;
@@ -838,7 +845,7 @@ function decide(G, pool, x) {
   const opens = uniq([...G.open, ...pool.filter(p => p.k === 'o').map(p => p.v)]), closes = uniq([...pool.filter(p => p.k === 'c' && !G.close.includes(p.v)).map(p => p.v), ...(G.close.length ? G.close : G.closeW || [])]);
   const ins = uniq([...G.ins, ...pool.filter(p => p.k === 'i').map(p => p.v)]), outs = uniq([...G.outs, ...pool.filter(p => p.k === 'u').map(p => p.v)]);
   let best = null;
-  const side = x.card ? cardSide(G, opens) : 0;
+  const { side, sure } = x.card && !G.rows.some(r => r.sec.direction) ? cardSide(G, opens, closes) : { side: 0, sure: true };
   const legend = G.rows.find(r => r.sec.direction);
   const checks = G.rows.some(r => r.check) && G.rows.some(r => !r.check);
   for (const flip of x.card ? [1, 0] : [0, 1]) for (const place of [0, 1]) for (const mode of [0, 1, 2]) for (const drop of checks ? [0, 1] : [0]) for (const bs of legend ? [-1] : [1, -1]) {
@@ -913,7 +920,8 @@ function decide(G, pool, x) {
           (r.net !== undefined && r.net !== a)) best.state = 'check';
     }
   }
-  const A = { summary: G.summary, topIn: G.topIn, topOut: G.topOut, opening: best.open, closing: best.close, derived: best.derived, state: best.state, how: best.how, issues: best.issues, inTotal: best.inn, outTotal: best.out, printedIn: best.pin, printedOut: best.pout, ins, outs, rows: [] };
+  if (!sure) best.state = 'check';
+  const A = { sideOpen: !sure, summary: G.summary, topIn: G.topIn, topOut: G.topOut, opening: best.open, closing: best.close, derived: best.derived, state: best.state, how: best.how, issues: best.issues, inTotal: best.inn, outTotal: best.out, printedIn: best.pin, printedOut: best.pout, ins, outs, rows: [] };
   if (!checkSummary(A)) A.state = 'check';
   for (const z of best.rows) {
     if (z.none || !z.a && z.b === null) continue; const q = settle({ ...z.r.q }, x.order), date = withYear(q, x.ctx), l = z.r.l;
@@ -955,6 +963,7 @@ function decide(G, pool, x) {
   }
   { const z = best.rows.find(z => z.against); if (z) { A.issues.push({ t: `“${z.r.text.replace(/\s+/g, ' ').trim().slice(0, 40)}” stands in the column for money ${z.against}, but the balance goes the other way.` }); if (A.state !== 'check') A.state = 'check'; } }
   if (A.state === 'adds') { const ti = G.topIn.length === 1 ? G.topIn[0] : null, to = G.topOut.length === 1 ? G.topOut[0] : null; if (ti !== null && to !== null && ti > A.inTotal && to > A.outTotal && ti - to === A.inTotal - A.outTotal) { A.state = 'check'; A.issues.push({ t: `The statement prints ${say(ti)} in and ${say(to)} out, the lines give ${say(A.inTotal)} in and ${say(A.outTotal)} out. Lines worth ${say(ti - A.inTotal)} on each side are missing or misread.` }); } }
+  if (A.sideOpen) A.issues.push({ t: 'A minus on this card can mean a charge or a payment, and the page does not say which. Compare one line with the PDF.' });
   if (A.rows.some(r => !r.date)) { A.issues.push({ t: G.rows.some(r => r.missingSale) ? 'Check the sale date on each line marked “no date”.' : 'Some dates have no year in this file.' }); if (A.state === 'proven') A.state = 'check'; }
   { const I = ins.filter(v => v), O = outs.filter(v => v); if (A.state === 'adds' && I.length === 1 && O.length === 1 && I[0] !== A.inTotal && O[0] !== A.outTotal && I[0] - O[0] === A.inTotal - A.outTotal) { A.state = 'check'; A.issues.push({ t: `The statement prints ${say(I[0])} in and ${say(O[0])} out, the lines give ${say(A.inTotal)} in and ${say(A.outTotal)} out. Lines worth ${say(I[0] - A.inTotal)} on each side are missing or misread.` }); } }
   { const off = A.rows.map((r, i) => [r, i]).filter(([r]) => r.date).map(([r, i]) => { return [i, offDate(r.date, x.ctx.start, x.ctx.end, A.rows.map(r => r.date))]; }).filter(z => z[1]);
@@ -1058,7 +1067,7 @@ function printedCurrency(file,res) {
       const evidence = row ? amount && !row.text.includes(item.s.trim()) &&
         (value === Math.abs(row.amount) || value === Math.abs(row.balance)) :
         (label || heading || amount && (item.y < first || beside)) && !description;
-      if (!evidence || /\b(exchange|rate|foreign)\b/i.test(t)) {
+      if (!evidence || /\b(exchange|rate|foreign|original)\b/i.test(t)) {
         ignored.add(item);
         if (description) inDescription = true;
         continue;
@@ -1113,7 +1122,9 @@ function recheck(e) {
   const pages = e.res.missingPages && e.res.missingPages.length, wrong = a.rows.map(r => r.date ? S.offDate(r.date, e.res.start, e.res.end, a.rows.map(r => r.date)) && `The date ${nice(r.date)} of “${r.text.slice(0, 40)}” ${S.offDate(r.date, e.res.start, e.res.end, a.rows.map(r => r.date))}.` : 'A date is missing.').filter(Boolean), dates = !wrong.length && !e.res.ambiguous;
   if (e.res.ambiguous) a.issues.push({ t: 'The dates can be read as day-month or month-day. Choose one.', order: true }); else if (!dates) a.issues.push({ t: wrong[0] });
   if (a.yearOpen) a.issues.push({ t: 'The year of these payments is not certain. This statement prints dates of two different years.' });
-  a.state = S.checkTurns(a) && S.checkSummary(a) && !a.rows.some(wrongSign) && !bad && closed && dates && !against.length && (!pages || e.edits) ? (!pages && !a.derived && !a.nameless && !a.yearOpen && (n || totals || !a.rows.length) ? 'proven' : 'adds') : 'check';
+  const sideOpen = a.sideOpen && e.original.rows.every((r, i) => !a.rows[i] || a.rows[i].amount === r.amount);      // no amount was touched yet
+  if (sideOpen) a.issues.push({ t: 'A minus on this card can mean a charge or a payment, and the page does not say which. Compare one line with the PDF.' });
+  a.state = !sideOpen && S.checkTurns(a) && S.checkSummary(a) && !a.rows.some(wrongSign) && !bad && closed && dates && !against.length && (!pages || e.edits) ? (!pages && !a.derived && !a.nameless && !a.yearOpen && (n || totals || !a.rows.length) ? 'proven' : 'adds') : 'check';
   return e;
 }
 const same = (a, b) => { const t = e => e.a.rows.map(r => r.date + r.amount + r.text.replace(/\s/g, '')).sort().join(); return t(a) === t(b); };
