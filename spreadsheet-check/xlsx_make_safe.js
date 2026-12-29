@@ -461,6 +461,20 @@ const nameWord = n => new RegExp(`(?<![\\w.\\\\])${n.replace(/[.*+?^${}()|[\]\\]
 const CELL_FORMULA = /<((?:[\w.-]+:)?f)(\s(?:[^>"']|"[^"]*"|'[^']*')*?)?(?:\/>|>([\s\S]*?)<\/\1\s*>)/g;
 
 // Repairs what the removal left hanging. Values stay; a formula that lost its source becomes its last value.
+const CELL = /<((?:[\w.-]+:)?c)(\s(?:[^>"']|"[^"]*"|'[^']*')*?)?(?:\/>|>([\s\S]*?)<\/\1\s*>)/g;
+// The cells whose formula is gone in the cleaned workbook: where, what stood there, and the value that stays. Shown to the person before the download.
+export function frozenCells(before, parts) {
+  const names = new Map(), rels = before.get('xl/_rels/workbook.xml.rels') || '', to = new Map(tagsIn(rels, new Set(['relationship'])).map(([, a]) => [a.id, resolveRelTarget('xl/_rels/workbook.xml.rels', (a.target || '').trim()).toLowerCase()]));
+  for (const [, a] of tagsIn(before.get('xl/workbook.xml') || '', new Set(['sheet']))) names.set(to.get(relIdOf(a)), plain(a.name || ''));
+  const cells = t => new Map([...t.matchAll(CELL)].map(m => { const f = [...(m[3] || '').matchAll(CELL_FORMULA)][0], a = attributes(m[2] || ''); return [a.r, { f: !!f, text: f ? plain(f[3] || '') : '', v: a.t === 's' ? '' : plain(((m[3] || '').match(/<(?:[\w.-]+:)?v\b[^>]*>([\s\S]*?)<\//) || [])[1] || '') }]; }));
+  const out = [];
+  for (const p of parts) {
+    const n = p.name.toLowerCase(); if (!/(^|\/)worksheets\/[^/]+\.xml$/.test(n) || !before.has(n)) continue;
+    const now = cells(dec(p.data)); for (const [r, c] of cells(before.get(n))) if (c.f && !(now.get(r) || {}).f) out.push({ sheet: names.get(n) || p.name, cell: r, formula: c.text, value: c.v });
+  }
+  return out;
+}
+
 function keepWhole(parts, before) {
   const at = n => parts.find(p => p.name.toLowerCase() === n);
   const get = p => dec(p.data), set = (p, t) => { p.data = encUtf8(t); };
@@ -742,6 +756,7 @@ export function makeSafeXlsxSync(bytes) {
     };
   }
 
+  const frozen = changedAnything ? frozenCells(decodedXml, outParts) : [];
   const removed = {};
   for (const [k, set] of Object.entries(removedMap)) if (set.size) removed[k] = [...set];
   const changed = Object.keys(removed).length > 0;
@@ -754,6 +769,7 @@ export function makeSafeXlsxSync(bytes) {
       ? 'Removed ' + Object.keys(removed).map(k => TEXT[k] || k).join('; ') + ' — re-checked clean.'
       : 'Nothing risky found; workbook already passes all checks.',
     removed,
+    frozen,
     outParts,
     cleanedBytes,
     postCheck,

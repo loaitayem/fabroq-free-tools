@@ -20,7 +20,7 @@ const trim = root => requestAnimationFrame(() => root.querySelectorAll('.slip').
 {
   const rows = [[0, 1, 2, 4, 5, 6, 7, 8], [0, 1, 3, 4, 5, 7, 10, 14], [1, 6, 7, 9, 10, 11, 13, 16]], l = SAMPLE.rows.map(r => ({ id: r[0], amount: r[2] })), box = el('div', 'rows');
   rows.forEach((r, i) => { const s = strip(r.map(k => l[k]), x => r.every(() => rows.every(q => q.some(k => l[k] === x)))); [...s.children].forEach((c, k) => c.style.animationDelay = `${.15 + i * .25 + k * .05}s`); box.append(s) });
-  $('hook').append(el('div', 'ruler', el('span', '', 'An example: one sum, three different sets of invoices'), el('b', '', '5,434.15')), box); trim($('hook'));
+  $('hook').append(el('div', 'ruler', el('span', '', 'An example: one sum, and three of the five sets of invoices that fit'), el('b', '', '5,434.15')), box); trim($('hook'));
 }
 
 let read = null, at = null, dayFirst, pins = new Map(), mark, worker = null, turn = 0, last = null, timer = 0, fileName = '';
