@@ -1,6 +1,6 @@
 /* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { check } from './check.js';
-import { guess, look, leftOut, split, cell } from './guess.js';
+import { guess, look, leftOut, split, cell, blank } from './guess.js';
 const $ = id => document.getElementById(id), out = $('out'), list = $('list');
 const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
 const MONTHS = 'January February March April May June July August September October November December'.split(' ');
@@ -27,6 +27,7 @@ function fillColumns(names, chosen) {
 }
 function read() {
   if (!list.value.trim()) { $('settings').hidden = true; say('Paste your invoice list first, or open a file.'); return; }
+  if (blank(list.value)) { $('settings').hidden = true; say('The list is empty: it holds only separators.'); return; }
   const g = guess(list.value);
   fillColumns(g.names, g);
   $('separator').value = g.separator; $('dateOrder').value = g.dateOrder; $('decimalSign').value = g.decimalSign;
