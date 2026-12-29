@@ -8,7 +8,7 @@ const query = new URLSearchParams(location.search)
 const whole = (name, most) => { const v = query.get(name); return /^\d{1,6}$/.test(v || '') && +v >= 1 && +v <= most ? +v : 0 }
 const goal = whole('s', 99)
 const given = whole('b', 99999), dayOfLink = whole('d', 99999), DAYS = 100000
-let boards = given, first = given > 0, day = 0
+let boards = given, fresh = !given, day = 0 // a friend's board stays for a rematch, until a new round is asked for
 // Day 1 is December 25, 2026, by the clock of the player. A link carries its day, so a friend in another country gets the same letters.
 const today = () => { const n = new Date(Date.now()); return Math.max(1, Math.round((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(2026, 11, 24)) / 864e5)) }
 const played = () => { try { const [d, s] = (localStorage.getItem('harf-day') || '').split(':'); return +d === today() && /^\d+$/.test(s) ? +s : -1 } catch { return -1 } }
@@ -45,7 +45,7 @@ function tick () {
 }
 function start (number) {
   day = number
-  if (day) boards = DAYS + day; else { boards = first ? given : 1 + Math.floor(Math.random() * 99999); first = false }
+  if (day) boards = DAYS + day; else boards = fresh ? 1 + Math.floor(Math.random() * 99999) : given
   score = 0; round = 0; $('score').textContent = 0; $('say').textContent = ''; $('told').textContent = ''
   endAt = Date.now() + SECONDS * 1000; hideShot(); show('play'); deal(); tick(); timer = setInterval(tick, 100)
 }
@@ -54,9 +54,9 @@ function finish () {
   let best = 0; try { best = +localStorage.getItem('harf-best') || 0; if (score > best) localStorage.setItem('harf-best', score) } catch { /* private window: no best score */ }
   if (day === today() && played() < 0) try { localStorage.setItem('harf-day', `${day}:${score}`) } catch { /* private window: the day can be played again */ }
   $('done').hidden = !day || day !== today()
-  const rival = day === dayOfLink ? goal : 0
+  const rival = (day ? day === dayOfLink : !fresh) ? goal : 0; $('fresh').hidden = !!day || fresh
   $('final').textContent = score
-  $('note').textContent = rival && score > rival ? `فزتوا بالتحدي! نتيجة صاحبكم كانت ${rival}` : rival && score === rival ? (day ? 'تعادل!' : 'تعادل! كمان جولة؟') : rival ? (day ? `نتيجة صاحبكم ${rival}.` : `نتيجة صاحبكم ${rival}. جربوا مرة ثانية.`) : best && score > best ? 'أحسن نتيجة لكم لحد الآن!' : best ? `أحسن نتيجة لكم: ${best}` : ''
+  $('note').textContent = rival && score > rival ? `فزتوا بالتحدي! نتيجة صاحبكم كانت ${rival}` : rival && score === rival ? (day ? 'تعادل!' : 'تعادل! كمان جولة؟') : rival ? (day ? `نتيجة صاحبكم ${rival}.` : `نتيجة صاحبكم ${rival}. جربوا مرة ثانية.`) : best && score > best ? 'أحسن نتيجة جبتوها لحد الآن!' : best ? `أحسن نتيجة جبتوها: ${best}` : ''
   show('end')
   // Time ran out while a finger was still tapping: for a moment that tap opens nothing here.
   const screen = $('end').style; screen.pointerEvents = 'none'; setTimeout(() => { screen.pointerEvents = '' }, 700)
@@ -115,4 +115,4 @@ function daily () {
   if (goal && mine() >= 0) $('dare').textContent = `نتيجة صاحبكم بتحدي اليوم: ${goal}`
 }
 daily(); addEventListener('pageshow', daily); document.addEventListener('visibilitychange', daily)
-$('go').onclick = begin; $('demo').onclick = begin; $('again').onclick = () => start(0); $('daily').onclick = () => start(today()); $('send').onclick = send; $('pic').onclick = save
+$('go').onclick = begin; $('demo').onclick = begin; $('again').onclick = () => start(0); $('fresh').onclick = () => { fresh = true; start(0) }; $('daily').onclick = () => start(today()); $('send').onclick = send; $('pic').onclick = save

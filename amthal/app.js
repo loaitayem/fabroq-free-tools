@@ -32,7 +32,7 @@ const $ = id => document.getElementById(id)
 const query = new URLSearchParams(location.search)
 const whole = (name, most) => { const v = query.get(name); return /^\d{1,6}$/.test(v || '') && +v >= 1 && +v <= most ? +v : 0 }
 const goal = whole('s', 24)
-let boards = whole('b', 99999), first = boards > 0
+let boards = whole('b', 99999), fresh = !boards // a friend's board stays for a rematch, until a new round is asked for
 let next, score, round, endAt, timer, locked, odd, missed
 
 const random = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
@@ -64,21 +64,22 @@ function tick () {
   if (!left) finish()
 }
 function start () {
-  if (!first) boards = 1 + Math.floor(Math.random() * 99999)
-  first = false; score = 0; round = 0; missed = -1; $('score').textContent = 0; $('say').textContent = ''; $('told').textContent = ''
+  if (fresh) boards = 1 + Math.floor(Math.random() * 99999)
+  score = 0; round = 0; missed = -1; $('score').textContent = 0; $('say').textContent = ''; $('told').textContent = ''
   endAt = Date.now() + SECONDS * 1000; hideShot(); show('play'); deal(); tick(); timer = setInterval(tick, 100)
 }
 function finish () {
   clearInterval(timer); clearTimeout(next); locked = true
   let best = 0; try { best = +localStorage.getItem('amthal-best') || 0; if (score > best) localStorage.setItem('amthal-best', score) } catch { /* private window: no best score */ }
+  const rival = fresh ? 0 : goal; $('fresh').hidden = fresh
   $('final').textContent = score
-  $('note').textContent = goal && score > goal ? `فزتوا بالتحدي! نتيجة صاحبكم كانت ${goal}` : goal && score === goal ? 'تعادل! كمان جولة؟' : goal ? `نتيجة صاحبكم ${goal}. جربوا مرة ثانية.` : best && score > best ? 'أحسن نتيجة لكم لحد الآن!' : best ? `أحسن نتيجة لكم: ${best}` : ''
+  $('note').textContent = rival && score > rival ? `فزتوا بالتحدي! نتيجة صاحبكم كانت ${rival}` : rival && score === rival ? 'تعادل! كمان جولة؟' : rival ? `نتيجة صاحبكم ${rival}. جربوا مرة ثانية.` : best && score > best ? 'أحسن نتيجة جبتوها لحد الآن!' : best ? `أحسن نتيجة جبتوها: ${best}` : ''
   show('end')
   // Time ran out while a finger was still tapping: for a moment that tap opens nothing here.
   const screen = $('end').style; screen.pointerEvents = 'none'; setTimeout(() => { screen.pointerEvents = '' }, 700)
 }
 const link = () => `${PAGE}?s=${score}&b=${boards}`
-const words = () => score ? `كمّلوا المثل 😄 نتيجتي ${score} في 45 ثانية. مين بيجيب أكثر؟` : 'كمّلوا المثل 😄 مين بيعرف أمثال أكثر؟'
+const words = () => score === DATA.length ? `كمّلوا المثل 😄 جبت ${score} من ${score}. مين بقدر يجيب زيّي؟` : score ? `كمّلوا المثل 😄 نتيجتي ${score} في 45 ثانية. مين بيجيب أكثر؟` : 'كمّلوا المثل 😄 مين بيعرف أمثال أكثر؟'
 async function send () {
   const url = score ? link() : PAGE
   if (navigator.share) { try { await navigator.share({ text: words(), url }); return } catch (e) { if (e.name === 'AbortError') return } }
@@ -99,7 +100,7 @@ function picture () {
   line('كمّلوا المثل', 330, 120, '#fffef9')
   line(b.ask + '...', 530, 68, '#c6f78a')
   b.list.forEach((text, i) => { const y = 640 + i * 176; g.fillStyle = '#fffef9'; g.beginPath(); g.roundRect ? g.roundRect(120, y, 840, 150, 40) : g.rect(120, y, 840, 150); g.fill(); line(text, y + 78, 58, '#142b28', 700) })
-  line('عدد الأمثال اللي كمّلتها في 45 ثانية', 1270, 52, '#cfe3db', 600); line(String(score), 1410, 210, '#c6f78a'); line('مين بيجيب أكثر؟', 1555, 72, '#fffef9')
+  line('عدد الأمثال اللي كمّلتها في 45 ثانية', 1270, 52, '#cfe3db', 600); line(String(score), 1410, 210, '#c6f78a'); line(score === DATA.length ? 'مين بقدر يجيب زيّي؟' : 'مين بيجيب أكثر؟', 1555, 72, '#fffef9')
   g.direction = 'ltr'; line('@fabroq.arabic', 1680, 56, '#c6f78a', 700); line(PAGE.slice(8, -1), 1760, 34, '#cfe3db', 500)
   return new Promise(resolve => c.toBlob(resolve, 'image/png'))
 }
@@ -116,5 +117,5 @@ async function save () {
   $('told').textContent = 'انحفظت الصورة بمجلد التنزيلات على جهازكم.'
 }
 draw($('demo'), { list: ['وارتاحت الكنبة', 'العب يا فار', 'مين أكل السمكة؟'] }, 'span')
-if (goal) { $('dare').hidden = false; $('dare').textContent = `وصلكم تحدي بنتيجة ${goal}. بتقدروا تجيبوا أكثر؟` }
-$('go').onclick = start; $('demo').onclick = start; $('again').onclick = start; $('send').onclick = send; $('pic').onclick = save
+if (goal) { $('dare').hidden = false; $('dare').textContent = `وصلكم تحدي بنتيجة ${goal}. بتقدروا تجيبوا ${goal < DATA.length ? 'أكثر' : 'زيّه'}؟` }
+$('go').onclick = start; $('demo').onclick = start; $('again').onclick = start; $('fresh').onclick = () => { fresh = true; start() }; $('send').onclick = send; $('pic').onclick = save
