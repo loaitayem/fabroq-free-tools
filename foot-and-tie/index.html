@@ -731,7 +731,7 @@ const Ask = (() => {
     const out = [], seen = new Set(), count = {}; for (const a of book.accounts) count[title(a)] = (count[title(a)] || 0) + 1;
     for (const a of book.accounts) {
       const where = title(a) + (count[title(a)] > 1 ? ` (${a.currency})` : ''), key = a.key;
-      for (const f of a.findings) if (f.kind === 'missing') {
+      for (const f of a.findings) if (f.kind === 'missing' && f.e.sure && f.e.link.prev.sure) {          // a gap counts only between two printed periods
         if (f.months && f.months.length) f.months.forEach(m => out.push({ key, where, text: 'The statement for ' + B.monthName(m) }));
         else { const m = /^([A-Z][a-z]{2} \d+, \d{4} to [A-Z][a-z]{2} \d+, \d{4}) is missing/.exec(f.text); if (m) out.push({ key, where, text: 'The statement that covers ' + m[1] }); }
       }
