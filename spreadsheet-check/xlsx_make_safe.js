@@ -460,7 +460,62 @@ const tagsIn = (t, want) => {
 const nameWord = n => new RegExp(`(?<![\\w.\\\\])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w.(])`, 'i');
 const CELL_FORMULA = /<((?:[\w.-]+:)?f)(\s(?:[^>"']|"[^"]*"|'[^']*')*?)?(?:\/>|>([\s\S]*?)<\/\1\s*>)/g;
 
-// Repairs what the removal left hanging. Values stay; a formula that lost its source becomes its last value.
+// Compare worksheet formulas before and after cleaning.
+const CELL = /<((?:[\w.-]+:)?c)(\s(?:[^>"']|"[^"]*"|'[^']*')*?)?(?:\/>|>([\s\S]*?)<\/\1\s*>)/g;
+const ROW = /<((?:[\w.-]+:)?row)\b((?:[^>"']|"[^"]*"|'[^']*')*?)(?:\/>|>([\s\S]*?)<\/\1\s*>)/g;
+function worksheetNames(before) {
+  const relPath = 'xl/_rels/workbook.xml.rels';
+  const targets = new Map();
+  for (const [, a] of tagsIn(before.get(relPath) || '', new Set(['relationship']))) {
+    if (/\/worksheet$/i.test(a.type || '')) targets.set(a.id, resolveRelTarget(relPath, a.target).toLowerCase());
+  }
+  const names = new Map();
+  for (const [, a] of tagsIn(before.get('xl/workbook.xml') || '', new Set(['sheet']))) {
+    const target = targets.get(relIdOf(a));
+    if (target) names.set(target, a.name);
+  }
+  return names;
+}
+
+function cellFormulas(t) {
+  const formulas = new Map();
+  let row = 0;
+  for (const [, , attrs, body] of t.matchAll(ROW)) {
+    row = Number(attributes(attrs).r) || row + 1;
+    let col = 0;
+    for (const [, , fields, content = ''] of (body || '').matchAll(CELL)) {
+      const a = attributes(fields || '');
+      let ref = a.r;
+      if (ref) {
+        col = 0;
+        for (const ch of ref.toUpperCase().match(/^[A-Z]+/)?.[0] || '') col = col * 26 + ch.charCodeAt(0) - 64;
+      } else {
+        ref = String(row);
+        for (let i = ++col; i > 0; i = Math.floor((i - 1) / 26)) ref = String.fromCharCode(65 + (i - 1) % 26) + ref;
+      }
+      const f = content.matchAll(CELL_FORMULA).next().value;
+      if (!f) continue;
+      const v = content.match(/<((?:[\w.-]+:)?v)\b[^>]*>([\s\S]*?)<\/\1\s*>/);
+      formulas.set(ref, { formula: plain(f[3] || ''), value: a.t === 's' ? '' : plain(v?.[2] || ''), hasValue: !!v?.[2] });
+    }
+  }
+  return formulas;
+}
+
+export function frozenCells(before, parts) {
+  const names = worksheetNames(before), out = [];
+  for (const p of parts) {
+    const n = p.name.toLowerCase();
+    if (!before.has(n) || (!names.has(n) && !/(^|\/)worksheets\/[^/]+\.xml$/i.test(n))) continue;
+    const now = cellFormulas(dec(p.data));
+    for (const [cell, info] of cellFormulas(before.get(n))) {
+      if (!now.has(cell)) out.push({ sheet: names.get(n) || p.name, cell, ...info });
+    }
+  }
+  return out;
+}
+
+// Repair references left behind by removal.
 function keepWhole(parts, before) {
   const at = n => parts.find(p => p.name.toLowerCase() === n);
   const get = p => dec(p.data), set = (p, t) => { p.data = encUtf8(t); };
@@ -502,7 +557,8 @@ function keepWhole(parts, before) {
 
   // A formula that shared its text with a removed one, or uses a removed name, keeps its value only
   const gone = lostNames.filter(Boolean).map(nameWord);
-  for (const p of parts.filter(p => /(^|\/)worksheets\/[^/]+\.xml$/i.test(p.name))) {
+  const worksheets = worksheetNames(before);
+  for (const p of parts.filter(p => worksheets.has(p.name.toLowerCase()) || /(^|\/)worksheets\/[^/]+\.xml$/i.test(p.name))) {
     const t = get(p), owners = new Set(), lost = (f, text) => text && gone.some(g => g.test(plain(text).replace(/"(?:[^"]|"")*"/g, '""')));
     for (const m of t.matchAll(CELL_FORMULA)) {
       const a = attributes(m[2] || '');
@@ -742,6 +798,7 @@ export function makeSafeXlsxSync(bytes) {
     };
   }
 
+  const frozen = changedAnything ? frozenCells(decodedXml, outParts) : [];
   const removed = {};
   for (const [k, set] of Object.entries(removedMap)) if (set.size) removed[k] = [...set];
   const changed = Object.keys(removed).length > 0;
@@ -754,6 +811,7 @@ export function makeSafeXlsxSync(bytes) {
       ? 'Removed ' + Object.keys(removed).map(k => TEXT[k] || k).join('; ') + ' — re-checked clean.'
       : 'Nothing risky found; workbook already passes all checks.',
     removed,
+    frozen,
     outParts,
     cleanedBytes,
     postCheck,
