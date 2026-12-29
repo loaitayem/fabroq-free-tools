@@ -56,14 +56,16 @@ test('E09 extension alone cannot make a PDF',async()=>assert.match(headline(awai
 test('E10 same bytes, different names',async()=>{
   const a=await mock([page(exposed)]),b=await mock([page(exposed)],file(bytes,'copy.pdf'));
   const diff=compare(a,b);assert.equal(diff.same,true);
-  assert.equal(diff.rows[0].change,'Still exposed');
+  assert.match(diff.rows[0].change,/^Original: (\d+ exposed words?)\. Second file: \1\.$/);assert.match(record(b,a),/Both files have identical contents/);
 });
 test('E11 missing, added, unread, fixed and new pages',async()=>{
   const a=await mock([exposed,exposed,clean,exposed,exposed].map(v=>page(v)));
   const b=await mock([clean,exposed,exposed,picture].map(v=>page(v)),file('%PDF-1.7\n%second'));
   const diff=compare(a,b);
-  assert.deepEqual(diff.rows.map(x=>x.change),['Fixed','Still exposed','New','Cannot compare','Page missing']);
-  assert.equal(compare(b,a).rows[4].change,'Page added');
+  const W=/\d+ exposed words?/.exec(diff.rows[0].change)[0], N='None found';
+  assert.deepEqual(diff.rows.map(x=>x.change),[[W,N],[W,W],[N,W],[W,'Check incomplete'],[W,'No page at this number']].map(([x,y])=>`Original: ${x}. Second file: ${y}.`));
+  assert.equal(compare(b,a).rows[4].change,`Original: No page at this number. Second file: ${W}.`);
+  assert.match(record(b,a),/We compare page numbers\. If pages moved/);
 });
 test('E12 save only metadata, fixed phrases, counts and page numbers',async()=>{
   const a=await mock([page(exposed),page(picture)]),s=record(a);

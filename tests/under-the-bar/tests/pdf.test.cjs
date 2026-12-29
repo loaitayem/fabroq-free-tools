@@ -81,7 +81,15 @@ test('The handoff pair reproduces the three changes and unread page 7',async t=>
   assert.equal(headline(a),'12 of 12 pages checked');
   assert.equal(headline(b),'11 of 12 pages checked, page 7 could not be read');
   const changes=require('../tool/report.js').compare(a,b).rows.map(row=>row.change);
-  assert.deepEqual(changes.slice(0,3),['Fixed','Still exposed','New']);
-  assert.equal(changes[6],'Cannot compare');
+  assert.deepEqual(changes.slice(0,3),['Original: 2 exposed words. Second file: None found.','Original: 2 exposed words. Second file: 2 exposed words.','Original: None found. Second file: 2 exposed words.']);
+  assert.equal(changes[6],'Original: None found. Second file: Check incomplete.');
   assert.doesNotMatch(record(b,a),/Cedar|Finch/);
+});
+test('two pages that only changed places are not called repaired',async()=>{
+  const x={draw:text+' '+bar}, y={draw:text.replace('Cedar Finch','Oak Road')};
+  const a=await review(pdf([x,y]),canvas), b=await review(pdf([y,x]),canvas);
+  const {compare,record}=require('../tool/report.js'), saved=record(b,a);
+  assert.deepEqual(compare(a,b).rows.map(p=>[p.left.count,p.right.count]),[[2,0],[0,2]]);
+  assert.doesNotMatch(saved,/\b(Fixed|New)\b|Cedar|Finch|Oak Road/);assert.match(saved,/If pages moved/);
+  await close(a.doc);await close(b.doc);
 });

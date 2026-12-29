@@ -5,7 +5,7 @@
 <meta name="copyright" content="© 2026 FABROQ LLC">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self'; worker-src blob:; connect-src 'none'; img-src blob: data:; font-src blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Open a PDF with black bars on it and see which bars still have words under them, and which pages nobody could check. Then compare the corrected file. Your file stays on your computer.">
+<meta name="description" content="Open a PDF with black bars on it. We show the words we find under them and flag any pages we can’t fully check. Your PDF stays on your device.">
 <title>Check a redacted PDF: is the text still under the black bars?</title>
 <!-- share -->
 <link rel="canonical" href="https://loaitayem.github.io/fabroq-free-tools/under-the-bar/">
@@ -33,10 +33,10 @@
   <section id="intro">
     <div>
       <h1>Is it really <span class="cover">blacked out?</span></h1>
-      <p class="lead">A black bar on a PDF is often only drawn on top. Open the file here, and see which bars still have words under them and which pages nobody could check.</p>
+      <p class="lead">A black bar can hide words without removing them. We’ll show you what we find and flag any pages we can’t fully check.</p>
       <label class="button primary" for="f"><input class="picker" id="f" type="file" accept=".pdf,application/pdf">Open a PDF</label>
-      <span class="drop-hint">or drop it on this page</span>
-      <button id="try" class="plain">Nothing at hand? Try a letter with four bars</button>
+      <span class="drop-hint">or drop it on this page</span><p class="stay">Your PDF stays on this device.</p>
+      <button id="try" class="plain">Try a sample letter with four black bars</button>
     </div>
     <div class="letter" aria-hidden="true">My name is <span class="redacted">Nora Winslade</span><br>and I rent the flat at<br><span class="redacted address">14 Harbour Lane</span>.</div>
   </section>

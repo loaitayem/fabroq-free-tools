@@ -58,21 +58,23 @@
     return 'Could not be read. '+p.reason+(p.count ? ' Also found '+words+'.' : '');
   }
 
+  // One page of one file in a few words. Both facts stay when words were found and the check is incomplete.
+  const brief = p => !p ? 'No page at this number' : p.state==='unread'
+    ? (p.count ? plural(p.count,'exposed word')+'. Check incomplete' : 'Check incomplete')
+    : p.count ? plural(p.count,'exposed word') : 'None found';
   const rank = p => ({unread:0,exposed:1,clear:2})[p?.state] ?? 3;
   const ordered = r => [...r.pages].sort((a,b)=>rank(a)-rank(b)||a.n-b.n);
   function compare(a,b) {
     const same = !!a.hash && a.hash === b.hash;
     const rows = Array.from({length:Math.max(a.pages.length,b.pages.length)},(_,i)=>{
       const left=a.pages[i],right=b.pages[i];
-      const change = a.error || b.error ? 'Cannot compare'
-        : !left ? 'Page added' : !right ? 'Page missing'
-        : left.state==='unread' || right.state==='unread' ? 'Cannot compare'
-        : left.count ? right.count ? 'Still exposed' : 'Fixed'
-        : right.count ? 'New' : 'No change';
-      return {n:i+1,left,right,change};
+      // What each file showed at this number. No verdict: pages can move between two files.
+      return {n:i+1,left,right,change:'Original: '+brief(left)+'. Second file: '+brief(right)+'.'};
     });
     return {same,rows};
   }
+
+  const PAIRS = 'We compare page numbers. If pages moved, the two results may describe different pages.';
 
   // Both print and save use this projection. No page previews, free-text
   // exceptions, annotation contents or word lists are serialized.
@@ -88,8 +90,7 @@
     lines.push(...section(r));
     if (original) {
       const {rows,same}=compare(original,r);
-      lines.push('', 'Comparison by page number', same ? 'Same file contents.' : 'Check that the pages are in the same order.',
-        'Fixed means the second check found no exposed words on that page.',
+      lines.push('', 'Comparison by page number', same ? 'Both files have identical contents.' : PAIRS,
         ...rows.map(x=>'Page '+x.n+'    '+x.change));
     }
     return lines.join('\n')+'\n';
@@ -142,7 +143,7 @@
     return report;
   }
 
-  const api={scan,classify,headline,status,ordered,compare,record};
+  const api={scan,classify,headline,status,brief,ordered,compare,record,PAIRS};
   if (typeof module!=='undefined') module.exports=api;
   else globalThis.PageReport=api;
 })();

@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const {review,open,close,sample}=PDFCheck;
-const {compare,headline,status,record}=PageReport;
+const {compare,headline,status,brief,record,PAIRS}=PageReport;
 const {readPage,flatten,picturePdf}=BarReader;
 const $=id=>document.getElementById(id);
 const out=$('out'), results=$('results'), paper=$('paper'), progress=$('progress');
@@ -62,7 +62,9 @@ function showDetail(cell,p,label) {
   const d=p?.detail;
   if (!d || !(d.bars.length||d.quiet.length||d.panels.length||d.marks.length)) return;
   const box=el('details',null,'review');
-  box.append(el('summary','See the words'+(label==='PDF'?'':' · '+label)));
+  const say=el('summary'), words=()=>{say.textContent=(box.open?'Hide':'Show')+' recovered details'+(label==='PDF'?'':' · '+label);};
+  box.open=!!p.sample; words(); box.ontoggle=words;
+  box.append(say);
   if (d.bars.length) {
     const row=el('div',null,'page'), side=el('div',null,null,el('h3','Under the bars'),findings(d.bars));
     if (d.look) {
@@ -82,37 +84,40 @@ function showDetail(cell,p,label) {
 }
 
 // Every page as a small sheet, in the order of the file. What needs a look stands below, unread pages first.
-const label=(p,change)=>!p?'No page':change&&change!=='No change'?change:p.state==='unread'?'Not read':p.count?p.count+(p.count===1?' word':' words'):'Nothing found';
-const tone=(p,change)=>!p||p.state==='unread'?'unread':p.count?'exposed':change==='Fixed'?'fixed':'clear';
+const tone=p=>!p||p.state==='unread'?'unread':p.count?'exposed':'clear';
+const stop=t=>/[.]$/.test(t)?t:t+'.';
 function sheets(r,a) {
   const rows=(a?compare(a,r).rows:r.pages.map(p=>({n:p.n,right:p}))), list=el('ol',null,'sheets'), looks=[];
   for(const {n,left,right,change} of rows) {
-    const p=right||left, needs=tone(right,change)!=='clear'||!!left?.count||left?.state==='unread';
-    const face=el('span',null,'face');
-    if(p?.detail?.small&&right) { const i=el('img'); i.src=p.detail.small; i.alt=''; face.append(i); }
-    const inside=[face,el('b',String(n)),el('span',label(right,change),'say')], item=el('li',null,tone(right,change));
-    if(needs) { const link=el('a',null,null,...inside); link.href='#p'+n; link.setAttribute('aria-label','Page '+n+': '+label(right,change)); item.append(link); looks.push({n,left,right,change}); }
-    else item.append(...inside);
+    const face=el('span',null,'face'), cleared=a&&left?.count&&right&&!right.count&&right.state!=='unread';
+    if(right?.detail?.small) { const i=el('img'); i.src=right.detail.small; i.alt=''; face.append(i); }
+    const inside=[face,el('b',String(n)),el('span',brief(right),'say')];
+    if(a) inside.push(el('small','Original: '+brief(left).replace(/^N/,'n').replace(/^C/,'c')));
+    const item=el('li',null,tone(right)+(cleared?' cleared':''));
+    if(tone(right)!=='clear'||tone(left||right)!=='clear') {
+      const link=el('a',null,null,...inside); link.href='#p'+n;
+      link.setAttribute('aria-label','Page '+n+'. '+(change||stop(brief(right))));
+      item.append(link); looks.push({n,left,right});
+    } else item.append(...inside);
     list.append(item);
   }
   return {list,looks:looks.sort((x,y)=>order(x)-order(y)||x.n-y.n)};
 }
 const order=x=>x.right?.state==='unread'?0:x.right?.count?1:x.left?.state==='unread'||!x.right?2:3;
-function look({n,left,right,change},a,first) {
-  const box=el('article',null,'look '+tone(right,change)); box.id='p'+n; box.tabIndex=-1;
-  box.append(el('h3','Page '+n), el('p',(change&&change!=='No change'?change+'. ':'')+status(right)+(/[.]$/.test(status(right))?'':'.'),'verdict'));
-  if(a&&left) box.append(el('p','In the original: '+status(left).replace(/^C/,'c')+(/[.]$/.test(status(left))?'':'.'),'hint'));
-  if(a) showDetail(box,right,'Second file'); else showDetail(box,right,'PDF');
-  if(a&&left?.count&&!right?.count) showDetail(box,left,'Original');
-  const d=box.querySelector?.('details'); if(d&&first) d.open=true;
+function look({n,left,right},a) {
+  const box=el('article',null,'look '+tone(right)); box.id='p'+n; box.tabIndex=-1;
+  box.append(el('h3','Page '+n), el('p',(a?'Second file: ':'')+stop(right?status(right):brief(right)),'verdict'));
+  if(a) box.append(el('p','Original: '+stop(left?status(left):brief(left)),'hint'));
+  showDetail(box,right,a?'Second file':'PDF');
+  if(a) showDetail(box,left,'Original');
   return box;
 }
 
-function copyBox(r) {
+function copyBox(r,second) {
   const button=el('button','Make a picture copy');
   const message=el('p');
   message.setAttribute('role','status');
-  const box=el('section',null,'copy',el('h2','Save a copy without selectable text'),
+  const box=el('section',null,'copy',el('h2',second?'Make a picture copy of the second file':'Make a picture copy'),
     el('p','Each page becomes a picture with the bars in place. Search and text selection will no longer work. Anything visible can still be read, including words showing through a bar.'));
   if (r.pages.some(p=>p.state==='unread'))
     box.append(el('p','Parts the reader missed may be missing from the copy. Check it against the original page by page.','alert'));
@@ -174,10 +179,10 @@ function show(r,a) {
   results.replaceChildren();
   const unread=r.pages.filter(p=>p.state==='unread');
   const count=r.pages.reduce((s,p)=>s+p.count,0);
-  if(!r.error) out.append(el('p',headline(r)+'.'+(count?' Anybody who gets the file can copy the exposed '+(count===1?'word':'words')+'.':''),'finding'));
+  if(!r.error) out.append(el('p',headline(r)+'.'+(count?' Someone who gets this PDF may be able to recover '+(count===1?'that word':'those words')+'.':''),'finding'));
   if(unread.length) {
     const p=unread[0];
-    out.append(el('p','Page '+p.n+' · '+p.reason+(unread.length>1?' The report lists unread pages first.':'')+
+    out.append(el('p','Page '+p.n+' · '+p.reason+(unread.length>1?' Pages that need a manual check come first in the details below.':'')+
       ' Check unread pages separately before sharing.','alert'));
   }
   if (r.error && !unread.length) out.append(el('p','Try another PDF. If the file is locked, use a copy you can open without a password.','alert'));
@@ -193,12 +198,12 @@ function show(r,a) {
   paper.textContent=canSave?record(r,a):'';
   if(!canSave && !r.error) out.append(el('p','This browser could not calculate the file’s SHA-256. A complete record is unavailable.','alert'));
   $('next-label').textContent=original?'Compare a corrected PDF':'Choose another PDF';
+  if(canSave) results.append(el('p','The record includes file names. Check them for private details before saving or printing. It leaves out the recovered words.','hint'));
   if(r.pages.length) {
     const {list,looks}=sheets(r,a);
+    if(a && !(a.hash&&r.hash===a.hash)) results.append(el('p',PAIRS,'pairs'));
     results.append(list);
-    if(a) results.append(el('p','Pages are compared by number. Fixed means that no hidden words were found on that page of the second file. Check that the right content is still there.','hint'));
-    let shown=0;
-    for(const x of looks) results.append(look(x,a,x.right?.count&&!shown++));
+    for(const x of looks) results.append(look(x,a));
   }
   for (const f of [a,r]) if(f?.old?.length||f?.past?.length) {
     const d=el('details',null,'more',el('summary','Earlier versions · '+f.name));
@@ -207,13 +212,12 @@ function show(r,a) {
     d.append(el('p','Up to 40 passages and 12 pictures are shown. Earlier page numbers can differ.','hint'));
     results.append(d);
   }
-  if(canSave) results.append(el('p','The record includes file names, sizes, dates, SHA-256 fingerprints and page results. It omits recovered words and pictures. Check file names for private details.','hint'));
-  if(!r.error) results.append(copyBox(r));
+  if(!r.error) results.append(copyBox(r,!!a));
   out.focus({preventScroll:true});
   out.scrollIntoView({block:'start'});
 }
 
-async function read(file) {
+async function read(file,example) {
   const id=++turn;
   release();
   const active=()=>turn===id;
@@ -231,6 +235,7 @@ async function read(file) {
   try {
     const r=await review(file,canvas,(n,total)=>{if(active())progress.textContent='Checking page '+n+' of '+total+'…';},active);
     if (!active()) {await close(r.doc);return;}
+    if(example) for(const p of r.pages) p.sample=true;
     const before=original;
     if (!original && !r.error && r.pages.length) original=r;
     current=r;
@@ -245,7 +250,7 @@ for (const input of [$('f'),$('next')]) input.onchange=e=>{
   e.target.value='';
   if(f) return read(f);
 };
-$('try').onclick=()=>read(sample());
+$('try').onclick=()=>read(sample(),true);
 $('print').onclick=()=>window.print();
 $('save').onclick=()=>download(new Blob([paper.textContent],{type:'text/plain;charset=utf-8'}),'redaction-review.txt');
 $('reset').onclick=()=>{

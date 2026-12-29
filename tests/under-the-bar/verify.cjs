@@ -58,8 +58,8 @@ async function verify(){
   assert.doesNotMatch(await copy.text(),/Winslade|Harbour|Viktor|\/Font\b/);
   await choose(ids.next,new File([copy],'copy.pdf'));
   assert.match(ids.out.textContent,/0 of 1 page checked/);
-  assert.match(ids.results.textContent,/Cannot compare/);
-  assert.doesNotMatch(ids.paper.textContent,/Page 1 +Fixed/);
+  assert.match(ids.results.textContent,/Second file: Could not be read/);
+  assert.doesNotMatch(ids.paper.textContent,/Fixed|\bNew\b/);
   ids.reset.click();
   assert.equal(ids.paper.textContent,'');
   assert.equal(ids.results.textContent,'');
@@ -70,7 +70,7 @@ async function verify(){
   await drop(b);
   assert.match(ids.out.textContent,/3 of 4 pages checked, page 4 could not be read/);
   const items=[...ids.results.descendants()].filter(e=>e.tag==='li'&&e.children[0]?.children?.length>=3||e.tag==='li'&&e.children.length>=3), parts=li=>(li.children.length>=3?li:li.children[0]).children;
-  assert.deepEqual(items.map(li=>[...parts(li)].slice(-2).map(x=>x.textContent)),[['1','Fixed'],['2','New'],['3','Still exposed'],['4','Page added']]);
+  assert.deepEqual(items.map(li=>[...parts(li)].slice(-2).map(x=>x.textContent)),[['None found','Original: 2 exposed words'],['2 exposed words','Original: none found'],['2 exposed words','Original: 2 exposed words'],['Check incomplete','Original: no page at this number']]);
   const looks=[...ids.results.descendants()].filter(e=>e.tag==='article');
   assert.deepEqual(looks.map(x=>x.children[0].textContent),['Page 4','Page 2','Page 3','Page 1']);
   ids.print.click();ids.save.click();
