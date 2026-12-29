@@ -38,7 +38,7 @@
 <p class="sub">Got an Excel file you did not expect? See what it carries before you open it — and if it carries macros, outside links or formulas that call the web, save a cleaned copy with your numbers kept, and a short report of what was removed. Everything runs in your browser; the file never leaves this computer.</p>
 <label class="drop" id="drop"><input id="f" type="file" accept=".xlsx,.xlsm,.xltx,.xltm"><strong>Choose an Excel file</strong><br><span class="note">or drop one here</span></label>
 <div id="out" role="status" aria-live="polite"></div>
-<p class="note">This is not a virus scanner. It names what it finds, or says that these checks found nothing. A cleaned copy is offered only when every part of the file could be read, the cleaned workbook remains internally consistent, and the result passes the same check with zero remaining findings. A formula that used a removed name or shared a removed formula becomes its last value. Files with a password, old .xls files and binary .xlsb workbooks stay closed to it.</p>
+<p class="note">This is not a virus scanner. It names what it finds, or says that these checks found nothing. A cleaned copy is offered only when every part of the file could be read, the cleaned workbook remains internally consistent, and the result passes the same check with zero remaining findings. When a formula is removed, the cell keeps its saved result. If there is no saved result, the cell will be blank. Files with a password, old .xls files and binary .xlsb workbooks stay closed to it.</p>
 <p class="note"><a href="../">More small free tools</a></p>
 <script type="module">
 import { checkXlsx, TEXT } from './xlsx_check.js';
@@ -98,6 +98,10 @@ function stemName(name) {
   return name.replace(/\.(xlsx|xlsm|xltx|xltm)$/i, '') || 'workbook';
 }
 
+function savedResult(c) {
+  if (c.hasValue === false) return ' — blank (no saved result)';
+  return c.value ? ' — saved result ' + c.value : '';
+}
 function formatStrippedReport(origName, origBytes, cleanedName, cleanedBytes, removed, frozen = []) {
   const entries = Object.entries(removed || {});
   const totalItems = entries.reduce((n, [, v]) => n + v.length, 0);
@@ -118,11 +122,14 @@ function formatStrippedReport(origName, origBytes, cleanedName, cleanedBytes, re
     lines.push('- ' + (TEXT[k] || k) + ' [' + k + '] (' + v.length + '):');
     for (const item of v) lines.push('    ' + item);
   }
-  if (frozen.length) { lines.push('', 'Cells that keep their last value and no longer calculate (' + frozen.length + '):'); for (const c of frozen) lines.push('    ' + c.sheet + '!' + c.cell + (c.value ? ' = ' + c.value : '') + (c.formula ? '   was =' + c.formula : '')); }
+  if (frozen.length) {
+    lines.push('', 'Cells that will stop updating (' + frozen.length + ')');
+    for (const c of frozen) lines.push('    ' + c.sheet + '!' + c.cell + savedResult(c) + (c.formula ? '   was =' + c.formula : ''));
+  }
   lines.push('');
   lines.push('Notes:');
-  lines.push('- Ordinary numbers, text, styles, sheets and local formulas are preserved.');
-  lines.push('- A formula that called outside the workbook, used a removed name, or shared a removed formula becomes its last saved value.');
+  lines.push('- Ordinary numbers, text and styles are preserved.');
+  lines.push('- If a formula is removed, the cell keeps its saved result. Without a saved result, the cell is blank.');
   lines.push('- This tool is not a virus scanner and cannot promise that a file is safe.');
   return lines.join('\n') + '\n';
 }
@@ -182,9 +189,24 @@ async function offerMakeSafe(container, rawBytes, origName) {
     const note = el('p', 'Stripped: ' + Object.entries(res.removed).map(([k, v]) => `${TEXT[k] || k} (${v.length})`).join('; ') + '. Re-checked in browser with zero remaining findings.', 'note');
     const F = res.frozen || [], box = el('div');
     if (F.length) { // the person sees which cells stop calculating before the copy can be saved
-      box.append(el('p', F.length === 1 ? 'One cell will stop updating. In the cleaned copy it keeps its last value:' : F.length + ' cells will stop updating. In the cleaned copy they keep their last values:', 'note'));
-      const list = el('ul'); for (const c of F.slice(0, 50)) list.append(el('li', c.sheet + ', ' + c.cell + (c.value ? ': stays ' + c.value : '') + (c.formula ? ', was =' + c.formula.slice(0, 120) : ''))); box.append(list);
-      if (F.length > 50) box.append(el('p', 'And ' + (F.length - 50) + ' more. All of them stand in the report.', 'note'));
+      box.append(el('p', F.length === 1 ? 'One cell will stop updating in the cleaned copy.' : F.length + ' cells will stop updating in the cleaned copy.', 'note'));
+      const list = el('ul');
+      box.append(list);
+      const more = el('button', 'Show all affected cells', 'btn sec');
+      more.type = 'button';
+      const showCells = cells => {
+        for (const c of cells) list.append(el('li', c.sheet + ', ' + c.cell + savedResult(c) + (c.formula ? ' (was =' + c.formula.slice(0, 120) + (c.formula.length > 120 ? '…' : '') + ')' : '')));
+      };
+      showCells(F.slice(0, 50));
+      if (F.length > 50) {
+        const note = el('p', 'Showing the first 50. The report lists all ' + F.length + ' cells.', 'note');
+        box.append(note, more);
+        more.addEventListener('click', () => {
+          showCells(F.slice(50));
+          note.textContent = 'Showing all ' + F.length + ' cells.';
+          more.hidden = true;
+        }, { once: true });
+      }
     }
     slot.replaceChildren(box, btnRow, note);
   });
