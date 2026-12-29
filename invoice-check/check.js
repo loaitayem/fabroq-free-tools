@@ -55,6 +55,7 @@ const group = s.decimalSign === '.' ? "[, ']" : "[. ']";
 const digits = '[1-9]\\d{0,2}(?:' + group + '\\d{3})+|\\d+';
 const amountPattern = new RegExp('^(\\()? ?([+-])? ?(' + money + ')? ?([+-])? ?(' + digits + ')(?:\\' + s.decimalSign + '(\\d{1,2}))? ?(' + money + ')? ?([+-]|CR|DR)? ?(\\))?$');
 function readAmount(text) {
+  if (/[\r\n]/.test(text.trim())) return null;
   const p = amountPattern.exec(text.replace(/[\u2212\u2013]/g, '-').replace(/[\s\u00a0\u202f]+/g, ' ').trim());
   if (!p) return null;
   const [, open, first, before, second, whole, part, after, last, close] = p;
@@ -66,6 +67,7 @@ function readAmount(text) {
 }
 
 const [head, ...rows] = readRows(s.csv.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
+if (!head) stop('The list is empty: it holds only separators.');
 const column = (name, needed) => {
   const wanted = String(name ?? '').trim().toLowerCase();
   if (!wanted) return needed ? stop('Name the columns for the invoice number, the date and the amount.') : -1;
