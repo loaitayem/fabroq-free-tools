@@ -1,4 +1,4 @@
-# Check the file before you trust it
+# See what your file is hiding
 
 Two free checks that show what you can’t see in a spreadsheet or a PDF. They run in your browser. No account needed. Your files stay on your device.
 
@@ -19,11 +19,11 @@ Two free checks that show what you can’t see in a spreadsheet or a PDF. They r
 | A lookup that fails | [Why can’t VLOOKUP find it?](https://loaitayem.github.io/fabroq-free-tools/lookup/) | The characters that differ, and a formula to try |
 | A blacked out PDF | [Is it really blacked out?](https://loaitayem.github.io/fabroq-free-tools/under-the-bar/) | The words still under the bars, and a copy without them |
 
-Done for today? Play [Barrel Road](https://loaitayem.github.io/fabroq-free-tools/barrel-road/), a free barrel-and-gate game in your browser.
+Done for today? Play [Barrel Road](https://loaitayem.github.io/fabroq-free-tools/barrel-road/), a free zombie game in your browser.
 
 ## What the checks can’t do
 
-The samples are invented.
+The example files in the checks are made up.
 
 The lookup check suggests a formula. Try it on a copy of your workbook first.
 
