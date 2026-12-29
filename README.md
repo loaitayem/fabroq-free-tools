@@ -2,7 +2,7 @@
 
 Thirteen free checks for bank statements, spreadsheets, PDFs and payments. They run in your browser. No account needed. Your files stay on your device.
 
-**[Open the checks](https://loaitayem.github.io/fabroq-free-tools/)**
+**[Open the checks](https://loaitayem.github.io/fabroq-free-tools/)** · [Browse all 13 checks](#what-do-you-want-to-check)
 
 [![A year of bank statements as twelve boxes with their balances. June is missing, and September has lost a page.](share/see-foot-and-tie.png)](https://loaitayem.github.io/fabroq-free-tools/foot-and-tie/)
 

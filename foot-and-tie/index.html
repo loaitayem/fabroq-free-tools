@@ -282,7 +282,7 @@ function analyse(pages, opt) {
   card = card || headCard;
   /* the sign beside the figures decides; a foreign purchase inside a description does not */
   const body = L.filter(l => !dateAt(l.seg[0].t)), tiers = [body.filter(l => /balance|total|solde|saldo|kontostand/i.test(l.t)), body, L].map(a => a.map(l => l.t).join('\n')), SIGN = /[€£₹$]|\b(EUR|GBP|INR|CHF)\b/, money0 = tiers.find(t => SIGN.test(t)) || all, cnt = r => (money0.match(r) || []).length, head = L.filter(l => !/\d[.,]\d{2}\b/.test(l.t)).map(l => l.t).join('\n');
-  const curs = [['EUR', /€|\bEUR\b/g], ['GBP', /£|\bGBP\b/g], ['INR', /₹|\bINR\b|\bRs\.?\s?\d/g], ['SGD', /S\$/g], ['HKD', /HK\$/g], ['ZAR', /\bR ?\d[\d ,]*[.,]\d{2}\b/g], ['CHF', /\bCHF\b/g], ['$', /(?<![A-Za-z])\$/g]].map(([c, r]) => [c, cnt(r)]).sort((a, b) => b[1] - a[1]);
+  const curs = [['EUR', /€|\bEUR\b/g], ['GBP', /£|\bGBP\b/g], ['INR', /₹|\bINR\b|\bRs\.?\s?\d/g], ['USD', /(?<![A-Za-z])US ?\$/g], ['CAD', /(?<![A-Za-z])C(?:A|AD|DN)? ?\$/g], ['AUD', /(?<![A-Za-z])AU?D? ?\$/g], ['NZD', /(?<![A-Za-z])NZD? ?\$/g], ['SGD', /(?<![A-Za-z])SG?D? ?\$/g], ['HKD', /(?<![A-Za-z])HKD? ?\$/g], ['ZAR', /\bR ?\d[\d ,]*[.,]\d{2}\b/g], ['CHF', /\bCHF\b/g], ['$', /(?<![A-Za-z])\$/g]].map(([c, r]) => [c, cnt(r)]).sort((a, b) => b[1] - a[1]);
   /* a $ alone is no proof of US dollars: a US address, insurer or bank number is */
   const zip = /\b(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|P[AR]|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\.?,? +\d{5}(-\d{4})?(?!\d)/.test(all), home = zip || /\bACH\b/.test(all) || /\bfdic\b|\bncua\b|\brouting (number|no\b|#)|\bchecking\b|\bunited states\b|(late|minimum) payment warning|\bchecks? (paid|number|no\b|#)|\bzelle\b/i.test(all);
   const dollar = () => { for (const [c, r] of [['CAD', /\bCAD\b|C\$|\bCanad/], ['AUD', /\bAUD\b|A\$|\bAustralia|\bBSB\b/], ['NZD', /\bNZD\b|NZ\$|New Zealand/], ['SGD', /\bSGD\b|Singapore/], ['HKD', /\bHKD\b|Hong Kong/]]) if (r.test(head)) return c; if (!/\bUSD\b|\bU\.?S\.? dollar/i.test(head)) { if (/\b(AB|BC|MB|NB|NL|NS|ON|PE|QC|SK|YT|NT|NU),? +[A-Z]\d[A-Z] ?\d[A-Z]\d\b|\bchequing\b/i.test(head)) return 'CAD'; if (/\b((NSW|VIC|QLD|SA|WA|TAS|ACT|NT),? +[1-9]\d{3}|NT,? +08\d\d|ACT,? +02\d\d)(?![\d-]| +[Cc]ard)/.test(head) && !zip) return 'AUD'; if (!home && dec === ',') return 'CAD'; } return ''; };
@@ -669,7 +669,8 @@ const monthOf = e => { const b = e.end, s = e.start && day(e.end) - day(e.start)
 function whole(e, list) {
   if (!(e.res.missingPages || []).length || e.edits || e.keep) return null;
   const K = r => r.date + '|' + r.amount + '|' + r.text.replace(/\s/g, ''), has = q => { const L = q.a.rows.map(K); return e.a.rows.every(r => { const i = L.indexOf(K(r)); return i >= 0 && !!L.splice(i, 1); }); };
-  return list.find(q => q.file !== e.file && !q.out && !(q.res.missingPages || []).length && q.a.state !== 'check' && q.currency === e.currency && q.card === e.card && (q.number === e.number || !e.number && e.a.rows.length > 2) && (e.start && e.sure ? q.start === e.start && q.end === e.end : (!e.sure || q.end === e.end) && e.a.rows.length > 2) && (q.a.opening === e.a.opening || q.a.closing === e.a.closing || e.a.rows.length > 2) && has(q)) || null;
+  const apart = q => e.a.full && q.a.full && !e.a.full.endsWith(q.a.full) && !q.a.full.endsWith(e.a.full);
+  return list.find(q => q.file !== e.file && !q.out && !apart(q) && !(q.res.missingPages || []).length && q.a.state !== 'check' && (q.currency === e.currency || !e.curSure || !e.number && e.a.rows.length > 2) && (q.card === e.card || !e.number && e.a.rows.length > 2) && (q.number === e.number || !e.number && e.a.rows.length > 2) && (e.start && e.sure ? q.start === e.start && q.end === e.end : (!e.sure || q.end === e.end) && e.a.rows.length > 2) && (q.a.opening === e.a.opening || q.a.closing === e.a.closing || e.a.rows.length > 2) && has(q)) || null;
 }
 function book(list, opt) {
   /* a $ that could be any dollar follows the other statements of the same account */
@@ -678,7 +679,7 @@ function book(list, opt) {
   const join = (opt && opt.join) || {}, names = (opt && opt.names) || {}, G = {};
   const tie = (e, q) => e.a.opening && e.a.opening === q.a.closing || q.a.opening && q.a.opening === e.a.closing;
   /* the same days with another opening and another closing balance: another account with the same last digits */
-  const other = (e, L) => L.some(q => e.a.full && q.a.full && !e.a.full.endsWith(q.a.full) && !q.a.full.endsWith(e.a.full) && !tie(e, q)) || L.some(q => e.end && q.end === e.end && q.start === e.start && q.a.opening !== e.a.opening && q.a.closing !== e.a.closing);
+  const other = (e, L) => L.some(q => e.a.full && q.a.full && !e.a.full.endsWith(q.a.full) && !q.a.full.endsWith(e.a.full)) || L.some(q => e.end && q.end === e.end && q.start === e.start && q.a.opening !== e.a.opening && q.a.closing !== e.a.closing);
   const part = (e, L) => !other(e, L) && !L.some(q => q.file === e.file && q.k !== e.k && q.start === e.start) && L.some(q => e.a.opening && e.a.opening === q.a.closing || q.a.opening && q.a.opening === e.a.closing || alike(e.words, q.words) >= (e.number ? 0.3 : 0.55) && (e.number || e.k === q.k));
   for (const e of [...list].sort((x, y) => (x.end || '') < (y.end || '') ? -1 : (x.end || '') > (y.end || '') ? 1 : 0)) { const b = (e.number || '?') + '|' + e.currency + '|' + (e.card ? 'card' : 'bank'); let k = b, n = 0; const on = () => { while (join[k] && n++ < 9) k = join[k]; }; on();
     if (!n) { const C = Object.keys(G).filter(z => z === b || z.startsWith(b + '|')); k = C.find(z => G[z].some(q => tie(e, q)) && part(e, G[z])) || C.find(z => part(e, G[z])) || (C.length ? b + '|' + (C.length + 1) : b); on(); } (G[k] = G[k] || []).push(e); }
@@ -709,6 +710,8 @@ function book(list, opt) {
     const ms = A.list.map(e => e.month).filter(m => m !== null); A.from = Math.min(...ms); A.to = Math.max(...ms); A.live = A.list.filter(e => !e.dup && !e.out);
     return A;
   });
+  /* two accounts with the same last digits: as many more digits as it takes to tell them apart */
+  for (const a of accounts) { const full = z => (z.list.find(e => e.a.full) || { a: {} }).a.full, mine = full(a), like = accounts.filter(b => b !== a && b.number === a.number && b.card === a.card).map(full); if (!mine || !like.length || like.some(f => !f || f === mine)) continue; let n = a.number.length; while (n < mine.length && like.some(f => f.slice(-n) === mine.slice(-n))) n++; a.tail = mine.slice(-n); if (!names[a.key]) a.name = (a.card ? 'Card' : 'Account') + ' ending ' + a.tail; }
   accounts.sort((a, b) => a.card - b.card || (a.number < b.number ? -1 : 1));
   /* a card or account that goes on under a new number */
   for (const a of accounts) for (const b of accounts) { if (a === b || a.currency !== b.currency || a.card !== b.card || !a.live.length || !b.live.length) continue; const x = a.live[a.live.length - 1], y = b.live[0]; if (x.a.closing && x.a.closing === y.a.opening && x.end && y.end && y.end > x.end && day(y.start || y.end) - day(x.end) < 36) a.findings.push({ kind: 'join', e: y, into: a.key, from: b.key, text: `${b.name} starts with the exact balance on which ${a.name} ends. It may be the same account under a new number.` }); }
@@ -737,7 +740,7 @@ if (typeof module !== 'undefined') module.exports = root.Book;
 /* What is still missing, as a list for the client. No balance, amount, line, file name or own account label goes in: only the kind of account, its last digits and the period. */
 const Ask = (() => {
   const B = Book, long = d => { const [y, m, n] = d.split('-').map(Number); return B.MON[m - 1] + ' ' + n + ', ' + y; }, and = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
-  const title = a => { const [num, cur, kind, nth] = a.key.split('|'); return (kind === 'card' ? 'Card' : 'Account') + (num === '?' ? '' : ' ending ' + num) + (nth ? ` (number ${nth}, ${cur})` : ''); };
+  const title = a => { const [num, cur, kind, nth] = a.key.split('|'); if (a.tail) return (kind === 'card' ? 'Card' : 'Account') + ' ending ' + a.tail; return (kind === 'card' ? 'Card' : 'Account') + (num === '?' ? '' : ' ending ' + num) + (nth ? ` (number ${nth}, ${cur})` : ''); };
   // one calendar month has its name, any other period its two dates
   const period = e => { const s = e.start, b = e.end; if (!b) return ''; if (!s) return 'the statement that ends on ' + long(b);
     const last = new Date(Date.UTC(+b.slice(0, 4), +b.slice(5, 7), 0)).getUTCDate(); return s.slice(0, 7) === b.slice(0, 7) && +s.slice(8) <= 3 && +b.slice(8) >= last - 3 ? `the ${B.monthName(+b.slice(0, 4) * 12 + +b.slice(5, 7) - 1)} statement` : `the statement covering ${long(s)} to ${long(b)}`; };
@@ -913,7 +916,7 @@ async function read(f) {
   } catch (e) { f.state = e && e.name === 'PasswordException' ? 'locked' : 'broken'; f.tried = !!f.pw; f.pw = null; f.error = String(e && e.message || e); }
 }
 function analyse(f) {
-  const res = Statements.analyse(f.pages, f.opt || {}); f.res = res; f.entries = B.entries(f, res);
+  const res = Statements.analyse(f.pages, f.opt || {}); f.res = res; f.entries = B.entries(f, res); for (const e of f.entries) if (f.cur && f.cur[e.k]) { e.currency = f.cur[e.k]; e.curSure = true; }
   f.state = f.entries.length ? 'read' : res.scan || !f.pages.some(p => p.items.length > 5) ? 'scan' : 'none';
 }
 async function take(input) {
@@ -924,9 +927,9 @@ async function take(input) {
   await Promise.all([work(), work()]); if (!busy) { total = 0; say(other ? `${many(other, 'file')} skipped: not a PDF.` : ''); draw(); }
 }
 /* one client at a time: nothing of the one before stays */
-function clear() { files.length = 0; for (const o of [names, join, who]) for (const k in o) delete o[k]; client = ''; sel = null; row = -1; editing = null; edited = false; asking = false; clearing = false; kept = null; drawn = ''; }
+let era = 0; function clear() { era++; files.length = 0; for (const o of [names, join, who]) for (const k in o) delete o[k]; client = ''; sel = null; row = -1; editing = null; edited = false; asking = false; clearing = false; kept = null; drawn = ''; }
 /* the currency of a whole account, chosen by the person */
-function money_of(a, c) { const old = a.key, F = [...new Set(a.list.map(e => e.file))]; if (names[old]) names[old.replace('|' + a.currency + '|', '|' + c + '|')] = names[old]; for (const f of F) { f.opt = { ...(f.opt || {}), currency: c }; if (f.entries.some(e => e.edits)) { f.res.currency = c; f.entries.forEach(e => { e.currency = c; e.curSure = true; }); } else { const was = f.entries; analyse(f); f.entries.forEach((e, k) => { if (was[k]) { e.out = was[k].out; e.keep = was[k].keep; } }); } } draw(); }
+function money_of(a, c) { const old = a.key; if (names[old]) names[old.replace('|' + a.currency + '|', '|' + c + '|')] = names[old]; for (const e of a.list) { (e.file.cur = e.file.cur || {})[e.k] = c; e.currency = c; e.curSure = true; } draw(); }
 const rebook = () => { book = B.book(files.flatMap(f => f.entries || []), { names, join }); if (sel && !files.some(f => (f.entries || []).includes(sel))) sel = null; };
 
 /* ---- the year ---- */
@@ -1020,7 +1023,7 @@ function save(kind) {
 $('#add').onclick = () => $('#pick').click(); $('#pick').onchange = v => { take(v.target.files); v.target.value = ''; }; $('#save').onclick = () => save('xlsx'); document.querySelectorAll('.menu button').forEach(b => b.onclick = () => { $('#more').open = false; save(b.dataset.k); });
 document.addEventListener('click', v => { if (!$('#more').contains(v.target)) $('#more').open = false; }); document.addEventListener('keydown', v => { if (v.key === 'Escape') { if ($('#more').open) $('#more').open = false; else if (editing) { editing = null; draw(); } } });
 addEventListener('dragover', v => { v.preventDefault(); document.body.classList.add('over'); }); addEventListener('dragleave', v => { if (!v.relatedTarget) document.body.classList.remove('over'); });
-addEventListener('drop', async v => { v.preventDefault(); document.body.classList.remove('over'); const E = [...v.dataTransfer.items || []].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean); if (!E.some(e => e.isDirectory)) return take(v.dataTransfer.files); const L = [], walk = async e => { if (e.isFile) L.push(await new Promise((a, b) => e.file(a, b))); else { const r = e.createReader(); for (;;) { const n = await new Promise((a, b) => r.readEntries(a, b)); if (!n.length) break; for (const x of n) await walk(x); } } }; for (const e of E) await walk(e); take(L.filter(f => /\.pdf$/i.test(f.name))); });
+addEventListener('drop', async v => { v.preventDefault(); document.body.classList.remove('over'); const E = [...v.dataTransfer.items || []].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean); if (!E.some(e => e.isDirectory)) return take(v.dataTransfer.files); const L = [], now = era, walk = async e => { if (e.isFile) L.push(await new Promise((a, b) => e.file(a, b))); else { const r = e.createReader(); for (;;) { const n = await new Promise((a, b) => r.readEntries(a, b)); if (!n.length) break; for (const x of n) await walk(x); } } }; for (const e of E) await walk(e); if (now !== era) { say('I skipped a folder you added before you switched clients.'); return; } take(L.filter(f => /\.pdf$/i.test(f.name))); });
 addEventListener('beforeunload', v => { if (edited) v.preventDefault(); });
 window.App = { take, get book() { return book; }, files }; draw();
 })();
