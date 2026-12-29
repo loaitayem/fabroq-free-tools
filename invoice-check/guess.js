@@ -51,7 +51,7 @@ function numberOf(names) {
   const all = names.map(n => ({ n, w: wordsOf(n) }));
   const plainly = all.filter(({ w }) => /^(invoice|invoice no|invoice ref|invoice no supplier|invoice ref supplier)$/.test(w));
   const bare = plainly[0]?.w === 'invoice'; // A bare "Invoice" may also be an amount or a link.
-  const rivals = all.filter(({ n, w }) => (bare ? /inv|bill|rechn|fakt|fact|doc|vouch|beleg|receipt/i : /inv|bill|rechn|fakt|fact/i).test(n) && (/\b(no|id|ref|code)\b/.test(w) || !/\b(date|issue|issued|amount|total|gross|net|sum|paid|due|open|balance|status|state|type|terms|currency|address|billing|to|by)\b/.test(w)) || /\bexternal\b/.test(w) || /^(ref supplier|code supplier)$/.test(w));
+  const rivals = all.filter(({ n, w }) => (bare ? /inv|bill|rechn|fakt|fact|doc|vouch|beleg|receipt/i : /inv|bill|rechn|fakt|fact/i).test(n) && (/\b(no|id|ref|code)\b/.test(w) || !/\b(date|issue|issued|amount|total|gross|net|sum|paid|due|open|balance|status|state|type|terms|currency|address|billing|to|by)\b/.test(w)) || (/\b(ext|extern\w*)\b/.test(w) && /\b(no|id)\b/.test(w)) || (/\b(supplier|ext|extern\w*)\b/.test(w) && /\b(ref|code|document|doc|invoice|beleg\w*)\b/.test(w) && !/\b(date|amount|total|status)\b/.test(w)));
   return plainly.length === 1 && rivals.every(r => r.n === plainly[0].n) ? plainly[0].n : '';
 }
 function open(text, name, max = Infinity) {
@@ -64,11 +64,20 @@ function open(text, name, max = Infinity) {
 }
 const cellsOf = (head, rows, name) => (name ? rows.map(r => r[head.indexOf(name)] ?? '').filter(Boolean) : []);
 const formats = (head, rows, columns, separator) => ({ dateOrder: orderOf(cellsOf(head, rows, columns.date), separator).order, decimalSign: signOf(cellsOf(head, rows, columns.amount), separator) });
-// Other columns that hold dates or amounts; dates first. The check reads one of each, and the page says which it left out.
+// Other columns that hold dates or amounts; due dates first, then other dates. The check reads one of each, and the page says which it left out.
+const DATE = /\b(due|invoice|paid|issue|ship|shipping|delivery|order|document|payment|bill)?dates?\b|datum|fecha|\b(due|maturity|delivered|shipped|sent|period)\b|paid on|fällig/i, SUM = /amount|total|betrag|\b(gross|net|netto|tax|vat|mwst|ust|discount|rabatt|freight|shipping|costs?|kosten|fees?|price|paid|open|outstanding|balance|sum|summe|importe|montant)\b/i;
+const NEITHER = /\b(address|street|city|zip|postcode|post|postal|center|centre|code|type|list|phone|mobile)\b/i;
+const isDate = v => { const p = /^(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,4})(?!\d)/.exec(v); return Boolean(p) && (p[1].length === 4 ? p[2] <= 31 && p[3] <= 31 : p[1] <= 31 && p[2] <= 31 && (p[1] <= 12 || p[2] <= 12) && [2, 4].includes(p[3].length)); };
 export function leftOut(text, separator, used) {
-  const { head, rows } = open(text, separator, 200);
-  const kind = (n, i) => /date|datum|fecha|\bdue\b/i.test(n) || rows.some(r => /^\d{1,4}[-/.]\d{1,2}[-/.]\d{2,4}\b/.test(r[i] ?? '')) ? 0 : /amount|total|betrag|gross|\bnet\b|\btax\b|\bvat\b|paid|balance|price|sum/i.test(n) ? 1 : 2;
-  return head.map((n, i) => [n, kind(n, i)]).filter(([n, k]) => n && k < 2 && !used.includes(n)).sort((a, b) => a[1] - b[1]).map(([n]) => n);
+  const { head, rows } = open(text, separator);
+  const kind = (n, i) => {
+    const words = n + ' ' + n.replace(/([a-zäöü])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' '), due = /\bdue|fällig/i.test(words) ? 0 : 1;
+    if (rows.some(r => isDate(r[i] ?? ''))) return due;
+    if (NEITHER.test(words) || (/\b(no|id|ref)\b/.test(wordsOf(n)) && !/amount|total|betrag/i.test(n)) || !rows.some(r => /\d/.test(r[i] ?? ''))) return 3;
+    return DATE.test(words) ? due : SUM.test(words) ? 2 : 3;
+  };
+  // A list with more columns than this is no invoice list; the check itself still reads it.
+  return head.slice(0, 200).map((n, i) => [n, n && !used.includes(n) ? kind(n, i) : 3]).filter(([, k]) => k < 3).sort((a, b) => a[1] - b[1]).map(([n]) => n);
 }
 // What a column chosen by hand says about the order of its dates and its decimal sign.
 export function look(text, separator, columns) {
