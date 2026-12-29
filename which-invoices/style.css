@@ -46,3 +46,4 @@ table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-colum
 @media(max-width:700px){textarea{tab-size:11;font-size:1rem}}
 #hook .rows{overflow-x:clip}
 .hand ol{margin:0 0 12px;padding-left:24px;max-width:66ch}.hand li{margin:0 0 10px}.hand code{font:.88em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(0,0,0,.07);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+.load{display:inline-block;background:var(--ink);color:#fff;padding:10px 18px;font-weight:700;text-decoration:none}.load:hover{background:#2b3f63}

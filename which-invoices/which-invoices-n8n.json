@@ -1,0 +1,137 @@
+{
+  "name": "Find which open invoices add up to a payment",
+  "nodes": [
+    {
+      "name": "Start the search",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        20,
+        420
+      ],
+      "id": "20016cb4-bc03-4ab9-aedd-44389eab9faa",
+      "parameters": {}
+    },
+    {
+      "name": "Paste list and payment",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        420
+      ],
+      "id": "0b116df4-e2f2-4d06-a477-2fed8c47528e",
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bac04296-c814-4c39-adfb-20b2c3899b0d",
+              "name": "payment",
+              "value": "1,730.00",
+              "type": "string"
+            },
+            {
+              "id": "bcaf1759-7acd-492a-ac5c-e2a9a1820fca",
+              "name": "bankFee",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "37e54bf8-2fb0-4c39-a202-54ece37e2378",
+              "name": "csv",
+              "value": "Invoice No,Customer,Open\nA-101,North Cafe,\"1,250.00\"\nA-102,North Cafe,480.00\nA-103,North Cafe,300.00\nA-104,North Cafe,180.00\nA-105,North Cafe,95.50\n",
+              "type": "string"
+            },
+            {
+              "id": "a3fe1a8e-7f9f-4996-a9e8-6cd1c2662b66",
+              "name": "numberColumn",
+              "value": "Invoice No",
+              "type": "string"
+            },
+            {
+              "id": "14bedd8f-c4e0-4e45-ab35-dc5551d5c0ec",
+              "name": "amountColumn",
+              "value": "Open",
+              "type": "string"
+            },
+            {
+              "id": "09e1ac2c-1331-4e28-af8a-9839d3b48d9a",
+              "name": "separator",
+              "value": ",",
+              "type": "string"
+            },
+            {
+              "id": "ffb9fc13-b787-4a6c-a94f-b76a4f3e1beb",
+              "name": "decimalSign",
+              "value": ".",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "name": "Find sets that add up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        420
+      ],
+      "id": "f7f77a97-7049-4814-a27b-1bcfe3ef056c",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Finds every set of open invoices that adds up to one payment. Returns one item for each set, at most 20.\nconst s = $input.first().json;\nconst stop = text => { throw new Error(text); };\nif (typeof s.csv !== 'string' || !s.csv.trim()) stop('Paste your list of open invoices into the field csv.');\nif (s.csv.length > 100000) stop('The list is longer than 100,000 characters. Paste the open invoices of one customer.');\nif (!['.', ','].includes(s.decimalSign)) stop('decimalSign must be a point or a comma.');\nif (![',', ';', 'tab'].includes(s.separator)) stop('separator must be a comma, a semicolon or the word tab.');\nconst separator = s.separator === 'tab' ? '\\t' : s.separator;\n\n// Quoted fields may hold the separator, doubled quotes and line breaks.\nfunction readRows(text) {\n  const rows = [];\n  let fields = [], field = '', quoted = false, closed = false, line = 1, start = 1;\n  const endRow = () => {\n    fields.push(field);\n    if (fields.some(f => f.trim() !== '')) rows.push({ line: start, fields: fields.map(f => f.trim()) });\n    fields = []; field = ''; closed = false;\n  };\n  for (let i = 0; i < text.length; i++) {\n    const c = text[i];\n    if (c === '\\n') line++;\n    if (quoted) {\n      if (c !== '\"') field += c;\n      else if (text[i + 1] === '\"') { field += '\"'; i++; }\n      else { quoted = false; closed = true; }\n    } else if (c === '\"' && !closed && field.trim() === '') { field = ''; quoted = true; }\n    else if (c === separator) { fields.push(field); field = ''; closed = false; }\n    else if (c === '\\n') { endRow(); start = line; }\n    else if (!closed) field += c;\n    else if (c.trim()) stop('Check the quotation marks from line ' + start + ' to line ' + line + ': there is text behind a closing one.');\n  }\n  if (quoted) stop('A quotation mark opened in line ' + start + ' is never closed.');\n  endRow();\n  return rows;\n}\n\n// Only known currency signs and codes may stand beside the digits. Anything else, such as the letter O for a zero, is not read.\n// A bare $, kr or ¥ can mean several currencies.\nconst names = { '$': 'USD CAD AUD NZD SGD HKD MXN', 'US$': 'USD', '€': 'EUR', '£': 'GBP EGP', '¥': 'JPY CNY', '₹': 'INR', 'Rs': 'INR', 'Rs.': 'INR', 'kr': 'SEK NOK DKK', 'kr.': 'SEK NOK DKK', 'zł': 'PLN', 'Fr.': 'CHF', 'R$': 'BRL', 'A$': 'AUD', 'C$': 'CAD' };\nfor (const code of 'USD EUR GBP JPY CNY INR CHF CAD AUD NZD SEK NOK DKK PLN CZK HUF RON TRY BRL MXN ZAR SGD HKD KRW ILS AED SAR EGP JOD QAR THB PHP IDR MYR'.split(' ')) names[code] = code;\nconst money = Object.keys(names).sort((x, y) => y.length - x.length).map(n => n.replace(/[$.]/g, '\\\\$&')).join('|');\nconst group = s.decimalSign === '.' ? \"[, ']\" : \"[. ']\";\nconst digits = '[1-9]\\\\d{0,2}(?:' + group + '\\\\d{3})+|\\\\d+';\nconst amountPattern = new RegExp('^(\\\\()? ?([+-])? ?(' + money + ')? ?([+-])? ?(' + digits + ')(?:\\\\' + s.decimalSign + '(\\\\d{1,2}))? ?(' + money + ')? ?([+-]|CR|DR)? ?(\\\\))?$');\nfunction readAmount(text) {\n  if (/[\\r\\n]/.test(text.trim())) return null;\n  const p = amountPattern.exec(text.replace(/[\\u2212\\u2013]/g, '-').replace(/[\\s\\u00a0\\u202f]+/g, ' ').trim());\n  if (!p) return null;\n  const [, open, first, before, second, whole, part, after, last, close] = p;\n  const signs = [first, second, last, open].filter(Boolean);\n  if (Boolean(open) !== Boolean(close) || signs.length > 1 || (before && after)) return null;\n  const cents = Number(whole.replace(/\\D/g, '')) * 100 + Number((part ?? '').padEnd(2, '0'));\n  if (!Number.isSafeInteger(cents)) return null;\n  return { cents: ['-', '(', 'CR'].includes(signs[0]) ? -cents : cents, currency: names[before ?? after] ?? '' };\n}\n\nconst paid = readAmount(String(s.payment ?? ''));\nif (!paid || paid.cents <= 0) stop('payment must be the amount you received, written like the amounts in the list, and above zero.');\nconst kept = String(s.bankFee ?? '').trim() === '' ? { cents: 0 } : readAmount(String(s.bankFee));\nif (!kept || kept.cents < 0) stop('bankFee must be empty or the most the bank may have kept, written like the amounts in the list.');\nconst [head, ...rows] = readRows(s.csv.replace(/^\\uFEFF/, '').replace(/\\r\\n?/g, '\\n'));\nif (!head) stop('The list is empty: it holds only separators.');\nconst column = name => {\n  const wanted = String(name ?? '').trim().toLowerCase();\n  if (!wanted) stop('Name the columns for the invoice number and the open amount.');\n  const places = head.fields.flatMap((h, i) => (h.toLowerCase() === wanted ? [i] : []));\n  if (places.length !== 1) stop((places.length ? 'Two columns are called ' : 'There is no column called ') + name + '. Your columns: ' + head.fields.join(' | '));\n  return places[0];\n};\nconst at = { number: column(s.numberColumn), amount: column(s.amountColumn) };\nconst open = [];\nlet currencies = null;\nconst oneCurrency = (found, where) => {\n  if (!found) return;\n  const shared = found.split(' ').filter(code => !currencies || currencies.includes(code));\n  if (!shared.length) stop('The amount in ' + where + ' is in another currency than the ones before it. Use one currency at a time.');\n  currencies = shared;\n};\noneCurrency(paid.currency, 'payment');\noneCurrency(kept.currency, 'bankFee');\nfor (const row of rows) {\n  if (row.fields.length !== head.fields.length) stop('Line ' + row.line + ' has ' + row.fields.length + ' columns instead of ' + head.fields.length + '.');\n  const amount = readAmount(row.fields[at.amount]), number = row.fields[at.number];\n  if (!number) stop('Line ' + row.line + ' has no invoice number.');\n  if (!amount) stop('The amount in line ' + row.line + ' cannot be read: ' + row.fields[at.amount]);\n  oneCurrency(amount.currency, 'line ' + row.line);\n  if (amount.cents) open.push({ number, cents: amount.cents });\n}\nif (!open.length) stop('The list has no open invoices.');\nif (open.length > 40) stop('The list has ' + open.length + ' open invoices. Paste at most 40 at a time, best those of one customer.');\n\n// All sums of each half of the list, sorted, each with the invoices in it as bits; then the two halves are walked against each other.\nfunction sumsOf(part) {\n  let sums = new Float64Array(1), bits = new Uint32Array(1);\n  part.forEach((invoice, k) => {\n    const n = sums.length, nextSums = new Float64Array(2 * n), nextBits = new Uint32Array(2 * n);\n    for (let i = 0, j = 0; i + j < 2 * n;) {\n      const plain = j >= n || (i < n && sums[i] <= sums[j] + invoice.cents), at = i + j;\n      nextSums[at] = plain ? sums[i] : sums[j] + invoice.cents;\n      nextBits[at] = plain ? bits[i++] : bits[j++] + 2 ** k;\n    }\n    sums = nextSums; bits = nextBits;\n  });\n  return { sums, bits };\n}\nconst half = open.length >> 1, left = sumsOf(open.slice(0, half)), right = sumsOf(open.slice(half)), size = right.sums.length;\nconst low = paid.cents, high = paid.cents + kept.cents, sets = [], inside = new Array(open.length).fill(0);\nlet count = 0, below = null, above = null, from = size, to = size;\nconst members = (a, b) => open.filter((_, k) => (k < half ? (left.bits[a] >>> k) & 1 : (right.bits[b] >>> (k - half)) & 1));\nfor (let a = 0; a < left.sums.length; a++) {\n  const base = left.sums[a];\n  while (from > 0 && right.sums[from - 1] >= low - base) from--;\n  while (to > 0 && right.sums[to - 1] > high - base) to--;\n  if (from > 0 && (!below || base + right.sums[from - 1] > below.sum)) below = { sum: base + right.sums[from - 1], a, b: from - 1 };\n  if (to < size && (!above || base + right.sums[to] < above.sum)) above = { sum: base + right.sums[to], a, b: to };\n  for (let b = from; b < to; b++) {\n    if (++count > 200000) stop('More than 200,000 sets of invoices add up to this payment, so the amount alone cannot tell. Take out invoices you know were not paid.');\n    const set = members(a, b);\n    for (const invoice of set) inside[open.indexOf(invoice)]++;\n    sets.push({ set, sum: base + right.sums[b] });\n    if (sets.length > 400) { sets.sort(order); sets.length = 20; }\n  }\n}\nfunction order(x, y) { return x.set.length - y.set.length || x.sum - y.sum || open.indexOf(x.set[0]) - open.indexOf(y.set[0]); }\nsets.sort(order);\nconst text = cents => (cents < 0 ? '-' : '') + Math.floor(Math.abs(cents) / 100) + s.decimalSign + String(Math.abs(cents) % 100).padStart(2, '0');\nconst listed = set => set.map(i => i.number).join(', ');\nif (!count) {\n  const near = [below && below.sum > 0 && ['closest below', below], above && ['closest above', above]].filter(Boolean).sort((x, y) => Math.abs(x[1].sum - low) - Math.abs(y[1].sum - low));\n  return [{ json: { result: 'no set of invoices adds up to this payment', invoices: '', total: '', difference: '' } }, ...near.map(([result, n]) => ({ json: { result, invoices: listed(members(n.a, n.b)), total: text(n.sum), difference: text(low - n.sum) } }))];\n}\nconst sure = open.filter((_, k) => inside[k] === count);\nreturn sets.slice(0, 20).map((x, i) => ({ json: { result: 'set ' + (i + 1) + ' of ' + count, invoices: listed(x.set), total: text(x.sum), difference: text(low - x.sum), in_every_set: listed(sure) } }));\n"
+      }
+    },
+    {
+      "name": "About and setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -820,
+        -260
+      ],
+      "id": "8d592671-e7e2-4426-aa88-ea1323de24f9",
+      "parameters": {
+        "content": "### How it works\nFor anyone who receives one payment for several invoices without being told which ones. It reads your pasted list of open invoices and returns one row for each set that adds up to the payment, fewest invoices first. Each row shows:\n- **invoices** and **total**: the invoices in this set and their sum\n- **difference**: the payment minus that sum\n- **in_every_set**: the invoices found in every set\n\nIf nothing fits, you get the closest sums below and above the payment.\n\nIt records nothing in your books. When several sets fit, ask your customer which invoices they paid.\n### Setup\nNo account or credentials are needed.\n1. Run it once with the sample. You should see two rows.\n2. Open the second step, **Paste list and payment**. Replace the sample in the **csv** field with your own list, headings included. Paste up to 40 invoices from one customer, without a total line. Enter credit notes as negative amounts.\n3. Enter your column headings exactly in **numberColumn** and **amountColumn**.\n4. Enter the received amount in the **payment** field, written like the amounts in your list.\n5. If the bank may have kept a fee, enter the highest possible fee in **bankFee**. Otherwise leave it empty.\n6. Set **decimalSign** to a period (`.`) or a comma (`,`).\n7. Set **separator** to the character between your columns: a comma (`,`) or a semicolon (`;`). For cells copied from a spreadsheet, type the word `tab`.\n8. Run it again.\n\n**Limits:** one currency at a time. It shows up to 20 sets of invoices. If more than 200,000 sets match the payment, it stops with an error. Tested in n8n 2.50.20.\n### Customization\nTo send the rows on, connect your own node after the last step, **Find sets that add up**.",
+        "width": 760,
+        "height": 720,
+        "color": 1
+      }
+    }
+  ],
+  "connections": {
+    "Start the search": {
+      "main": [
+        [
+          {
+            "node": "Paste list and payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste list and payment": {
+      "main": [
+        [
+          {
+            "node": "Find sets that add up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

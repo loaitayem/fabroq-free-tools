@@ -1,0 +1,113 @@
+{
+  "name": "Find values Excel has changed in a CSV before you import it",
+  "nodes": [
+    {
+      "name": "Start the check",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        20,
+        420
+      ],
+      "id": "746e4590-c95c-4880-ad57-58337fc1ce8e",
+      "parameters": {}
+    },
+    {
+      "name": "Paste list and settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        420
+      ],
+      "id": "394c6490-8066-49a1-ae75-91ac93e5e20c",
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "df1ea6e2-5df5-4e6c-a627-5bff63b133b9",
+              "name": "csv",
+              "value": "SKU,Product,EAN,ZIP\n1001,Desk lamp,2001234567893,02139\n1-Mar,Wall hook,2.00123E+12,10001\n1003,CafÃ© table,2001234567909,2139\n",
+              "type": "string"
+            },
+            {
+              "id": "a7446297-5254-433d-a001-c3b14132e180",
+              "name": "codeLengths",
+              "value": "ZIP=5, EAN=13",
+              "type": "string"
+            },
+            {
+              "id": "69c164a5-620e-413a-ac7d-d056d6de3efe",
+              "name": "separator",
+              "value": ",",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "name": "Find changed values",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        420
+      ],
+      "id": "21ab1a2a-0146-42d2-a705-fb1cc2cc354f",
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Finds values that Excel has probably changed in a CSV list. Returns one item for each value it finds.\nconst s = $input.first().json;\nconst stop = text => { throw new Error(text); };\nif (typeof s.csv !== 'string' || !s.csv.trim()) stop('Paste your list into the field csv.');\nif (s.csv.length > 1000000) stop('The list is longer than 1,000,000 characters. Paste it in parts, each with the headings.');\nif (![',', ';', 'tab'].includes(s.separator)) stop('separator must be a comma, a semicolon or the word tab.');\nconst separator = s.separator === 'tab' ? '\\t' : s.separator;\n\n// Quoted fields may hold the separator, doubled quotes and line breaks.\nfunction readRows(text) {\n  const rows = [];\n  let fields = [], field = '', quoted = false, closed = false, line = 1, start = 1;\n  const endRow = () => {\n    fields.push(field);\n    if (fields.some(f => f.trim() !== '')) rows.push({ line: start, fields: fields.map(f => f.trim()) });\n    fields = []; field = ''; closed = false;\n  };\n  for (let i = 0; i < text.length; i++) {\n    const c = text[i];\n    if (c === '\\n') line++;\n    if (quoted) {\n      if (c !== '\"') field += c;\n      else if (text[i + 1] === '\"') { field += '\"'; i++; }\n      else { quoted = false; closed = true; }\n    } else if (c === '\"' && !closed && field.trim() === '') { field = ''; quoted = true; }\n    else if (c === separator) { fields.push(field); field = ''; closed = false; }\n    else if (c === '\\n') { endRow(); start = line; }\n    else if (!closed) field += c;\n    else if (c.trim()) stop('Check the quotation marks from line ' + start + ' to line ' + line + ': there is text behind a closing one.');\n  }\n  if (quoted) stop('A quotation mark opened in line ' + start + ' is never closed.');\n  endRow();\n  return rows;\n}\n\nconst [head, ...lines] = readRows(s.csv.replace(/^\\uFEFF/, '').replace(/\\r\\n?/g, '\\n'));\nif (!head) stop('The list is empty: it holds only separators.');\nif (!lines.length) stop('The list has headings but no lines below them.');\n\n// codeLengths: the columns whose numbers have a fixed length, written like: ZIP=5, EAN=13\nconst lengths = new Map();\nfor (const part of String(s.codeLengths ?? '').split(',').map(p => p.trim()).filter(Boolean)) {\n  const p = /^(.+?)\\s*=\\s*(\\d{1,2})$/.exec(part);\n  if (!p || Number(p[2]) < 2) stop('Write codeLengths like this: ZIP=5, EAN=13. This part cannot be read: ' + part);\n  const places = head.fields.flatMap((h, i) => (h.toLowerCase() === p[1].toLowerCase() ? [i] : []));\n  if (places.length !== 1) stop((places.length ? 'Two columns are called ' : 'There is no column called ') + p[1] + '. Your columns: ' + head.fields.join(' | '));\n  lengths.set(places[0], Number(p[2]));\n}\n\n// Short dates as Excel writes them: 1-Mar and Mar-24 in English, 01. Mrz and Mrz 24 in German, small letters in French, Spanish, Italian, Portuguese and Dutch.\nconst english = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)', german = '(?:Jan|Feb|Mrz|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)';\nconst small = '(?:janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc|ene|feb|mar|abr|may|jun|jul|ago|sep|dic|gen|apr|mag|giu|lug|set|ott|jan|fev|out|dez|mrt|mei|aug|okt|dec)';\nconst day = '(?:0?[1-9]|[12]\\\\d|3[01])', month = '(?:' + english + '|' + small + ')\\\\.?';\nconst shortDate = new RegExp('^(?:' + day + '[-/]' + month + '|' + month + '[-/]\\\\d{2}|' + day + '\\\\. ?' + german + '|' + german + ' \\\\d{2})$');\nconst rounded = v => /^[1-9]\\d{15,}$/.test(v) && /^0+$/.test(v.slice(15));\n// Letters that were saved as UTF-8 and read as Windows letters: one of the first kind, followed by one of the second.\nconst second = '\\\\u0080-\\\\u009F\\\\u00A1-\\\\u00BA\\\\u00BC-\\\\u00BF\\\\u0152\\\\u0153\\\\u0160\\\\u0161\\\\u0178\\\\u017D\\\\u017E\\\\u0192\\\\u02C6\\\\u02DC\\\\u2018-\\\\u201E\\\\u2020-\\\\u2022\\\\u2030\\\\u2039\\\\u203A\\\\u20AC\\\\u2122';\nconst broken = new RegExp('\\\\uFFFD|\\\\u00C3[' + second + '\\\\u00A0\\\\u00BB\\\\u2013\\\\u2014\\\\u2026]|\\\\u00C2[\\\\u0080-\\\\u00BF]|\\\\u00E2[\\\\u201A\\\\u201E\\\\u20AC]|[\\\\u00C4\\\\u00C5][' + second + ']|(?:[\\\\u00D0\\\\u00D1\\\\u00D8\\\\u00D9][' + second + '\\\\u00A0\\\\u00BB\\\\u2013\\\\u2014\\\\u2026]){2}');\n// Excel writes its errors in capitals between # and ! or ?, in every language. The few without that end stand by name.\nconst errors = /^#(?:[\\u00A1\\u00BF]?[\\p{Lu}\\/0]{2,20}[!?]|N\\/A|N\\/D|N\\/B|NV|#+)$/u;\n\nconst columns = head.fields.map((name, i) => {\n  const values = lines.map(line => line.fields[i] ?? '').filter(Boolean);\n  // A column that is mostly short dates really holds dates.\n  return { dates: values.filter(v => shortDate.test(v)).length * 2 > values.length };\n});\nconst found = [], letters = 'broken letters, the file was opened with the wrong character set';\nfor (const name of head.fields) if (broken.test(name)) found.push({ line: head.line, column: name, value: name, problem: letters });\nfor (const { line, fields } of lines) {\n  if (fields.length !== head.fields.length) { found.push({ line, column: '', value: '', problem: 'this line has ' + fields.length + ' columns instead of ' + head.fields.length + ', so it was not checked' }); continue; }\n  fields.forEach((value, i) => {\n    if (!value) return;\n    const add = problem => found.push({ line, column: head.fields[i], value: value.length > 60 ? value.slice(0, 57) + '...' : value, problem });\n    const short = /^[+-]?\\d(?:[.,]\\d+)?E([+-])\\d{2,3}$/.exec(value);\n    if (short) add((short[1] === '+' ? 'long' : 'small') + ' number in short form, digits may be lost');\n    else if (rounded(value)) add('more than 15 digits, the last ones may have become zeros');\n    else if (shortDate.test(value) && !columns[i].dates) add('may be a code that was turned into a date');\n    else if (errors.test(value)) add('an error or a filled cell instead of the value');\n    else if (lengths.has(i) && /^\\d+$/.test(value) && value.length < lengths.get(i)) add(value.length + ' digits instead of ' + lengths.get(i) + ', zeros at the front may be missing');\n    if (broken.test(value)) add(letters);\n  });\n}\nreturn found.length ? found.map(json => ({ json })) : [{ json: { line: null, column: '', value: '', problem: 'nothing found (' + lines.length + ' lines checked)' } }];\n"
+      }
+    },
+    {
+      "name": "About and setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -820,
+        -260
+      ],
+      "id": "17d0e8e6-9373-4ff0-a4ec-6203368f999e",
+      "parameters": {
+        "content": "### How it works\nFor anyone who wants to check a CSV that was saved in Excel before importing it. It reads the pasted list and returns one row, with line, column and reason, for each value Excel has probably changed:\n- a long number shortened to something like `2.00123E+12`\n- a number with more than 15 digits whose last digits became zeros\n- a code turned into a date, such as `1-Mar`\n- zeros missing at the front of a ZIP code or barcode\n- an error such as `#REF!`, or broken letters such as `CafÃ©`\n\nIt changes nothing in your list. A flagged value can still be right, so compare it with the original.\n### Setup\nNo account or credentials are needed.\n1. Run it once with the sample. You should see four rows.\n2. Open the second step, **Paste list and settings**. Replace the sample in the **csv** field with your own list, headings included.\n3. In **codeLengths**, name the columns whose numbers always have the same length, for example `ZIP=5, EAN=13`. Leave it empty to skip the check for missing zeros.\n4. Set **separator** to the character between your columns: a comma (`,`) or a semicolon (`;`). For cells copied from a spreadsheet, type the word `tab`.\n5. Run it again.\n\nExcel can't bring lost digits back. Export the list again. To open it in Excel, use **Data > From Text/CSV** and set those columns to text.\n\n**Limits:** up to 1,000,000 characters. If most values in a column look like `1-Mar`, they are treated as real dates and not flagged. Short month names are recognized in English, German, French, Spanish, Italian, Portuguese and Dutch. Tested in n8n 2.50.20.\n### Customization\nTo send the rows on, connect your own node after the last step, **Find changed values**.",
+        "width": 760,
+        "height": 720,
+        "color": 1
+      }
+    }
+  ],
+  "connections": {
+    "Start the check": {
+      "main": [
+        [
+          {
+            "node": "Paste list and settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste list and settings": {
+      "main": [
+        [
+          {
+            "node": "Find changed values",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
