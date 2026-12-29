@@ -22,7 +22,7 @@ Thirteen free checks for bank statements, spreadsheets, PDFs and payments. They 
 | --- | --- | --- |
 | Bank statements, PDF | [Foot & Tie](https://loaitayem.github.io/fabroq-free-tools/foot-and-tie/) | Each statement added up against its own balances, the missing months and pages, and the request to your client |
 | Bank statement and books | [Bank vs Books](https://loaitayem.github.io/fabroq-free-tools/bank-vs-books/) | What is missing, entered twice or typed wrong |
-| A payment without a note | [Which invoices did they pay?](https://loaitayem.github.io/fabroq-free-tools/which-invoices/) | Every set of open invoices that adds up to the sum |
+| A payment without a note | [Which invoices did they pay?](https://loaitayem.github.io/fabroq-free-tools/which-invoices/) | Sets of open invoices that add up to it |
 | A loan history | [Is the interest right?](https://loaitayem.github.io/fabroq-free-tools/loan-interest/) | The charges that don’t follow the lender’s own way of counting |
 | Card or bank charges | [Spend Scanner](https://loaitayem.github.io/fabroq-free-tools/spend-scanner/) | The charges that keep coming back, and what they cost in a year |
 | The next twelve months | [Cash Runway](https://loaitayem.github.io/fabroq-free-tools/cash-runway/) | The month when cash gets tight |
