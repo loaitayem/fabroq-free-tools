@@ -873,13 +873,15 @@ function decide(G, pool, x) {
   if (G.topIn.some(t => t !== best.inn) || G.topOut.some(t => t !== best.out)) best.state = 'check';
   if (!G.rows.length && ((!best.pin && ins.some(Boolean)) || (!best.pout && outs.some(Boolean)))) best.state = 'check';
   if (G.badNet || G.badDaily || (G.allDays && !G.daily)) best.state = 'check';
+  // Some cards print the account side: every charge has a minus, no payment has one.
+  const accountSide = x.card && best.rows.every(z => !z.a || (z.a < 0 ? z.amt.g < 0 : !(z.amt.g < 0)));
   for (const z of best.rows) {
     const { r, a, amt } = z;
     // A column or section must not silently override an explicit sign.
     // Cards print charges as increases in debt. CR/DR already describe the account side.
     if (r.receipts && r.receipts.some(v => v !== Math.abs(a))) best.state = 'check';
     const sign = Math.sign(a);
-    const direction = r.sec.direction || (x.card ? -1 : 1);
+    const direction = r.sec.direction || (x.card && !accountSide ? -1 : 1);
     if (a && ((amt.k && amt.k !== sign) || (amt.g && amt.g !== direction * sign))) {
       // Leave the printed side in the form and exports until the reader corrects it.
       z.signConflict = -a;
@@ -1027,13 +1029,17 @@ function printedCurrency(file,res) {
       const value = Number(t.replace(/\D/g,''));
       const amount = /^[-+(\d.,' $)]+$/.test(t.replace(pattern,'').trim()) && /\d[.,]\d\d/.test(t);
       const label = !/[.!?]\s+[A-Z]/.test(t) && /\b(currency|valuta|monnaie|account|checking|chequing|savings|statement|balance|total|solde|saldo|kontostand|amount|bedrag|betrag|belastung|gutschrift|d[eé]bits?|cr[eé]dits?|deposits?|withdrawals?|\w*konto|\w*rekening)\b/i.test(t);
+      // Below the first transaction an amount needs a label on its own line.
+      // Alone it is the original amount of a purchase abroad.
+      const beside = p.items.some(i => i !== item && Math.abs(i.y-item.y) <= item.h/2 &&
+        /\b(balance|total|solde|saldo|kontostand)\b/i.test(i.s));
       const heading = item.y < first && (matches[0][0] === t || /(?:^\w{3}\s*·|\d\s*[·/]\s*\w{3}$)/.test(t));
       // Keep only an actual amount or balance on a transaction line. A payee
       // can be a bare code, look like a field, or mention a foreign amount.
       const description = row || (item.y >= first && table.some(r => r.text.includes(item.s.trim())));
       const evidence = row ? amount && !row.text.includes(item.s.trim()) &&
         (value === Math.abs(row.amount) || value === Math.abs(row.balance)) :
-        (label || heading || amount) && !description;
+        (label || heading || amount && (item.y < first || beside)) && !description;
       if (!evidence || /\b(exchange|rate|foreign)\b/i.test(t)) {
         ignored.add(item);
         if (description) inDescription = true;
