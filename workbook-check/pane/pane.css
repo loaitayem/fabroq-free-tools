@@ -33,19 +33,7 @@ code { display:block; font:13px/1.5 Consolas,monospace; padding:8px; background:
 details { margin-top:18px; color:#365256; font-size:13px }
 summary { color:#065747; font-size:14px; font-weight:600 }
 details p { margin-top:8px }
-#licenceLabel { font-size:13px; font-weight:500 }
-#licenceKey,#reportText { width:100%; padding:8px; font:inherit; border:1px solid #78948e; border-radius:5px; cursor:text }
-#licenceKey { height:38px }
-#licenceKey::-ms-reveal { display:none }
-#licence label { margin-top:12px }
-#licence button,#reportTools button { background:#075e50; color:white; margin:9px 0 3px; padding:8px 12px }
-#licence button:disabled { opacity:.65 }
-#reportPanel { font-size:13px; margin-top:8px }
-#reportText { margin-top:8px }
-#offer a { color:#065747 }
-#printText { display:none }
 @media print {
   body { background:white; color:black }
-  body.reportOpen > :not(#printText) { display:none }
-  #printText:not(:empty) { display:block; font:11pt/1.45 system-ui,sans-serif; white-space:pre-wrap; overflow-wrap:anywhere }
+
 }

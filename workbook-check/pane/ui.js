@@ -67,7 +67,7 @@ export async function start(document,office,excel) {
     }
     if (enabled.some(k=>!report.enabled.includes(k))) out.append(make('p','Check again to include the newly selected checks.','hint'));
     if (n) {
-      out.append(make('p',enabled.length?'Free view shows the first finding of each selected kind. Select an address to go there.':'Select a kind above to see its first finding.','hint'));
+      out.append(make('p',enabled.length?(visible.length?'Free view shows the first finding of each selected kind. Select an address to go there.':'Your selection hides all findings from this scan.'):'Select a kind above to see its first finding.','hint'));
       const list=make('ol','');
       for(const f of visible) list.append(card(f));
       out.append(list);
