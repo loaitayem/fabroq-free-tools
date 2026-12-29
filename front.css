@@ -8,6 +8,7 @@ h1{font-size:clamp(2.5rem,6.3vw,6rem);line-height:.98;letter-spacing:-.045em;fon
 .pick{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-wrap:wrap;gap:10px}
 .pick a{display:block;text-decoration:none;font-weight:700;font-size:clamp(1.125rem,1.9vw,1.5rem);line-height:1.2;letter-spacing:-.015em;padding:.62em .85em;color:#0f1f1b;border:3px solid transparent}
 .pick a:hover{border-color:#0f1f1b}
+.pick .all{background:none;border-color:#0f1f1b}
 .pick .p1{background:#043c33;color:#f3fbea}.p2{background:#dfe8e4}.p3{background:#cfcbea}.p4{background:#ff6b35}.p5{background:#ffcf24}.p6{background:#f3e3b4}.pick .p7{background:#18236b;color:#fff}
 .top p{font-size:clamp(1.125rem,1.7vw,1.4375rem);line-height:1.4;max-width:72ch;margin:0 0 clamp(30px,3.2vw,48px);color:#3c4f4a}
 nav{display:grid;grid-template-columns:repeat(12,1fr)}
@@ -19,7 +20,7 @@ nav em{font-style:normal;max-width:38ch;display:block}
 .say .go{display:inline-block;margin-top:22px}
 nav a:hover .go{border-bottom-width:6px;margin-bottom:-3px}
 a:focus-visible{outline:4px solid currentColor;outline-offset:3px}
-nav a:focus-visible{outline-offset:-9px}
+nav a:focus-visible{outline-offset:-9px}.pick a:focus-visible{outline-color:#0f1f1b}
 .foot,.pay{grid-column:span 7}.look,.bar{grid-column:span 5}.loan,.sum,.date{grid-column:span 4}
 
 .foot{background:#043c33;color:#f3fbea}
@@ -92,7 +93,7 @@ footer .coffee-film{display:flex;align-items:center;gap:1rem;width:fit-content;m
 .coffee-ar{font-size:1.25rem;font-weight:700;padding-left:1rem;border-left:1px solid #b9c2b6}
 @media(max-width:60em){nav a{grid-column:1/-1!important;min-height:0;gap:22px}.play div{grid-template-columns:1fr 1fr}.codes i{font-size:min(2.5rem,8vw)}.go{margin-top:0}}
 @media(max-width:44em){.strip{height:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(3.6rem,1fr));padding-bottom:6px}.strip i{min-height:2.6rem}.more ul{grid-template-columns:1fr}footer .coffee-film{display:grid;grid-template-columns:2.75rem minmax(0,1fr);gap:.55rem .8rem}.coffee-ar{grid-column:1/-1;border:0;padding:0}}
-@media(max-width:26em){.play div{grid-template-columns:1fr}.letter{padding:14px 12px;font-size:1rem}}
+@media(max-width:26em){.letter i::after{transform:none}.play div{grid-template-columns:1fr}.letter{padding:14px 12px;font-size:1rem}}
 @media(min-width:60.01em){.months{grid-template-columns:repeat(6,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{nav a{min-height:0;break-inside:avoid}}
