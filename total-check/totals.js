@@ -331,10 +331,14 @@ export function checkTotals(bytes) {
       const [a,b] = [...ranges].sort((u,v)=>u.r1-v.r1);
       const repeated = b.r1 <= a.r2;
       if (repeated || b.r1 === a.r2 + 2) {
-        const y = s.cells.get(key(repeated ? b.r1 : a.r2+1,x.c));
-        if (y?.k === 'n' && y.v && !y.totals && y.fmt !== 'date' && y.fmt !== 'percent')
+        const first = repeated ? b.r1 : a.r2 + 1, end = repeated ? Math.min(a.r2,b.r2) : first;
+        for (const y of walk({...a,r1:first,r2:end})) {
+          if (y.k !== 'n' || !y.v || y.totals || y.fmt === 'date' || y.fmt === 'percent') continue;
           boundaries.push({sheet:s.name,cell:at(x.r,x.c),formula:x.f,repeated,
+            overlap:end>first ? at(first,x.c)+':'+at(end,x.c) : null,
             ref:at(y.r,y.c),value:y.v,label:label(s,y.r,y.c)});
+          break;
+        }
       }
     }
     const main = last ? (last.r2 > last.r1 ? last : null) : long.length === 1 && ranges.length === 1 && !long[0].all && !long[0].table && !running ? long[0] : null;
@@ -350,7 +354,7 @@ export function checkTotals(bytes) {
       const meant = y => used.some(u => inside(u, S, y.r, y.c))
         || (y.f && (y.totals || refsIn(book, S, y.f).some(u => u.s === S && (down ? u.c1 <= g.c2 && u.c2 >= g.c1 : u.r1 <= g.r2 && u.r2 >= g.r1) || inside(u, s, x.r, x.c))))
         || (down && !y.f && /\btotals?\b/i.test(label(S, y.r, y.c))) // a total somebody typed is not one more amount
-        || (down && /\bbudget\b/i.test(label(S,y.r,y.c)) && /\bactuals?\b/i.test(label(s,x.r,x.c)))
+        || (down && /^(?:(?:approved|planned|annual|monthly|original)\s+)?budget\s*:?$/i.test(label(S,y.r,y.c)) && /\bactuals?\b/i.test(label(s,x.r,x.c)))
         || named(S, y.r, y.c).some(a => (down ? a.y.r !== y.r : a.y.c !== y.c) && named(s, x.r, x.c).some(b => b.y === a.y)) // one formula uses both, such as budget minus total
         || (spans.get(S) || []).some(h => down && inside(h, S, y.r, y.c) && !meets(h, g));
       // the neighbour must be the same sort of cell: a typed amount beside typed amounts, or the same formula carried on
@@ -397,6 +401,7 @@ export function checkTotals(bytes) {
         for (const { cell: y } of beside) { if (down) { grown.r1 = Math.min(grown.r1, y.r); grown.r2 = Math.max(grown.r2, y.r); } else { grown.c1 = Math.min(grown.c1, y.c); grown.c2 = Math.max(grown.c2, y.c); } }
       }
     }
+    if (unknown || errors.length) { skipped.add(s.name+'!'+at(x.r,x.c)); late++; }
     if (t.whole && x.k !== 'e' && x.v === null) noResult++;
     const right = t.fn === 'AVERAGE' ? (n ? sum / n : null) : sum;
     const near = (a, b) => Math.abs(a - b) <= Math.max(0.005, Math.abs(a) * 1e-9);
@@ -461,7 +466,7 @@ export function checkTotals(bytes) {
   }
   const size = f => Math.max(Math.abs((f.would ?? f.now ?? 0) - (f.shown ?? f.now ?? 0)), Math.abs(f.add || 0), Math.abs(f.twiceSum || 0));
   out.sort((a, b) => (b.kinds.length > 0) - (a.kinds.length > 0) || size(b) - size(a));
-  return { ok: true, sheets: book.sheets.length, totals: totals.length - late + typed, skipped: [...skipped], conditional, boundaries, noResult, findings: out.filter(f => f.kinds.length), notes: out.filter(f => !f.kinds.length) };
+  return { ok: true, sheets: book.sheets.length, totals: totals.length - late + typed, skipped: [...skipped], conditional: [...new Set(conditional)], boundaries, noResult, findings: out.filter(f => f.kinds.length), notes: out.filter(f => !f.kinds.length) };
 }
 function widen(t, g, to) { // the same call with its range made longer, written the way it was
   const raw = t.raw[t.ranges.indexOf(g)], d = /\$/.test(raw) ? raw.match(/(\$?)[A-Z]{1,3}(\$?)\d+:(\$?)[A-Z]{1,3}(\$?)\d+$/i) : null, [a, b, c, e] = d ? d.slice(1) : ['', '', '', ''];
