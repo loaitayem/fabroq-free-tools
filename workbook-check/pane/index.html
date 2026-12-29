@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://appsforoffice.microsoft.com; style-src 'self'; img-src 'self'; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Workbook Check</title>
+  <link rel="stylesheet" href="./pane.css">
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+<main>
+  <header><img src="./icons/32.png" width="32" height="32" alt=""><h1>Workbook Check</h1></header>
+  <p class="intro">The pane tracks changes and may read sheet names when it opens. Select Check this workbook to check your data, including hidden sheets. It doesn’t upload the file or change your cells.</p>
+  <button id="scan" type="button" disabled>Check this workbook</button>
+  <fieldset>
+    <legend>Choose checks</legend>
+    <label><input id="totals" type="checkbox" checked>Totals</label>
+    <label><input id="dates" type="checkbox" checked>Dates</label>
+    <label><input id="lookups" type="checkbox" checked>Lookups</label>
+  </fieldset>
+  <p id="status" role="status" aria-live="polite">Open this pane in Excel to begin.</p>
+  <section id="results" aria-label="Workbook findings"></section>
+  <p id="notice" role="alert"></p>
+  <details>
+    <summary>What does this check cover?</summary>
+    <p>It checks some SUM, AVERAGE and SUBTOTAL formulas and some fixed totals. Check SUMIF and SUMIFS yourself. Only you know which rows belong in a total.</p>
+    <p>It compares dates within a column. A date stored as a number loses the order you typed. It skips dates calculated by formulas and can’t recover the original CSV.</p>
+    <p>It checks common VLOOKUP, HLOOKUP, XLOOKUP, MATCH and XMATCH formulas. External data, macros and other formulas aren’t verified.</p>
+    <p>If Excel is set to calculate manually, recalculate first. Check again after edits, sorting, filtering or renaming a sheet. Some versions of Excel don’t report every change.</p>
+  </details>
+</main>
+</body>
+</html>
