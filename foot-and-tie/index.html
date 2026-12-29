@@ -46,6 +46,10 @@ footer{padding:18px 24px;color:var(--soft);font-size:15px;border-top:1px solid v
 .acct .sub{margin:0}@media(max-width:900px){.drop.two{grid-template-columns:minmax(0,1fr)}.drop.two .peek{display:none}.det{grid-template-columns:minmax(0,1fr)}.sheet{position:static}main{padding:20px 14px 32px}header{padding:10px 14px}#say{padding-inline:14px}.scroll{max-height:none}}
 @media(max-width:560px){header h1{flex-basis:100%;margin-right:0;border:0;padding:0}header button,header summary{padding:9px 13px;font-size:15px}#add span{display:none}.nav h2{flex-basis:100%;order:2}.pair{margin-left:auto}.wall{grid-template-columns:repeat(3,1fr)}thead{display:none}table,tbody{display:block}tr[tabindex]{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--line);padding:8px 4px}tr[tabindex] td{border:0;padding:2px 8px}td.t{grid-column:1/-1;grid-row:2}td.z:empty{display:none}td.o:not(:empty)::before{content:"Out ";color:var(--soft)}td.i:not(:empty)::before{content:"In ";color:var(--soft)}tr.on td.o::before,tr.on td.i::before{color:inherit}td.b::before{content:"Balance ";color:var(--soft)}tr.on td.b::before{color:inherit}tr.ed,tr.ed td{display:block}.edit label.w{grid-column:auto}}
 @media(prefers-reduced-motion:no-preference){.cell,button{transition:background .12s,border-color .12s}}
+.askline{margin:16px 0 4px}.ask{background:var(--good);color:var(--card);border-color:var(--good);font-size:17px;padding:12px 20px}
+.askbar{display:grid;gap:14px;justify-items:start;max-width:60rem}.askbar .sum:focus{outline:0}.who{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.who label{display:grid;gap:4px;font-weight:600}.who input{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--card);width:min(15rem,80vw)}
+.request{background:#fff;color:#12211d;margin:26px 0 10px;padding:clamp(28px,6vw,72px);max-width:46rem;box-shadow:0 18px 44px -26px #000a;display:grid;gap:20px;font-size:18px;line-height:1.5}.request h3{font-size:20px;letter-spacing:-.01em;margin-bottom:6px;border-bottom:4px double #00664f;padding-bottom:6px}.request ul{list-style:none;padding:0}.request li{padding:11px 0 11px 40px;border-bottom:1px solid #cfd9d4;position:relative}.request li::before{content:"";position:absolute;left:4px;top:13px;width:20px;height:20px;border:2px solid #12211d}
+@media print{@page{margin:20mm}html,body{background:#fff}body:has(.request) :is(header,#say,.askbar,footer){display:none!important}body:has(.request) main{padding:0;margin:0}.request{box-shadow:none;padding:0;margin:0;max-width:none;font-size:12.5pt}.request li{break-inside:avoid}}
 </style></head><body>
 <header><h1>Foot &amp; Tie</h1><button id="add">Add<span> statements</span></button><details id="more" hidden><summary>Other formats</summary><div class="menu"><button data-k="quickbooks">QuickBooks Online<small>CSV with date, description and amount</small></button><button data-k="xero">Xero<small>CSV with Xero’s column names</small></button><button data-k="all">All columns<small>CSV with balance, file and page</small></button><button data-k="ofx">OFX<small>For programs that import bank files</small></button></div></details><button id="save" class="main" hidden>Save Excel file</button></header>
 <div id="say" role="status" aria-live="polite"></div><main id="m"></main><footer id="f"></footer><p style="padding:0 24px 12px;max-width:62em;font-size:15px;color:var(--soft)">How far to trust it: in our last blind test, on 100 made-up statements it had never seen, it read 88 completely right and marked 9. In 3 the amounts were right, but the payments stood in the wrong year. That fault is repaired; a new blind test has not been run since. Scans and photos cannot be read.</p><p style="padding:0 24px 18px;font-size:15px;color:var(--soft)">Free while it is new: it saves every line. <a style="color:inherit" href="foot-and-tie.zip" download>Download it</a> to use it without internet. © 2026 FABROQ LLC. <a style="color:inherit" href="../terms/">Terms of use</a>. <a style="color:inherit" href="../">More small free tools</a></p><input id="pick" type="file" accept="application/pdf,.pdf" multiple hidden>
@@ -713,6 +717,38 @@ root.Book = { entries, recheck, book, explain, money, nice, monthName, iso, MON 
 if (typeof module !== 'undefined') module.exports = root.Book;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+/* What is still missing, as a list for the client. It never holds a balance, an amount or a line of a statement. */
+const Ask = (() => {
+  const plain = t => String(t || '').replace(/\s+/g, ' ').trim();
+  // book: Book.book(...), files: the files of the page. Each item: { what, where, text }
+  function items(book, files) {
+    const out = [], B = Book;
+    for (const a of book.accounts) {
+      const where = plain(a.name);
+      for (const f of a.findings) if (f.kind === 'missing') {
+        if (f.months && f.months.length) f.months.forEach(m => out.push({ what: 'statement', where, text: 'The statement for ' + B.monthName(m) }));
+        else { const m = /^(.*?) (?:is|are) missing/.exec(f.text), days = m ? m[1] : ''; out.push({ what: 'statement', where, text: days ? 'The statement that covers ' + days : 'The statement between two others, see ' + plain(f.e.file.name) }); }
+      }
+      for (const e of a.live) { const P = e.res.missingPages || []; if (P.length) out.push({ what: 'page', where, text: (P.length === 1 ? 'Page ' + P[0] : 'Pages ' + P.slice(0, -1).join(', ') + ' and ' + P[P.length - 1]) + ' of the ' + (e.month === null ? 'statement ' + plain(e.file.name) : B.monthName(e.month) + ' statement') }); }
+    }
+    for (const f of files) {
+      if (f.state === 'scan') out.push({ what: 'file', where: '', text: `${plain(f.name)}, as the PDF from the bank’s website. This one is a photo or a scan` });
+      else if (f.state === 'locked') out.push({ what: 'file', where: '', text: `${plain(f.name)}, saved without a password` });
+      else if (f.state === 'broken') out.push({ what: 'file', where: '', text: `${plain(f.name)}, once more. The file is damaged` });
+    }
+    return out;
+  }
+  const opening = n => n === 1 ? 'I’m missing one document for your bookkeeping. Could you send it to me?' : `I’m missing ${n} documents for your bookkeeping. Could you send them to me?`;
+  const HOW = 'You can download statements from your bank’s website as PDF files. Please send every page, also the empty ones.';
+  function text(list, to, from) {
+    const L = [`Hello${to ? ' ' + to : ''},`, '', opening(list.length), '']; let last = null;
+    for (const i of list) { if (i.where !== last) { if (last !== null) L.push(''); if (i.where) L.push(i.where); else if (last !== null) L.push('Files I could not read'); last = i.where; } L.push('[ ] ' + i.text); }
+    return L.concat('', HOW, '', 'Thank you' + (from ? ',\n' + from : '')).join('\n');
+  }
+  return { items, text, opening, HOW };
+})();
+if (typeof module !== 'undefined') module.exports = Ask;
+
 /* Foot & Tie files: Excel workbook, CSV, OFX, zip. Written by hand, no library. */
 (function (root) {
 'use strict';
@@ -826,7 +862,7 @@ if (typeof module !== 'undefined') module.exports = root.Sample;
 (function () {
 'use strict';
 const FREE = false, LIMIT = 25, PRICE = '$15', SHOP = '', $ = s => document.querySelector(s), B = Book, money = B.money, files = [], names = {}, join = {}, WORD = { proven: 'Balanced', adds: 'Adds up, checked one way only', check: 'Does not add up' };
-let book = { accounts: [], entries: [] }, sel = null, row = -1, editing = null, edited = false, busy = 0, total = 0, note = '', nextId = 1, pageNo = 1;
+let book = { accounts: [], entries: [] }, sel = null, row = -1, editing = null, edited = false, busy = 0, total = 0, note = '', nextId = 1, pageNo = 1, asking = false, client = '', me = '';
 const el = (tag, at, ...kids) => { const e = document.createElement(tag); for (const k in at || {}) { const v = at[k]; if (v === null || v === undefined || v === false) continue; k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k === 'value' ? e.value = v : e.setAttribute(k, v === true ? '' : v); } e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; };
 const many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
 const say = t => { note = t || ''; $('#say').textContent = note; };
@@ -860,12 +896,13 @@ async function take(input) {
 const rebook = () => { book = B.book(files.flatMap(f => f.entries || []), { names, join }); if (sel && !files.some(f => (f.entries || []).includes(sel))) sel = null; };
 
 /* ---- the year ---- */
-function draw(soft) { rebook(); const has = files.some(f => f.state && f.state !== 'reading'); $('#save').hidden = $('#more').hidden = !book.entries.length; if (soft && (sel || editing)) return; const m = $('#m'); m.replaceChildren(...(sel ? detail() : has ? year() : busy ? [el('p', { class: 'sum' }, 'Reading your statements…')] : [empty()])); $('#f').textContent = 'Everything happens in this page. No statement leaves your computer, and nothing is kept when you close it.'; if (sel) paint(); }
+function draw(soft) { rebook(); const has = files.some(f => f.state && f.state !== 'reading'); $('#save').hidden = $('#more').hidden = !book.entries.length; if (soft && (sel || editing)) return; const m = $('#m'); m.replaceChildren(...(sel ? detail() : asking && has ? request() : has ? year() : busy ? [el('p', { class: 'sum' }, 'Reading your statements…')] : [empty()])); $('#f').textContent = 'Everything happens in this page. No statement leaves your computer, and nothing is kept when you close it.'; if (sel) paint(); }
 const empty = () => el('div', { class: 'drop two' }, el('div', {}, el('h2', {}, 'Drop a year of bank statements here.'), el('p', {}, 'Every statement is checked against its own printed totals, and every month against the one before it. You see which ones balance, and which month or page is missing.'), el('div', { class: 'go' }, el('button', { class: 'main', onclick: () => $('#pick').click() }, 'Choose PDF files'), el('button', { onclick: () => take(Sample.sample(new Date().getFullYear() - 1).map(f => ({ name: f.name, type: 'application/pdf', data: f.data }))) }, 'Try it with an example year'))), el('div', { class: 'wall peek', 'aria-hidden': 'true' }, ['14,093.48', '16,133.36', '24,616.98', '30,371.41', '32,518.45', '', '42,672.21', '47,049.08', '51,404.49', '52,533.10', '50,839.57', '55,215.63'].map((v, i) => el('div', { class: 'cell ' + (i === 5 ? 'gone' : i === 8 ? 'check' : 'proven') }, el('b', {}, B.MON[i].slice(0, 3)), i === 5 ? el('small', {}, 'missing') : null, i === 8 ? el('small', {}, 'page missing') : null, v ? el('span', { class: 'n' }, v) : null))));
 function year() {
   const E = book.entries, ok = E.filter(e => e.a.state === 'proven').length, miss = book.accounts.flatMap(a => a.findings.filter(f => f.kind === 'missing')), out = [];
   const lead = !E.length ? 'No statement could be read.' : ok === E.length ? (E.length === 1 ? 'The statement balances.' : `All ${E.length} statements balance.`) : E.length === 1 ? 'The statement does not balance yet.' : `${ok} of ${many(E.length, 'statement')} ${ok === 1 ? 'balances' : 'balance'}.`;
   const m = miss.flatMap(f => f.months.map(B.monthName)); out.push(el('h2', { class: 'sum' }, lead + (m.length ? ` ${list(m)} ${m.length > 1 ? 'are' : 'is'} missing.` : miss.length ? ' Some days are missing.' : '')));
+  const want = Ask.items(book, files); if (want.length) out.push(el('p', { class: 'askline' }, el('button', { class: 'ask', onclick: () => { asking = true; draw(); window.scrollTo(0, 0); $('#asked').focus({ preventScroll: true }); } }, want.length === 1 ? 'Ask your client for it' : `Ask your client for ${want.length} missing documents`)));
   if (E.length) out.push(el('p', { class: 'sub' }, 'Balanced means the opening balance plus every line gives the printed closing balance, and the lines also fit the printed balances or totals. It covers the amounts. Compare a few dates and descriptions with your own pages.'));
   for (const a of book.accounts) {
     const wall = el('div', { class: 'wall' }); let prev = null;
@@ -880,6 +917,18 @@ function year() {
   const X = files.filter(f => ['locked', 'scan', 'none', 'broken'].includes(f.state)); if (X.length) out.push(el('section', { class: 'files' }, el('h3', {}, 'Files that could not be read'), el('ul', { class: 'finds' }, X.map(f => el('li', {}, el('span', {}, f.name + ': ' + (f.state === 'locked' ? (f.tried ? 'that password did not open it.' : 'locked with a password.') : f.state === 'scan' ? 'this is a scan, a picture without text. Download the statement from the bank’s website instead.' : f.state === 'none' ? 'no statement table was found in it.' : 'the PDF is damaged.')), f.state === 'locked' ? el('form', { class: 'pw', onsubmit: async v => { v.preventDefault(); f.pw = v.target.p.value; await read(f); draw(); } }, el('input', { name: 'p', type: 'password', autocomplete: 'off', 'aria-label': 'Password for ' + f.name }), el('button', {}, 'Unlock')) : null, el('button', { onclick: () => { files.splice(files.indexOf(f), 1); draw(); } }, 'Remove'))))));
   if (FREE && E.length) out.push(el('p', { class: 'sub' }, `This free version checks everything and saves the first ${LIMIT} lines. ${SHOP ? `The full version saves every line${PRICE ? ' and costs ' + PRICE + ' once' : ''}. ` : `The full version, which saves every line, goes on sale here soon${PRICE ? ' for ' + PRICE + ' once' : ''}.`}`, SHOP ? el('a', { href: SHOP, target: '_blank', rel: 'noopener', style: 'color:inherit' }, 'Get the full version') : null));
   return out;
+}
+
+/* ---- the request to the client: what is missing, and no balance ---- */
+function request() {
+  const L = Ask.items(book, files), groups = []; for (const i of L) { let g = groups.find(x => x.where === i.where); if (!g) groups.push(g = { where: i.where, list: [] }); g.list.push(i); }
+  const hello = el('p', { id: 'hello' }, `Hello${client ? ' ' + client : ''},`), bye = el('p', { id: 'bye' }, 'Thank you' + (me ? ',' : ''), me ? el('br') : null, me || null);
+  const names = () => { hello.textContent = `Hello${client ? ' ' + client : ''},`; bye.replaceChildren('Thank you' + (me ? ',' : ''), ...(me ? [el('br'), me] : [])); };
+  const back = el('button', { onclick: () => { asking = false; say(''); draw(); } }, 'Back to the statements');
+  if (!L.length) return [back, el('h2', { id: 'asked', class: 'sum', tabindex: -1 }, 'Nothing is missing any more.')];
+  const copy = async () => { const t = Ask.text(L, client, me); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { const x = el('textarea', { value: t, style: 'position:fixed;opacity:0' }); document.body.append(x); x.select(); ok = document.execCommand('copy'); x.remove(); } say(ok ? 'Copied. Paste it into an email.' : 'Your browser did not allow copying. Print the page instead.'); };
+  return [el('div', { class: 'askbar' }, back, el('h2', { id: 'asked', class: 'sum', tabindex: -1 }, 'A request you can send'), el('div', { class: 'who' }, el('label', {}, 'Client', el('input', { id: 'client', value: client, autocomplete: 'off', oninput: v => { client = v.target.value.trim(); names(); } })), el('label', {}, 'Your name', el('input', { id: 'me', value: me, autocomplete: 'name', oninput: v => { me = v.target.value.trim(); names(); } })), el('button', { class: 'ask', onclick: copy }, 'Copy for an email'), el('button', { onclick: () => print() }, 'Print')), el('p', { class: 'sub' }, 'It names only what is missing. No balance and no payment is in it. Check the account names before you send it.')),
+    el('article', { class: 'request' }, hello, el('p', {}, Ask.opening(L.length)), groups.map(g => el('section', {}, el('h3', {}, g.where || 'Files I could not read'), el('ul', {}, g.list.map(i => el('li', {}, i.text))))), el('p', {}, Ask.HOW), bye)];
 }
 
 /* ---- one statement ---- */
