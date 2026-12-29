@@ -1,0 +1,51 @@
+* { box-sizing:border-box }
+body { margin:0; background:#f5f8f7; color:#172f33; font:14px/1.45 "Segoe UI",system-ui,sans-serif }
+main { max-width:34rem; margin:auto; padding:18px 15px 26px; overflow-wrap:anywhere }
+header,.top,fieldset,label { display:flex; align-items:center; gap:9px }
+h1,h2,p,ol,fieldset { margin:0 }
+h1 { font-size:20px; letter-spacing:-.45px }
+h2 { font-size:17px; line-height:1.26; margin:10px 0 4px }
+.intro { margin:12px 0 15px; color:#365256 }
+button,input,summary,label { cursor:pointer }
+button { border:0; font:inherit; font-weight:650; border-radius:7px }
+#scan { width:100%; background:#066453; color:white; padding:11px }
+#scan:hover { background:#004939 }
+#scan:disabled { opacity:.6; cursor:wait }
+:focus-visible { outline:3px solid #126dc3; outline-offset:3px }
+fieldset { padding:8px 0 15px; margin-top:16px; border:none; border-bottom:1px solid #cedcd9; flex-wrap:wrap; justify-content:space-between }
+legend,.hint,.coverage { font-size:13px; color:#456062; padding:0 }
+label { gap:5px; padding-block:3px }
+input { accent-color:#066453; margin:0; width:16px; height:16px }
+#status { margin-top:14px; font-weight:650; font-size:16px }
+.coverage { margin-top:3px }
+.hint,.skip,#notice:not(:empty) { margin-top:9px }
+.skip,#notice:not(:empty) { padding:9px; color:#674106; background:#fff1cf; border-left:3px solid #d58111 }
+ol { list-style:none; padding:0 }
+.finding { margin-top:13px; padding:13px; background:white; border:1px solid #d4dfdd; border-radius:10px; box-shadow:0 2px 4px #0a433909 }
+.top { justify-content:space-between; flex-wrap:wrap }
+.kind { font-weight:650; color:#825005; background:#fff0ce; border-radius:5px; padding:3px 7px; font-size:12px }
+.dates .kind { background:#eee9ff; color:#55319f }
+.lookups .kind { background:#deefff; color:#125886 }
+.cell { color:#066453; background:transparent; padding:4px 0; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; max-width:100% }
+.finding p { margin-top:7px; font-variant-numeric:tabular-nums }
+code { display:block; font:13px/1.5 Consolas,monospace; padding:8px; background:#f0f4f4; margin:9px 0 }
+.action { border-top:1px solid #deebe8; padding-top:9px; color:#065747; font-weight:550 }
+details { margin-top:18px; color:#365256; font-size:13px }
+summary { color:#065747; font-size:14px; font-weight:600 }
+details p { margin-top:8px }
+#licenceLabel { font-size:13px; font-weight:500 }
+#licenceKey,#reportText { width:100%; padding:8px; font:inherit; border:1px solid #78948e; border-radius:5px; cursor:text }
+#licenceKey { height:38px }
+#licenceKey::-ms-reveal { display:none }
+#licence label { margin-top:12px }
+#licence button,#reportTools button { background:#075e50; color:white; margin:9px 0 3px; padding:8px 12px }
+#licence button:disabled { opacity:.65 }
+#reportPanel { font-size:13px; margin-top:8px }
+#reportText { margin-top:8px }
+#offer a { color:#065747 }
+#printText { display:none }
+@media print {
+  body { background:white; color:black }
+  body.reportOpen > :not(#printText) { display:none }
+  #printText:not(:empty) { display:block; font:11pt/1.45 system-ui,sans-serif; white-space:pre-wrap; overflow-wrap:anywhere }
+}
