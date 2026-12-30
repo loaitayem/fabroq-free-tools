@@ -236,28 +236,26 @@ export function checkLookups(bytes) {
     const q0 = G.all[0], slid = G.all.some(q => q.a !== q0.a), able = missed.filter(q => !SOFT.includes(q.r.why[0]));
     G.calls = parse(q0.x.f).calls.filter(n => n.name === q0.fn && n.args.join() === q0.args.join()).map(n => [n.start, n.end]).sort((a, b) => b[0] - a[0]);
     let fix = repair(G), exact = null;
-    const settle = f => { // the very formula, worked out in every cell it goes into: null when one row would end wrong, or its own input would change with it
-      const rows = []; let known = true;
+    const settle = f => { // the very formula, worked out in every cell it goes into: null when one row would end wrong, or a cell it reads would change with it
+      const rows = [], core = f.core; delete f.core; let known = true; const calc = (x, t) => { const n = parse(shift(t, x.r - q0.x.r, x.c - q0.x.c)), w = { book, s: G.sheet, x, look, seen: new Map() }; return { n, w, v: n ? run(n.root, w) : undefined }; };
       for (const x of xs.sort((p, q) => p.r - q.r || p.c - q.c)) {
-        const q = G.per.get(key(x.r, x.c)), n = parse(shift(f.formula.slice(1), x.r - q0.x.r, x.c - q0.x.c)), w = { book, s: G.sheet, x, look, seen: new Map() };
-        if (q.from && leans(book, q.from, G)) return null;
-        const v = n ? run(n.root, w) : undefined, hit = [...w.seen.values()].map(p => p.first).find(Boolean); if (!v) { known = false; continue; }
-        const was = { k: x.k, v: x.v }, why = q.r?.why || q.wrong?.why, aim = q.r ? !SOFT.includes(why[0]) && q.r.x : q.wrong?.right;
-        if (q.whole) {
-          if (q.hit && !q.wrong) { if (!equal(v, was)) return null; }
-          else if (v.k !== 'e' || v.v !== '#N/A') { // it finds a row now: the one that was meant, and there the column this very cell asks for
-            const twin = hit && (hit === aim || (aim && canon(asText(valueOf(hit)) ?? '') === canon(asText(q.v) ?? '')));
-            if (!twin || (/^[VH]/.test(q.fn) && !equal(v, q.at(hit) ?? undefined))) return null;
-          }
+        const q = G.per.get(key(x.r, x.c)), { n, w, v } = calc(x, f.formula.slice(1)), one = calc(x, core), hit = [...one.w.seen.values()].map(p => p.first).find(Boolean), was = { k: x.k, v: x.v };
+        if (n && moves(n.root, { book, s: G.sheet, x }, G)) return null;
+        const why = q.r?.why || q.wrong?.why, aim = q.r ? !SOFT.includes(why[0]) && q.r.x : q.wrong?.right, fair = q.hit && !q.wrong;
+        if (fair && ((v && !equal(v, was)) || (one.v && !equal(one.v, q.at(q.hit) ?? undefined)))) return null;
+        if (!fair && one.v && (one.v.k !== 'e' || one.v.v !== '#N/A')) { // it finds a row now: the one that was meant, and there the column this very cell asks for
+          const twin = hit && (hit === aim || (aim && canon(asText(valueOf(hit)) ?? '') === canon(asText(q.v) ?? '')));
+          if (!twin || (/^[VH]/.test(q.fn) && !equal(one.v, q.at(hit) ?? undefined))) return null;
         }
+        if (!v || !one.v) { known = false; continue; }
         const dress = u => show({ ...(u.k === '' ? N(0) : { k: u.k, v: u.v }), fmt: x.fmt });
         rows.push({ cell: at(x.r, x.c), key: show(q.v), from: q.from && { cell: q.from.cell, sheet: q.from.sheet }, was: dress(was), will: dress(v), hit: place(hit), why, x: place(q.r?.x || q.wrong?.x || q.wrong?.right), listSheet: q.s.name });
       }
-      if (known && G.all.every(q => q.whole && !q.told)) f.preview = rows;
+      f.checked = known; if (known && G.all.every(q => q.whole && !q.told)) f.preview = rows;
       return f;
     };
     if (fix) fix = settle(fix);
-    if (!fix && wrong.some(q => q.wrong.kind !== 'wild') && (q0.fn === 'VLOOKUP' || q0.fn === 'HLOOKUP' || q0.fn === 'MATCH')) { const a = [...q0.args], n = q0.fn === 'MATCH' ? 2 : 3; a[n] = n === 2 ? '0' : 'FALSE'; let f = q0.x.f; for (const [p, e] of G.calls) f = f.slice(0, p) + `${q0.fn}(${a.join(',')})` + f.slice(e); exact = settle({ formula: '=' + f.replace(/_xlfn\.|_xlws\./gi, ''), cell: at(q0.x.r, q0.x.c) }); }
+    if (!fix && wrong.some(q => q.wrong.kind !== 'wild') && (q0.fn === 'VLOOKUP' || q0.fn === 'HLOOKUP' || q0.fn === 'MATCH')) { const a = [...q0.args], n = q0.fn === 'MATCH' ? 2 : 3; a[n] = n === 2 ? '0' : 'FALSE'; let f = q0.x.f; for (const [p, e] of G.calls) f = f.slice(0, p) + `${q0.fn}(${a.join(',')})` + f.slice(e); exact = settle({ core: `${q0.fn}(${a.join(',')})`, formula: '=' + f.replace(/_xlfn\.|_xlws\./gi, ''), cell: at(q0.x.r, q0.x.c) }); }
     const g = {
       sheet: G.sheet.name, fn: G.fn, head: G.cols === 1 ? above(G.sheet, q0.x) : '', first: at(r1, c1), last: at(r2, c2), solid, cells: xs.length, columns: G.cols, formula: '=' + q0.x.f.replace(/_xlfn\.|_xlws\./gi, ''), searched: G.all.length, found: G.all.length - missed.length - wrong.length,
       list: { sheet: q0.s.name, range: rangeName({ ...q0.g, ...(q0.across ? { r2: q0.g.r1 } : { c2: q0.g.c1 }) }) }, slid, whole: G.all.every(q => q.whole), hidden: missed.filter(q => q.silent).length, backward: !!q0.last, across: !!q0.across,
@@ -275,11 +273,14 @@ export function checkLookups(bytes) {
   out.sort((a, b) => weight(b) - weight(a) || b.searched - a.searched);
   return { ok: true, total, found, idle, noResult, skip, groups: out, base: base() };
 }
-function leans(book, from, G, deep = 0) { // does this input come, through other formulas, out of the cells the repair would change?
-  const y = from.s.cells.get(key(from.r, from.c)); if (!y || !y.f) return false; if (deep > 8) return true;
-  let hit = false; const n = parse(y.f); if (!n) return true;
-  const walk = m => { if (!m || typeof m !== 'object' || hit) return; if (m.t === 'ref') { const g = area(m, { book, s: from.s, x: y }); if (!g) { hit = true; return; } if (g.s === G.sheet) for (const x of G.cells.values()) if (x.r >= g.r1 && x.r <= g.r2 && x.c >= g.c1 && x.c <= g.c2) { hit = true; return; } if (g.r1 === g.r2 && g.c1 === g.c2) hit = leans(book, { s: g.s, r: g.r1, c: g.c1 }, G, deep + 1); } else for (const k of ['a', 'b']) if (Array.isArray(m[k])) m[k].forEach(walk); else walk(m[k]); };
-  walk(n.root); return hit;
+// does a formula read a cell that comes, straight or through other formulas, out of the cells the repair would change? What cannot be followed counts as yes
+function moves(root, w, G) {
+  const seen = G.leans ??= new Map(), spans = G.spans ??= new Map();
+  const inside = g => { if (g.s !== G.sheet) return false; for (const x of G.cells.values()) if (x.r >= g.r1 && x.r <= g.r2 && x.c >= g.c1 && x.c <= g.c2) return true; return false; };
+  const span = g => { const id = [g.s.no, g.r1, g.c1, g.r2, g.c2].join(); if (!spans.has(id)) { spans.set(id, false); let yes = inside(g); if (!yes) for (const y of (g.r1 === g.r2 && g.c1 === g.c2 ? [g.s.cells.get(key(g.r1, g.c1))] : g.s.cells.values())) if (y?.f && y.r >= g.r1 && y.r <= g.r2 && y.c >= g.c1 && y.c <= g.c2 && from(g.s, y)) { yes = true; break; } spans.set(id, yes); } return spans.get(id); };
+  const from = (s, y) => { const id = s.no + '|' + key(y.r, y.c); if (!seen.has(id)) { seen.set(id, false); const n = parse(y.f); seen.set(id, !n || walk(n.root, { book: w.book, s, x: y })); } return seen.get(id); };
+  const walk = (m, at) => { if (!m || typeof m !== 'object') return false; if (Array.isArray(m)) return m.some(k => walk(k, at)); if (m.t === 'ref') { const g = area(m, at); return !g || span(g); } return walk(m.a, at) || walk(m.b, at) || m.t === 'no'; };
+  return walk(root, w);
 }
 const above = (s, x) => { const t = s.cells.get(key(x.r - 1, x.c)); return t && t.k === 's' && !t.f && t.v.trim().length < 60 ? t.v.trim() : ''; };
 const order = r => ['absent', 'blank', 'below'].includes(r.why[0]) ? 2 : r.why[0] === 'near' ? 1 : 0;
