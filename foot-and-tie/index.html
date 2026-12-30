@@ -404,12 +404,24 @@ function chooseNumber(candidates) {
   return new Set(full.map(x=>x.full)).size > 1 ? '' : first[0];
 }
 
-const currencyAside = t => /\b(?:exchange|conversion|foreign|original|kurs|taux|koers|cambio|transaction amount|purchase|offer|advertisement|apply|sign up|(?:open|get) an?|earn|bonus|promotion|save up to)\b/i.test(t);
+const aside = t => /\b(?:exchange|conversion|foreign|original|kurs|taux|koers|cambio|transaction amount|purchases?|offer|advertisement|apply|sign up|(?:open|get) an?|earn|bonus|promotion|save up to)\b/i.test(t);
+const currencyAside = t => sells.test(t) || quotes.test(t) || aside(t);
 // Words that name an account product. "Exchange" is a rate, unless it is the name of one.
 const PRODUCT = '(?:accounts?|(?:e-?)?savings|saver|money market|bond|chequing|checking|banking|deposit|compte|[ée]pargne|\\p{L}*konto|\\p{L}*rekening|cuenta)';
 const exchanged = new RegExp('(?<!\\p{L})(?:exchange|conversion)(?!\\p{L})(?!\\s+(?:\\p{L}+\\s+)?' + PRODUCT + '(?!\\p{L}))|(?<!\\p{L})(?:kurs|taux|koers|cambio)(?!\\p{L})', 'iu');
-const offerLine = /\b(?:open|get|try|ask|purchase|switch|upgrade|transfer|convert|send|buy)\s+(?:an?|our|us|about|to|up|the|more|now)\b|\b(?:apply|earn|sign up|advertisement|save up to|transaction amount|(?:special|limited) offers?|offers? (?:ends?|valid|expires?))\b|^\s*offers?:/i;
-const abroad = /\b(?:foreign|abroad|international|overseas|transactions?|purchases?|convert\w*|fees?|limits?|transfers?|wires?|cash|atm)\b/i;
+// A line that sells, instructs or quotes says nothing about this account: a verb with
+// somebody or something behind it ("Open your US Dollar Savings Account today"), a
+// purchase, a fee, a rate. "Open Banking Plus" and "Get Ahead Savings" are names.
+const VERB = '(?:open|get|try|ask|use|shop|send|spend|save|earn|enjoy|apply|switch|upgrade|transfer|convert|buy|order|pay|visit|call|learn|start|join|choose|discover|need|travel\\w*|like|move|hold|sign)';
+const MARK = '(?:your|our|us(?! ?[$d-])|you|today|now|online|with|for an?|an?(?!\\$)|to|about|without|abroad|more|friends|at|and save|up)';
+const SELLS = new RegExp('\\b' + VERB + '\\b[^.]*?\\s' + MARK + '\\b|\\b' + VERB + '\\s+\\d+(?:[.,]\\d+)? ?%\\s+(?:on|for)\\b|\\b(?:limited time|special offers?|offers? (?:ends?|valid|expires?)|terms apply|now pays?|without a (?:monthly )?fee|costs?|save up to|introducing|advertisement|(?:members|customers|clients|you) (?:can|may))\\b|^\\s*(?:new|offers?):|^\\s*need\\b.*\\?', 'i');
+const sells = { test: t => SELLS.test(t.replace(/\bU\. ?S\./g, 'US').replace(/\b(SFr|Rs)\./g, '$1')) };
+const quotes = /\brates?\b[\s:]*(?:of |from |at )?\d+(?:[.,]\d+)? ?%?\s*$|^\s*\d+(?:[.,]\d+)?\s+\S+(?: \S+)?\s*=\s*\d/i;
+const abroad = /\b(?:foreign transactions?|abroad|international|overseas|transaction amount|purchases?|withdrawals?|convert\w*|fees?|limits?|wires?|atm)\b/i;
+// "All transactions are shown in US$": a statement about the whole statement.
+const DECLARES = /(?<!foreign )\b(?:transactions|amounts?|figures|balances?|values|entries|totals|statement|account|reported|shown|stated|expressed|denominated|held)\b[^.!?]*?\s(?:in|en)\s+(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?=\s*(?:[.)]|$|unless|except|only))/i;
+const declared = t => { const m = DECLARES.exec(inCodes(t)); return m && !sells.test(t) && !exchanged.test(t) && !/\b(?:purchases?|withdrawals?|convert\w*)\b/i.test(t) ? m[1].toUpperCase() : null; };
+const nothing = t => sells.test(t) || quotes.test(t) || exchanged.test(t) || abroad.test(t);
 const CURRENCY = /(?<!\p{Lu})(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?!\p{Lu}(?!\p{Ll}))/gu;
 // Currency names count like their code: "US Dollar Savings", "Euro Account".
 const inCodes = t => [[/\b(?:U\.? ?S\.?|American)[ -]?dollars?(?!\p{L})|\bdollars? (?:US\b|U\.S\.|am[ée]ricains?)/giu,'USD'], [/\b(?:USD?|U\.S\.) ?\$/g,'USD'], [/\b[Cc]anadian [Dd]ollars?\b|\b[Dd]ollars? canadiens?\b|\b(?:CA ?|CDN ?|C)\$/g,'CAD'], [/\b[Aa]ustralian [Dd]ollars?\b|\b(?:AU ?|A)\$/g,'AUD'], [/\bNew Zealand dollars?\b|\bNZ ?\$/gi,'NZD'], [/\bSingapore [Dd]ollars?\b|\b(?:SG ?|S)\$/g,'SGD'], [/\bHong Kong dollars?\b|\bHK ?\$/gi,'HKD'], [/\beuros?\b|€/gi,'EUR'], [/\b(?:British )?pounds?(?: sterling)?\b|\bsterling(?= (?:account|savings)\b)|(?:\bGB ?)?£/gi,'GBP'], [/\bSwiss francs?\b|\bfrancs suisses\b|\bSFr\b\.?/gi,'CHF'], [/\b(?:Indian )?rupees?\b|₹|\bRs\b\.?/gi,'INR'], [/\bSouth African rand\b/gi,'ZAR']].reduce((s,[r,c]) => s.replace(r,' '+c+' '), t).replace(/\s+/g,' ').replace(/\( /g,'(').replace(/ \)/g,')').trim();
@@ -453,9 +465,10 @@ function analyse(pages, opt) {
     if (activity) {
       if (inRow && (balance.test(l.t) || l.p !== inRow.p || Math.abs(l.y - inRow.y) > 2.4 * (l.h || 10))) inRow = null;
       if (inRow) inRow = l;
-      else if (!abroad.test(l.t)) for (const part of l.seg.length > 1 ? l.seg.map(s => s.t) : [l.t]) {
+      else if (declared(l.t)) codes.add(res.accountCurrency = declared(l.t));
+      else if (!nothing(l.t)) for (const part of l.seg.length > 1 ? l.seg.map(s => s.t) : [l.t]) {
         const t = inCodes(part);
-        if (t.split(' ').length <= (/\b(?:amounts?|figures?|balances?|currency|shown|expressed)\b/i.test(t) ? 20 : 9) && !/\d[.,]\d{2}(?!\d)/.test(t) && !offerLine.test(t) && !exchanged.test(t)) for (const m of t.matchAll(CURRENCY)) printed.add(m[1]);
+        if (t.split(' ').length <= (/\b(?:amounts?|figures?|balances?|currency|shown|expressed)\b/i.test(t) ? 20 : 9) && !/\d[.,]\d{2}(?!\d)/.test(t) && !nothing(t)) for (const m of t.matchAll(CURRENCY)) printed.add(m[1]);
       }
     }
     // Read the account title before filtering foreign purchases and rates.
@@ -466,23 +479,26 @@ function analyse(pages, opt) {
       for (const part of new Set([l.t, ...l.seg.map(s => s.t)])) {
         // The number may stand behind the title: "Savings Account - USD - 10014417".
         const title = inCodes(part.trim().replace(/\s+/g,' ')).replace(/[\s:#–—-]*(?:(?:no|number)\.?\s*)?[\dxX*•][\dxX*•\s-]{3,}$/,'').trim();
-        if (title.split(' ').length > 9 || !/^[\p{L}&'’().:,\s–—-]+$/u.test(title) || !product.test(title) || offerLine.test(title) || exchanged.test(title)) continue;
+        if (title.split(' ').length > 9 || !/^[\p{L}&'’().:,\s–—-]+$/u.test(title) || !product.test(title) || sells.test(title) || quotes.test(title) || exchanged.test(title) || /\b(?:purchases?|withdrawals?)\b/i.test(title)) continue;
         if (/\b(?:foreign (?:currency|exchange)|currency exchange|multi-?currency)\b/i.test(title)) foreignAccount = true;
         const code = coded.exec(title);
         if (code) codes.add(res.accountCurrency = (code[1] || code[2] || code[3]).toUpperCase());
       }
       // Any other code in the head, also on a line that names no account, means:
       // the bank's country does not decide. Offers and rates say nothing.
-      const text = inCodes(l.t);
-      if (!offerLine.test(text) && !exchanged.test(text)) for (const m of text.matchAll(CURRENCY)) printed.add(m[1]);
+      const whole = declared(l.t);
+      if (whole) codes.add(res.accountCurrency = whole);
+      else for (const seg of l.seg) if (!nothing(seg.t)) for (const m of inCodes(seg.t).matchAll(CURRENCY)) printed.add(m[1]);
     }
     // A bare code on a cover can identify the statement. Once postings
     // start it may instead be the continuation of the previous payee.
     // An address can share a line with an offer in another column.
-    for (const s of l.seg) if (!currencyAside(s.t) &&
+    for (const s of l.seg) if (!aside(s.t) && !(sells.test(s.t) && inCodes(s.t).match(CURRENCY)) &&
         (!activity || /\b(bank|credit union|fdic|ncua|routing|bsb)\b/i.test(s.t))) metadata.push(s.t);
     if (activity && !balance.test(l.t) && !/(account|statement) currency/i.test(l.t)) continue;
-    if (!currencyAside(l.t)) body.push(l);
+    // An offer in the next column says nothing about the words beside it.
+    const own = l.seg.filter(s => !sells.test(s.t) && !quotes.test(s.t)), all = own.length === l.seg.length;
+    if (own.length && !aside(l.t) && !(all && currencyAside(l.t))) body.push(all ? l : { ...l, seg: own, t: own.map(s => s.t).join('\t') });
   }
   const head = metadata.join('\n');
   const prefixes = {US:'USD', C:'CAD', CA:'CAD', CDN:'CAD', A:'AUD', AU:'AUD', NZ:'NZD', S:'SGD', SG:'SGD', HK:'HKD', '€':'EUR', '£':'GBP', '₹':'INR'};
@@ -1215,7 +1231,18 @@ function analyse(pages, opt) {
     if (G.netTable && !netMovements(G)) G.badNet = true;
     if (G.settlement && !settleFunds(G)) G.badNet = true;
     if (!G.rows.length && !(G.open.length && G.close.length)) continue;
-    const A = decide(G, G.summary || G.caption || G.settlement ? [] : G.boxes, { card, ctx, order, L });
+    const boxes = G.summary || G.caption || G.settlement ? [] : G.boxes;
+    let A = decide(G, boxes, { card, ctx, order, L });
+    // Every line up to the closing balance has its own balance. What stands behind it
+    // without one may list the same checks again. Read without it only when that is proven.
+    if (A && A.state !== 'proven' && A.rows.length === G.rows.length) {
+      const last = A.rows.findLastIndex(r => r.balance !== null);
+      if (last > 0 && last < A.rows.length - 1 && A.rows[last].balance === A.closing && A.rows.every((r, i) => i > last || r.balance !== null)) {
+        const B = decide({ ...G, rows: G.rows.slice(0, last + 1) }, boxes, { card, ctx, order, L });
+        if (globalThis.DBG) console.log(B?.state, JSON.stringify(B?.issues), B?.how);
+        if (B?.state === 'proven') A = B;
+      }
+    }
     if (!A) continue; A.number = G.acct || ''; A.at = G.rows.length ? at(G.rows[0]) : G.at; res.accounts.push(A);
   }
   /* summary only groups that repeat a real account */
@@ -1670,7 +1697,7 @@ function prove(T, open, closes, ins, outs, delta, printed, x, interior) {
   if (state === 'check') { if (!derived && !closed && calc !== null && closes.length && !breaks) list.push({ t: 'closing', diff: close - calc }); if (derived && !closed && start === null) list.push({ t: 'noopening' }); }
   return { rows, open: start, close, derived: derived && start !== null, state, how, issues: list, inn, out, pin, pout, score };
 }
-root.Statements = { analyse, currencyAside, toLines, dayNo, offDate, checkSummary, checkTurns };
+root.Statements = { analyse, currencyAside, declared, toLines, dayNo, offDate, checkSummary, checkTurns };
 if (typeof module !== 'undefined') module.exports = root.Statements;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1700,6 +1727,8 @@ function printedCurrency(file,res) {
     const first = Math.min(...table.map(r => r.y));
     for (const item of p.items) {
       const t = item.s.trim().replace(/\beuros?\b/i,'EUR');
+      const whole = root.Statements.declared(t);
+      if (whole) { codes.add(whole); continue; }
       const matches = [...t.matchAll(pattern)].filter(m => !m[2] || signs[m[2]]);
       if (!matches.length) continue;
       const row = table.find(r => Math.abs(r.y-item.y) <= r.h/2);
@@ -3230,7 +3259,7 @@ function year() {
       return el('div',{class:e.clash ? 'cur' : 'one'},el('b',{},e.file.name),e.clash ? el('span',{},question) : null,pick_cur(a,'Currency',e));
     });
     out.push(el('section', 'acct', el('div', 'top', el('input', { class: 'name', value: a.name, 'aria-label': 'Account name', size: Math.max(12, a.name.length), onchange: v => { setName(names,a,v.target.value.trim()); draw(); } }), el('span', 'sub', `${many(a.live.length, 'statement')}, ${many(a.live.reduce((n, e) => n + e.a.rows.length, 0), 'line')}` + (a.card ? '. What you owe is shown with a minus.' : '')), ordinary.length && settled && !conflicts.length ? ordinary.length > 1 && ordinary.every(e => e.printed) ? el('span',{},a.currency) : pick_cur(a,'Currency',ordinary.length === 1 && ordinary[0].printed ? ordinary[0] : null) : null),
-      conflicts, conflicts.length && ordinary.length && settled ? el('div', 'one', 'Currency for the other statements', pick_cur(a,'Currency')) : null, ordinary.length && !settled ? el('div', 'cur', el('span', {}, 'Which currency does this account use? ' + (hints(ordinary).length ? `The heading mentions ${hints(ordinary).join(' and ')}.` : ordinary.some(e => e.res.dollarSign) ? 'The $ sign alone doesn’t tell us.' : 'None is printed on its statements.')), pick_cur(a,'Currency')) : null,
+      conflicts, conflicts.length && ordinary.length && settled ? el('div', 'one', 'Currency for the other statements', pick_cur(a,'Currency')) : null, ordinary.length && !settled ? el('div', 'cur', el('span', {}, 'Which currency does this account use? ' + (hints(ordinary).length ? `The statement mentions ${hints(ordinary).join(' and ')}.` : ordinary.some(e => e.res.dollarSign) ? 'The $ sign alone doesn’t tell us.' : 'None is printed on its statements.')), pick_cur(a,'Currency')) : null,
       wall, F.length ? el('ul', 'finds', F) : null));
   }
   const repeated = files.filter(f => f.state === 'read' && !f.entries.every(e => book.ids?.has(e.id) || book.excluded?.has(e) || book.versions.some(v => v.all.some(q => q.all.includes(e))))).flatMap(repeats);
