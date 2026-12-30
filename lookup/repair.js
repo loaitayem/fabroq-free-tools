@@ -79,11 +79,12 @@ export function makeRepair(h) {
       for (const x of L.cells) { const p = L.pos(x); if (p < a || p > b || x.k === 'e') continue; const t = asText(valueOf(x)); if (t !== null) { const w = swap(t).toLowerCase(); if (w) filled++; if (!even.has(w)) even.set(w, x); } }
       const last = L.cells.reduce((m, x) => Math.max(m, L.pos(x)), 0), empty = filled < (full ? last + 1 : b - a + 1); // TRIM makes an empty cell of the list equal to an empty search
       const bare = qs.filter(q => swap(text(q.v)) === ''); guard = empty && bare.length > 0;
-      tries.push({ both: true, hit: v => { const t = asText(v); if (t === null) return undefined; const w = swap(t); if (w === '') return !guard || trim(t) === '' ? null : undefined; return wild(w) ? null : even.get(w.toLowerCase()) || null; } });
+      tries.push({ both: true, hit: v => { const t = asText(v); if (t === null) return undefined; const w = swap(t); if (w === '') return !guard || trim(t) === '' ? null : undefined; return wild(w) ? undefined : even.get(w.toLowerCase()) || null; } }); // MATCH would read the * in it
     }
 
     const beside = new Set(lost.map(q => why(q) === 'column' ? (q0.across ? target(q).r : target(q).c) : -1)), c9 = beside.size === 1 ? [...beside][0] : -1;
-    if (upright && c9 >= 0 && group.cols === 1 && !g.table && qs.every(q => q.r && !slid)) { // the searched column is simply another one
+    const oneIndex = qs.every(q => q.index === q0.index);
+    if (upright && oneIndex && c9 >= 0 && group.cols === 1 && !g.table && qs.every(q => q.r && !slid)) { // the searched column is simply another one
       const hi = full ? L.cells.reduce((m, x) => Math.max(m, L.pos(x)), b > 1e6 ? 0 : b) : b, hi2 = full ? Math.max(hi, ...lost.map(q => L.pos(target(q)))) : b, answer = i0 + q0.index - 1;
       const all = i => full ? `${home}$${colName(i)}:$${colName(i)}` : block(home, i, i, a, hi2), call = `INDEX(${all(answer)},MATCH(${k},${all(c9)},0))`;
       if (!(full && q0.across)) return { formula: put(call), cell: at(q0.x.r, q0.x.c), won: lost.length, of: lost.length, both: false, moved: false, beside: q0.across ? `row ${c9 + 1}` : `column ${colName(c9)}`, rows: [a + 1, b + 1] };
@@ -127,7 +128,7 @@ export function makeRepair(h) {
       const last = L.cells.reduce((m, x) => Math.max(m, L.pos(x)), 0), lo = full ? 0 : a, hi = full ? last : b;
       const m = `MATCH(${guard ? `IF(TRIM(${k})="",NA(),${wrap(k)})` : wrap(k)},INDEX(${wrap(full || moved || upright ? block(home, i0, i0, lo, hi) : given)},0),0)`;
       if (upright) {
-        if (group.cols > 1 && !/^\d+$/.test(q0.args[2].trim())) return null;
+        if (!oneIndex || (group.cols > 1 && !/^\d+$/.test(q0.args[2].trim()))) return null; // each row may ask for a column of its own
         call = `INDEX(${block(home, i0 + q0.index - 1, i0 + q0.index - 1, lo, hi)},${m})`;
       } else if (fn === 'XLOOKUP') {
         if (q0.told || !q0.back) return null;

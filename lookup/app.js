@@ -126,23 +126,26 @@ function wrongs(g) {
 }
 const PEEK = 16;
 function preview(g, f) { // the column as it would look, row by row
-  const same = r => r.was && r.will && r.was.k === r.will.k && r.was.text === r.will.text, sort = r => !r.will ? 'none' : same(r) ? 'same' : 'new';
+  const err = v => v.k === 'e', same = r => r.was.k === r.will.k && r.was.text === r.will.text, sort = r => err(r.will) ? 'none' : same(r) ? 'same' : 'new', say = v => v.k === 'n' && v.fmt === 'percent' ? `${+(v.v * 100).toPrecision(12)}%` : value(v);
   let l = f.preview; const n = { none: 0, same: 0, new: 0 }; for (const r of l) n[sort(r)]++;
-  if (l.length > PEEK) { const room = { new: PEEK - 8, none: 4 }, took = { new: Math.min(n.new, room.new), none: Math.min(n.none, room.none) }, left = { ...took, same: PEEK - took.new - took.none }; l = l.filter(r => left[sort(r)]-- > 0); }
-  const box = el('div', 'peek'), t = el('table', ''), why = el('div', 'why'); why.setAttribute('role', 'status');
+  if (l.length > PEEK) { const left = { none: Math.min(n.none, 4), new: Math.min(n.new, 8), same: Math.min(n.same, 4) }; for (const k of ['none', 'new', 'same']) left[k] = Math.min(n[k], left[k] + PEEK - left.none - left.new - left.same); l = l.filter(r => left[sort(r)]-- > 0); }
+  const box = el('div', 'peek'), t = el('table', ''), why = el('div', 'why'), on = (c, s) => `${s === g.sheet ? '' : s + ' '}${c}`; why.setAttribute('role', 'status');
   const show = r => {
-    why.replaceChildren(); const x = r.x;
-    if (r.near && x) why.append(tiles(r.key, x, r.from?.cell || r.formula, x.cell), el('p', '', `${quote(r.key)} isn’t on the list. ${quote(x)} is, in ${x.cell}. They are two different codes, so ask before you order.`));
-    else why.append(el('p', '', r.key.k === '' ? 'There is nothing to look up in this row.' : `${quote(r.key)} isn’t on the list, and nothing like it is. Ask the person who sent it.`));
+    const x = r.x, me = r.from ? on(r.from.cell, r.from.sheet) : r.cell, there = x && on(x.cell, r.listSheet), kind = r.why?.[0]; why.replaceChildren();
+    if (r.key.k === '' || r.key.text === '') return why.append(el('p', '', 'There is nothing to look up in this row.'));
+    if (r.hit) return why.append(el('p', '', `${quote(r.key)} is on the list, in ${on(r.hit.cell, r.listSheet)}. The answer beside it is ${r.will.text}.`));
+    if (x && kind && kind !== 'absent' && kind !== 'below') why.append(tiles(r.key, x, me, there));
+    why.append(el('p', '', kind === 'near' && x ? `${quote(r.key)} isn’t on the list. ${there} has ${quote(x)}. Check which code you need.` : x && kind && kind !== 'absent' && kind !== 'below' ? `${TITLE[kind]}: ${me} and ${there} are meant to be the same. This formula doesn’t repair that, so type ${me} again the way the list has it.` : `${quote(r.key)} isn’t on the list, and nothing like it is.`));
   };
   t.append(el('tr', '', el('th', '', 'Looked up'), el('th', '', 'Now'), el('th', '', 'With the formula')));
   for (const r of l) {
-    const s = sort(r), key = el('td', 'key', r.key.k === '' ? 'empty' : value(r.key)); let to = value(r.will);
-    if (s === 'none') { to = el('button', 'na', '#N/A'); to.setAttribute('aria-label', `${value(r.key)}: #N/A, show why`); to.onclick = () => { for (const b of t.querySelectorAll('.na')) b.setAttribute('aria-pressed', b === to); show(r); }; to.setAttribute('aria-pressed', 'false'); }
-    t.append(el('tr', s, key, el('td', s === 'new' ? 'bad' : '', r.was ? value(r.was) : '#N/A'), el('td', s === 'new' ? 'good' : '', to)));
+    const s = sort(r), name = r.key.text === '' ? 'empty' : value(r.key); let to = say(r.will);
+    if (s === 'none') { to = el('button', 'na', r.will.text); to.setAttribute('aria-label', `${r.cell}, ${name}: ${r.will.text}, show why`); to.onclick = () => { for (const b of t.querySelectorAll('.na')) b.setAttribute('aria-pressed', b === to); show(r); }; to.setAttribute('aria-pressed', 'false'); }
+    t.append(el('tr', s, el('td', 'key', name), el('td', s === 'new' ? 'bad' : '', say(r.was)), el('td', s === 'new' ? 'good' : '', to)));
   }
+  const errs = [...new Set(f.preview.filter(r => sort(r) === 'none').map(r => r.will.text))].join(' or ');
   box.append(t); if (f.preview.length > l.length) box.append(el('p', '', `${num(l.length)} of ${num(f.preview.length)} rows.`));
-  box.append(el('p', '', [n.new && `${num(n.new)} new`, n.same && `${num(n.same)} as before`, n.none && `${num(n.none)} #N/A. Press ${n.none > 1 ? 'one' : 'it'} to see why`].filter(Boolean).join(', ') + '.'), why); return box;
+  box.append(el('p', '', [n.new && `${num(n.new)} new`, n.same && `${num(n.same)} as before`, n.none && `${num(n.none)} ${errs}. Press ${n.none > 1 ? 'one' : 'it'} to see why`].filter(Boolean).join(', ') + '.'), why); return box;
 }
 function repairBox(g) {
   const f = g.fix || g.exact; if (!f) return g.able ? el('section', 'fix', el('h3', '', 'What to do'), el('p', '', 'This page found no single formula that repairs these rows and leaves the others alone. Type the cells again the way the list has them.')) : null;
@@ -159,7 +162,7 @@ function repairBox(g) {
     if (f.left?.length) d.append(el('p', '', `Type these again by hand: ${some(f.left, x => x, 20)}.`));
     if (f.formula.includes('SUBSTITUTE(')) d.append(el('p', '', 'It is long because it swaps each odd character. Typing those cells again works too, and then your own formula can stay short.'));
   } else d.append(el('p', '', g.whole ? 'Rows with no match then show #N/A, where now they show another row’s answer.' : 'Rows with no match then count as missing, where now they take another row’s answer.'));
-  for (const o of g.also) if (o.fix) d.append(el('p', '', `For ${o.head ? `${o.head}, ` : ''}${span(o)}:`), el('code', '', o.fix.formula), el('p', '', copy(o.fix.formula)));
+  for (const o of g.also) if (o.fix) d.append(el('p', '', `For ${o.head ? `${o.head}, ` : ''}${span(o)}:`), el('code', '', o.fix.formula), el('p', '', copy(o.fix.formula)), o.fix.preview ? preview(o, o.fix) : '');
   return d;
 }
 const span = g => g.first === g.last ? g.first : `${g.first} to ${g.last}`;

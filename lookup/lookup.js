@@ -1,6 +1,6 @@
 /* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 // Works out every VLOOKUP, HLOOKUP, XLOOKUP, MATCH and XMATCH of a workbook again and says why a search missed or took the wrong row.
-import { openBook, resolve, at, key, colName, colNo, rangeName, outside } from './book.js';
+import { openBook, resolve, at, key, colName, colNo, rangeName, outside, shift } from './book.js';
 import { N, S, general, asText, valueOf, trim, toNumber, num, compare, equal, setBase, base, parse, run, area } from './formula.js';
 import { makeRepair } from './repair.js';
 const WANT = new Set(['VLOOKUP', 'HLOOKUP', 'XLOOKUP', 'MATCH', 'XMATCH']), FIND = /\b(VLOOKUP|HLOOKUP|XLOOKUP|XMATCH|MATCH)\(/gi;
@@ -207,8 +207,8 @@ export function checkLookups(bytes) {
     for (const q of shown) {
       if (!q.r && !q.wrong) found++;
       const sig = [s.no, relative(x.f, x), q.fn, ...q.args.map(t => relative(t, x))].join('|');
-      let G = groups.get(sig); if (!G) groups.set(sig, G = { sheet: s, fn: q.fn, by: new Map(), cells: new Map(), same: [s.no, q.fn, q.mode, relative(q.args[0], x), relative(q.args[1], x)].join('|') });
-      const id = q.from && q.mode === 0 ? `${q.from.s.no}|${q.from.r}|${q.from.c}` : `${x.r}|${x.c}`; G.cells.set(key(x.r, x.c), x);
+      let G = groups.get(sig); if (!G) groups.set(sig, G = { sheet: s, fn: q.fn, by: new Map(), per: new Map(), cells: new Map(), same: [s.no, q.fn, q.mode, relative(q.args[0], x), relative(q.args[1], x)].join('|') });
+      const id = q.from && q.mode === 0 ? `${q.from.s.no}|${q.from.r}|${q.from.c}` : `${x.r}|${x.c}`; G.cells.set(key(x.r, x.c), x); if (!G.per.has(key(x.r, x.c))) G.per.set(key(x.r, x.c), q);
       const had = G.by.get(id); if (!had) { G.by.set(id, q); q.cells = new Set([at(x.r, x.c)]); } else { had.cells.add(at(x.r, x.c)); if (!had.twice && q.twice) had.twice = q.twice; }
     }
   }
@@ -226,11 +226,19 @@ export function checkLookups(bytes) {
     const kinds = new Map(); for (const q of missed) { const k = q.r.why.join('+'); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(item(q)); }
     const q0 = G.all[0], slid = G.all.some(q => q.a !== q0.a), able = missed.filter(q => !SOFT.includes(q.r.why[0]));
     G.calls = parse(q0.x.f).calls.filter(n => n.name === q0.fn && n.args.join() === q0.args.join()).map(n => [n.start, n.end]).sort((a, b) => b[0] - a[0]);
-    const fix = repair(G); let exact = null;
-    // row by row: what the cell says now and what the formula would say there; null is #N/A. Only where the cell is the lookup and nothing else
-    if (fix?.takes) {
-      const rows = G.all.every(q => q.whole && !q.told) ? G.all.map(q => { const y = fix.takes(q.v), w = y ? q.at(y) : null; return y && !w ? undefined : { ...item(q), was: q.x.k === 'e' ? null : show({ k: q.x.k, v: q.x.v, fmt: q.x.fmt }), will: show(w) || null, x: place(q.r?.x || q.wrong?.x), near: (q.r?.why || q.wrong?.why)?.[0] === 'near' }; }) : [];
-      delete fix.takes; if (rows.length && !rows.includes(undefined)) fix.preview = rows;
+    let fix = repair(G), exact = null;
+    if (fix?.takes) { // the very formula, worked out in every cell it goes into. One row that is right now and would change: it is not offered
+      const takes = fix.takes, rows = []; delete fix.takes; let known = true;
+      for (const x of xs.sort((p, q) => p.r - q.r || p.c - q.c)) {
+        const q = G.per.get(key(x.r, x.c)), f = parse(shift(fix.formula.slice(1), x.r - q0.x.r, x.c - q0.x.c)), w = { book, s: G.sheet, x, look, seen: new Map() };
+        let v = f ? run(f.root, w) : undefined, hit = [...w.seen.values()].map(p => p.first).find(Boolean);
+        if (!v && fix.both) { hit = takes(q.v); v = hit === undefined ? undefined : hit ? q.at(hit) : { k: 'e', v: '#N/A' }; }
+        if (!v) { known = false; continue; }
+        const was = { k: x.k, v: x.v }, right = q.hit && !q.wrong && q.whole; if (right && !equal(v, was)) { fix = null; break; }
+        const dress = u => show({ ...(u.k === '' ? N(0) : { k: u.k, v: u.v }), fmt: x.fmt }), why = q.r?.why || q.wrong?.why;
+        rows.push({ cell: at(x.r, x.c), key: show(q.v), from: q.from && { cell: q.from.cell, sheet: q.from.sheet }, was: dress(was), will: dress(v), hit: place(hit), why, x: place(q.r?.x || q.wrong?.x || q.wrong?.right), listSheet: q.s.name });
+      }
+      if (fix && known && G.all.every(q => q.whole && !q.told)) fix.preview = rows;
     }
     if (!fix && wrong.some(q => q.wrong.kind !== 'wild') && (q0.fn === 'VLOOKUP' || q0.fn === 'HLOOKUP' || q0.fn === 'MATCH')) { const a = [...q0.args], n = q0.fn === 'MATCH' ? 2 : 3; a[n] = n === 2 ? '0' : 'FALSE'; let f = q0.x.f; for (const [p, e] of G.calls) f = f.slice(0, p) + `${q0.fn}(${a.join(',')})` + f.slice(e); exact = { formula: '=' + f.replace(/_xlfn\.|_xlws\./gi, ''), cell: at(q0.x.r, q0.x.c) }; }
     const g = {
