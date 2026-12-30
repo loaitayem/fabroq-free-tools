@@ -222,6 +222,8 @@ export function checkLookups(bytes) {
     }
   }
   const out = [], merged = new Map();
+  const changed = { on: new Map(), leans: new Map(), spans: new Map() }; // the cells any repair of this page may change
+  for (const G of groups.values()) if ([...G.by.values()].some(q => (q.r && !SOFT.includes(q.r.why[0])) || q.wrong)) changed.on.set(G.sheet, [...(changed.on.get(G.sheet) || []), ...G.cells.values()]);
   for (const G of groups.values()) {
     G.all = [...G.by.values()]; const xs = [...G.cells.values()], r1 = xs.reduce((m, x) => Math.min(m, x.r), LAST), r2 = xs.reduce((m, x) => Math.max(m, x.r), 0), c1 = xs.reduce((m, x) => Math.min(m, x.c), LAST), c2 = xs.reduce((m, x) => Math.max(m, x.c), 0); G.cols = c2 - c1 + 1;
     const solid = xs.length === (r2 - r1 + 1) * (c2 - c1 + 1), open = G.all.every(q => q.v.k === 's' && q.wilds && /[*?]/.test(q.v.v));
@@ -240,9 +242,10 @@ export function checkLookups(bytes) {
       const rows = [], core = f.core; delete f.core; let known = true; const calc = (x, t) => { const n = parse(shift(t, x.r - q0.x.r, x.c - q0.x.c)), w = { book, s: G.sheet, x, look, seen: new Map() }; return { n, w, v: n ? run(n.root, w) : undefined }; };
       for (const x of xs.sort((p, q) => p.r - q.r || p.c - q.c)) {
         const q = G.per.get(key(x.r, x.c)), { n, w, v } = calc(x, f.formula.slice(1)), one = calc(x, core), hit = [...one.w.seen.values()].map(p => p.first).find(Boolean), was = { k: x.k, v: x.v };
-        if (n && moves(n.root, { book, s: G.sheet, x }, G)) return null;
-        const why = q.r?.why || q.wrong?.why, aim = q.r ? !SOFT.includes(why[0]) && q.r.x : q.wrong?.right, fair = q.hit && !q.wrong;
-        if (fair && ((v && !equal(v, was)) || (one.v && !equal(one.v, q.at(q.hit) ?? undefined)))) return null;
+        const old = parse(x.f), at0 = { book, s: G.sheet, x }; if (n && (moves(n.root, at0, changed) || (old && moves(old.root, at0, changed)))) return null;
+        const why = q.r?.why || q.wrong?.why, aim = q.r ? !SOFT.includes(why[0]) && q.r.x : q.wrong?.right, fair = (q.hit && !q.wrong) || q.band; // a price band is right as it is
+        if ((f.both || f.beside) && (q.index !== q0.index || q.last !== q0.last || q.mode !== q0.mode || q.wilds !== q0.wilds)) return null; // each row searches in a way of its own, and this formula has one way for all
+        if (fair && ((v && !equal(v, was)) || (one.v && !equal(one.v, q.band ? q.gives : q.at(q.hit) ?? undefined)))) return null;
         if (!fair && one.v && (one.v.k !== 'e' || one.v.v !== '#N/A')) { // it finds a row now: the one that was meant, and there the column this very cell asks for
           const twin = hit && (hit === aim || (aim && canon(asText(valueOf(hit)) ?? '') === canon(asText(q.v) ?? '')));
           if (!twin || (/^[VH]/.test(q.fn) && !equal(one.v, q.at(hit) ?? undefined))) return null;
@@ -273,13 +276,13 @@ export function checkLookups(bytes) {
   out.sort((a, b) => weight(b) - weight(a) || b.searched - a.searched);
   return { ok: true, total, found, idle, noResult, skip, groups: out, base: base() };
 }
-// does a formula read a cell that comes, straight or through other formulas, out of the cells the repair would change? What cannot be followed counts as yes
-function moves(root, w, G) {
-  const seen = G.leans ??= new Map(), spans = G.spans ??= new Map();
-  const inside = g => { if (g.s !== G.sheet) return false; for (const x of G.cells.values()) if (x.r >= g.r1 && x.r <= g.r2 && x.c >= g.c1 && x.c <= g.c2) return true; return false; };
+// does a formula read a cell that comes, straight or through other formulas, out of cells that a repair on this page would change? What cannot be followed counts as yes
+function moves(root, w, changed) {
+  const seen = changed.leans, spans = changed.spans;
+  const inside = g => { for (const x of changed.on.get(g.s) || []) if (x.r >= g.r1 && x.r <= g.r2 && x.c >= g.c1 && x.c <= g.c2) return true; return false; };
   const span = g => { const id = [g.s.no, g.r1, g.c1, g.r2, g.c2].join(); if (!spans.has(id)) { spans.set(id, false); let yes = inside(g); if (!yes) for (const y of (g.r1 === g.r2 && g.c1 === g.c2 ? [g.s.cells.get(key(g.r1, g.c1))] : g.s.cells.values())) if (y?.f && y.r >= g.r1 && y.r <= g.r2 && y.c >= g.c1 && y.c <= g.c2 && from(g.s, y)) { yes = true; break; } spans.set(id, yes); } return spans.get(id); };
   const from = (s, y) => { const id = s.no + '|' + key(y.r, y.c); if (!seen.has(id)) { seen.set(id, false); const n = parse(y.f); seen.set(id, !n || walk(n.root, { book: w.book, s, x: y })); } return seen.get(id); };
-  const walk = (m, at) => { if (!m || typeof m !== 'object') return false; if (Array.isArray(m)) return m.some(k => walk(k, at)); if (m.t === 'ref') { const g = area(m, at); return !g || span(g); } return walk(m.a, at) || walk(m.b, at) || m.t === 'no'; };
+  const walk = (m, at) => { if (!m || typeof m !== 'object') return false; if (Array.isArray(m)) return m.some(k => walk(k, at)); if (m.t === 'ref') { const g = area(m, at); return !g || span(g); } return (m.t === 'call' && /^(OFFSET|INDIRECT|CELL|INFO)$/.test(m.name)) || walk(m.a, at) || walk(m.b, at) || m.t === 'no'; };
   return walk(root, w);
 }
 const above = (s, x) => { const t = s.cells.get(key(x.r - 1, x.c)); return t && t.k === 's' && !t.f && t.v.trim().length < 60 ? t.v.trim() : ''; };

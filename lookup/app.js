@@ -133,7 +133,7 @@ function preview(g, f, whole) { // the column as it would look, row by row
   const show = r => {
     const x = r.x, me = r.from ? on(r.from.cell, r.from.sheet) : r.cell, there = x && on(x.cell, r.listSheet), kind = r.why?.[0]; why.replaceChildren();
     if (r.key.k === '' || r.key.text === '') return why.append(el('p', '', 'There is nothing to look up in this row.'));
-    if (r.hit) return why.append(el('p', '', `${quote(r.key)} is on the list, in ${on(r.hit.cell, r.listSheet)}. The answer beside it is ${r.will.text}.`));
+    if (r.hit) return why.append(el('p', '', `${quote(r.key)} is on the list, in ${on(r.hit.cell, r.listSheet)}. The answer there is ${r.will.text}.`));
     const plain = { near: `${quote(r.key)} isn’t on the list. ${there} has ${quote(x || r.key)}. Check which code you need.`, column: `${quote(r.key)} is in ${there}. This lookup searches ${g.fn === 'HLOOKUP' ? 'another row' : 'another column'}.`, outside: `${quote(r.key)} is in ${there}, outside the range this lookup searches.` };
     if (!x || !kind || kind === 'absent' || kind === 'below') return why.append(el('p', '', `${quote(r.key)} isn’t on the list.`));
     if (plain[kind] && kind !== 'near') return why.append(el('p', '', plain[kind]));
