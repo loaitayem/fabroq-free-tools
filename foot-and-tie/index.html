@@ -406,12 +406,13 @@ function chooseNumber(candidates) {
 
 const currencyAside = t => /\b(?:exchange|conversion|foreign|original|kurs|taux|koers|cambio|transaction amount|purchase|offer|advertisement|apply|sign up|(?:open|get) an?|earn|bonus|promotion|save up to)\b/i.test(t);
 // Words that name an account product. "Exchange" is a rate, unless it is the name of one.
-const PRODUCT = '(?:accounts?|savings|chequing|checking|banking|deposit|compte|[ée]pargne|\\p{L}*konto|\\p{L}*rekening|cuenta)';
-const rateLine = new RegExp('(?<!\\p{L})(?:exchange|conversion)(?!\\p{L})(?!\\s+(?:\\p{L}+\\s+)?' + PRODUCT + '(?!\\p{L}))|(?<!\\p{L})(?:rates?|kurs|taux|koers|cambio)(?!\\p{L})', 'iu');
-const offerLine = /\b(?:open|get|apply|earn|sign|offers?|advertisement|purchase|transfer|convert|switch|upgrade|try|ask|save up to|transaction amount)\b/i;
+const PRODUCT = '(?:accounts?|(?:e-?)?savings|saver|money market|bond|chequing|checking|banking|deposit|compte|[ée]pargne|\\p{L}*konto|\\p{L}*rekening|cuenta)';
+const exchanged = new RegExp('(?<!\\p{L})(?:exchange|conversion)(?!\\p{L})(?!\\s+(?:\\p{L}+\\s+)?' + PRODUCT + '(?!\\p{L}))|(?<!\\p{L})(?:kurs|taux|koers|cambio)(?!\\p{L})', 'iu');
+const rateLine = { test: t => exchanged.test(t) || /\brates?\b/i.test(t) && /\d/.test(t) };
+const offerLine = /\b(?:open|get|try|ask|purchase|switch|upgrade|transfer|convert|send|buy)\s+(?:an?|our|us|about|to|up|the|more|now)\b|\b(?:apply|earn|sign up|advertisement|save up to|transaction amount|(?:special|limited) offers?|offers? (?:ends?|valid|expires?))\b|^\s*offers?:/i;
 const CURRENCY = /(?<!\p{L})(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?!\p{L})/gu;
 // Currency names count like their code: "US Dollar Savings", "Euro Account".
-const inCodes = t => [[/\b(?:U\.? ?S\.?|American) dollars?\b|\bUS ?\$/gi,'USD'], [/\bCanadian dollars?\b|\b(?:CA ?|CDN ?|C)\$/g,'CAD'], [/\bAustralian dollars?\b|\b(?:AU ?|A)\$/g,'AUD'], [/\bNew Zealand dollars?\b|\bNZ ?\$/gi,'NZD'], [/\bSingapore dollars?\b|\b(?:SG ?|S)\$/g,'SGD'], [/\bHong Kong dollars?\b|\bHK ?\$/gi,'HKD'], [/\beuros?\b|€/gi,'EUR'], [/\b(?:British )?pounds?(?: sterling)?\b|\bsterling(?= (?:account|savings)\b)|£/gi,'GBP'], [/\bSwiss francs?\b/gi,'CHF'], [/\b(?:Indian )?rupees?\b|₹/gi,'INR'], [/\bSouth African rand\b/gi,'ZAR']].reduce((s,[r,c]) => s.replace(r,c), t);
+const inCodes = t => [[/\b(?:U\.? ?S\.?|American)[ -]?dollars?(?!\p{L})|\bdollars? (?:US\b|U\.S\.|am[ée]ricains?)/giu,'USD'], [/\b(?:USD?|U\.S\.) ?\$/g,'USD'], [/\b[Cc]anadian [Dd]ollars?\b|\b[Dd]ollars? canadiens?\b|\b(?:CA ?|CDN ?|C)\$/g,'CAD'], [/\b[Aa]ustralian [Dd]ollars?\b|\b(?:AU ?|A)\$/g,'AUD'], [/\bNew Zealand dollars?\b|\bNZ ?\$/gi,'NZD'], [/\bSingapore [Dd]ollars?\b|\b(?:SG ?|S)\$/g,'SGD'], [/\bHong Kong dollars?\b|\bHK ?\$/gi,'HKD'], [/\beuros?\b|€/gi,'EUR'], [/\b(?:British )?pounds?(?: sterling)?\b|\bsterling(?= (?:account|savings)\b)|(?:\bGB ?)?£/gi,'GBP'], [/\bSwiss francs?\b|\bfrancs suisses\b|\bSFr\b\.?/gi,'CHF'], [/\b(?:Indian )?rupees?\b|₹|\bRs\b\.?/gi,'INR'], [/\bSouth African rand\b/gi,'ZAR']].reduce((s,[r,c]) => s.replace(r,c), t);
 function analyse(pages, opt) {
   opt = opt || {};
   const L = []; pages.forEach((p, k) => { const x = toLines(p, k + 1); L.push(...x); });
@@ -460,7 +461,7 @@ function analyse(pages, opt) {
       }
       // Any other code in the head, also on a line that names no account, means:
       // the bank's country does not decide. Offers and rates say nothing.
-      const text = product.test(l.t) ? inCodes(l.t) : l.t;
+      const text = inCodes(l.t);
       if (!offerLine.test(text) && !rateLine.test(text)) for (const m of text.matchAll(CURRENCY)) printed.add(m[1]);
     }
     // A bare code on a cover can identify the statement. Once postings
@@ -2648,7 +2649,7 @@ const Ask = (() => {
       if (z) return say(`${what}. You already had it${where}.`);
       const drop = e.file.parts ? leave(e) : e.all;
       if (lack(e)) return say(`${what}, but ${lack(e)} ${e.res.missingPages.length > 1 ? 'are' : 'is'} missing.`, drop);
-      if (!e.sure) return say('does not show its period clearly, so it answers nothing yet.', drop);
+      if (!e.sure) return say('does not show its period clearly. I still need to know which months it covers.', drop);
       const old = a.live.find(q => q !== e && lack(q) && meet(e, q));
       if (old) return say(`${what}, but the copy without ${lack(old)} still counts too. Choose below which one stays.`);
       const n = e.a.rows.length, lines = n === 1 ? 'Its one transaction is' : `Its ${n} transactions are`;
@@ -2658,7 +2659,7 @@ const Ask = (() => {
       const again = (f.repeats || []).slice(had.get(f) || 0), bad = { scan: 'is a scan', locked: 'is locked with a password', broken: 'is damaged', none: 'has no statement table' }[f.state];
       const whole = book.glued.find(g => g.parts.includes(f)), E = (whole || f).entries || [];
       if (bad && ids.has(f.id + '.0')) continue;
-      if (bad && !whole) for (const n of had.has(f) ? again : [f.name, ...again]) apart.push({ text: `${n} ${bad}, so it answers nothing yet.` });
+      if (bad && !whole) for (const n of had.has(f) ? again : [f.name, ...again]) apart.push({ text: `I can’t read ${n}: it ${bad}. ${bad === 'is locked with a password' ? 'I still need a copy without the password.' : 'I still need the original PDF from the bank.'}` });
       else {
         if (!had.has(f) && !used.has(f)) for (const e of E) if (!used.has(e) && !ids.has(e.id)) tell((whole || f).name, e);
         for (const n of again) for (const e of E) if (!ids.has(e.id)) tell(n, e, true);
