@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patchwork Atlas · The long way home</title>
+<meta name="description" content="Stitch a walk across an imaginary island and keep it as a postcard.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#173d40;--red:#ad352b;--paper:#fff9e9;--seam:#b9ad96}
+body{margin:0;background:#f5eedc;color:var(--ink);font:16px/1.4 system-ui,sans-serif;background-image:repeating-linear-gradient(90deg,#9a712207 0 1px,transparent 1px 4px),repeating-linear-gradient(#fff3 0 1px,transparent 1px 4px)}
+main{width:min(1010px,93%);margin:4vh auto}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px dashed var(--seam);padding-bottom:16px;margin-bottom:26px}
+.brand{font: bold 23px Georgia;display:flex;align-items:center;gap:9px;letter-spacing:-.7px}
+small,label,.tag{font:bold 11px/1.4 system-ui;letter-spacing:1.65px;text-transform:uppercase}
+small,.tag{color:var(--red)}
+article{display:grid;grid-template-columns:56% 1fr;gap:0 5%;align-items:center}
+.intro{grid-column:2;align-self:end}
+h1{font:normal clamp(40px,4.6vw,63px)/1 Georgia;letter-spacing:-.055em;margin:12px 0}
+h1 em{color:var(--red)}
+p{margin:0 0 18px;line-height:1.5}
+figure{margin:0;background:var(--paper);padding:12px;box-shadow:0 2px 3px #352c1b25,0 15px 30px #473f2a19;grid-row:1/3;grid-column:1;align-self:center;position:relative;transform:rotate(-1deg)}
+#island{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+[role=button]{cursor:pointer}
+[role=button]:focus-visible{outline:3px dashed #80211f}
+#message{font:italic 23px/1.28 Georgia;overflow-wrap:anywhere;text-align:center;margin:12px 4px 3px}
+#message:empty{display:none}
+.controls{align-self:start;min-width:0}
+button,input{font:inherit;color:inherit}
+button{background:none;border:1px solid #8b9483;border-radius:7px;min-height:45px;padding:8px 15px;font-weight:600;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+button:hover:enabled{background:#fff9e7}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #b74827;outline-offset:2px}
+#save{color:white;background:var(--ink);border-color:var(--ink);flex:1}
+#save:hover:enabled{background:#245b5b}
+#reset,#undo{border:none;padding:5px 7px;font-size:14px}
+#route{flex:1;min-width:0;font-weight:650;line-height:1.3;font-size:15px;overflow-wrap:anywhere}
+#route:before{display:inline-block;content:'';border-radius:50%;width:10px;height:10px;margin-right:7px;background:var(--red);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--red)}
+.trip{border-block:1px dashed var(--seam);padding:6px 0;gap:4px}
+label{display:block;margin:21px 0 5px}
+input{width:100%;padding:12px;border:1px solid #a59d89;border-radius:6px;background:#fffaf0;font:italic 18px Georgia;margin-bottom:16px}
+footer{margin-top:30px;padding-top:14px;border-top:1px dashed var(--seam);font-size:12px;color:#50615b;flex-wrap:wrap}
+#status{font-size:13px;margin:6px 0 0}
+#count{float:right;letter-spacing:0;text-transform:none;color:#675747}
+#note:invalid,#note[aria-invalid=true]{border-color:var(--red)}
+#count.over{color:var(--red)}
+#route{max-height:90px;overflow:auto;padding:4px}
+@media print{body:has(#note[aria-invalid=true]) #message{font-size:12px}}
+@media screen and (max-width:750px){
+main{width:min(92%,490px);margin:15px auto}
+header{margin-bottom:15px;padding-bottom:11px}
+.brand{font-size:20px}
+small{font-size:10px;letter-spacing:1px}
+article{display:block}
+h1{font-size:clamp(31px,9vw,44px);margin:3px 0 6px}
+.tag{display:none}
+p{font-size:15px;margin-bottom:12px}
+figure{padding:7px;transform:none}
+.trip{border-top:0;margin-top:4px;padding:2px}
+label{margin:11px 0 4px}
+input{padding:10px;margin-bottom:12px}
+#message{font-size:18px;margin-top:7px}
+footer{margin-top:16px;gap:4px}
+button{padding-inline:10px}
+}
+@media screen and (max-width:360px){.brand{font-size:18px;gap:4px}small{white-space:nowrap;font-size:9px;letter-spacing:.4px}.brand svg{width:26px}}
+@page{size:5in 6in;margin:0}
+@media print{
+body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+header,footer,.intro,.controls{display:none}
+main,article{display:block;width:100%;margin:0}
+figure{transform:none;box-shadow:none;width:5in;height:6in;padding:.18in}
+#message{font-size:16px;margin:8px 2px 0}
+figure:after{content:"PATCHWORK ATLAS   /   FABROQ LAB   ·   AI-ASSISTED ART";font:bold 9px system-ui;letter-spacing:1px;position:absolute;bottom:12px;left:0;right:0;text-align:center}
+}
+</style></head>
+<body><main>
+<header><div class="brand"><svg width="33" height="32" viewBox="0 0 36 34" aria-hidden="true"><g transform="rotate(-18 16 16)"><path fill="#b4382d" d="M7 6h18v21H7z"/><path stroke="#ffbd82" stroke-width="1.4" d="M7 10l18 5M7 16l18 5M7 22l18-12M7 20l18 5"/><path stroke="#163f41" stroke-linecap="round" stroke-width="5" d="M5 5h22M5 28h22"/></g><path d="M21 20Q24 30 35 22" fill="none" stroke="#ac3024" stroke-width="2"/></svg>Patchwork Atlas</div><small>Island No. 01</small></header>
+<article>
+<div class="intro"><div class="tag">A postcard from Bramble Isle</div>
+<h1>The long way <em>home</em></h1>
+<p>Your thread starts at the pier. Tap a place or drag to stitch a walk across Bramble Isle.</p></div>
+<figure>
+<svg id="island" viewBox="0 0 400 388" xmlns="http://www.w3.org/2000/svg" aria-label="Bramble Isle. Tap a landmark or trace a path." width="400" height="388">
+<defs>
+<pattern id="sea" width="59" height="34" patternUnits="userSpaceOnUse"><path fill="none" stroke="#deeee1" stroke-width="1.5" stroke-linecap="round" d="M8 9q4 4 8 0q4 4 8 0m8 17q4 4 8 0q4 4 8 0" opacity=".54"/></pattern>
+<pattern id="check" width="13" height="13" patternUnits="userSpaceOnUse"><path stroke="#fff8d5" stroke-width="6" opacity=".24" d="M3 0V13M0 3H13"/></pattern>
+<pattern id="weave" width="3" height="3" patternUnits="userSpaceOnUse"><path stroke="#392914" opacity=".08" d="M0 1h3"/><path stroke="white" opacity=".14" d="M1 0v3"/></pattern>
+<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.8" fill="#ffefd1"/><circle cx="10" cy="10" r="1.6" fill="#ffefd1"/></pattern>
+<pattern id="stripe" width="9" height="9" patternTransform="rotate(37)" patternUnits="userSpaceOnUse"><path stroke="#fff7d5" stroke-width="3" opacity=".32" d="M2 0v9"/></pattern>
+<path id="coast" d="M63 285Q24 258 47 220T68 164Q55 114 98 103Q126 96 141 63Q155 31 189 48T241 72Q259 76 282 55Q319 40 329 87Q331 121 303 133Q283 153 320 172Q372 198 352 238Q337 261 310 261Q276 261 282 296Q286 343 239 345Q214 346 190 315Q165 284 147 298Q107 321 63 285Z"/>
+<clipPath id="edge"><use href="#coast"/></clipPath>
+<g id="pine"><path d="M0 0v-10" stroke="#633b28" stroke-width="4"/><path fill="#19524a" d="M-12-6L-5-18H-9L0-37L9-18H5L12-6Z"/><path d="M0-32V-9" stroke="#e3d689" stroke-dasharray="3 2"/></g>
+<g id="flower"><path d="M0 0V-11m0 9l-4-4" stroke="#37594a" stroke-width="1.5"/><circle cy="-11" r="4" fill="#d55138"/><circle cy="-11" r="1.7" fill="#ffe0a0"/></g>
+<g id="peak"><path d="M-40 0L-3-68Q0-73 4-67L40 0Z" fill="#355a58"/><path d="M0-69L40 0H0" fill="#254747"/><path d="M-17-38L-3-68Q0-73 4-67L18-39L6-45L0-37L-7-46Z" fill="#fff7dd"/><path d="M-33-4L0-64L33-4" stroke="#f0e5bb" stroke-dasharray="3 3" fill="none"/></g>
+</defs>
+<rect width="400" height="388" fill="#76b6ba"/><rect width="400" height="388" fill="url(#sea)"/>
+<rect x="6" y="6" width="388" height="376" rx="4" stroke="#fff7d9" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+<g transform="translate(48 50)"><circle r="25" fill="#f4ad45" stroke="#fff0be" stroke-width="3"/><circle r="20" fill="none" stroke="#fff2c7" stroke-dasharray="3 3" stroke-width="2"/><path d="M-21 7q3-9 12-6q9-16 22-1q13-2 15 8Z" fill="#fff6d7"/></g>
+<path d="M88 53q6-3 10 3q2-7 9-7m-30 22q6-4 10 1q2-6 8-6m254 77q6-4 11 1q2-7 11-6" fill="none" stroke="#224548" stroke-width="2.5" stroke-linecap="round"/>
+<use href="#coast" y="5" stroke="#447e7c" stroke-width="12"/>
+<use href="#coast" fill="#a2bc72" stroke="#fff0ba" stroke-width="13"/>
+<g clip-path="url(#edge)">
+<path fill="#6a9967" d="M22 220L8 64L219 0L161 187Z"/><path fill="url(#check)" d="M22 220L8 64L219 0L161 187Z"/>
+<path fill="#e9af49" d="M142 189L252 125L360 177L386 310L219 279Z"/><path fill="url(#stripe)" d="M142 189L252 125L360 177L386 310L219 279Z"/>
+<path fill="#e38057" d="M114 313L221 225L325 317L246 387Z"/><path fill="url(#dots)" d="M114 313L221 225L325 317L246 387Z"/>
+<path fill="#f6d689" d="M12 210L143 188L120 325L0 320Z"/><path fill="url(#check)" d="M12 210L143 188L120 325L0 320Z"/>
+<path d="M17 213L142 189L252 125L330 159M143 188L120 315M143 188L189 249M115 312L221 225L308 304M161 178L202 17" stroke="#6c6343" stroke-dasharray="4 3" stroke-width="1.5" fill="none"/>
+<path d="M174 108Q246 124 201 158T218 206Q266 214 232 249T278 346" fill="none" stroke="#fff0ce" stroke-width="14"/><path d="M174 108Q246 124 201 158T218 206Q266 214 232 249T278 346" fill="none" stroke="#70acb4" stroke-width="10"/>
+</g>
+<use href="#coast" stroke="#755c3d" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>
+<use href="#peak" transform="translate(140 118) scale(.7)"/><use href="#peak" x="174" y="115"/>
+<use href="#pine" x="110" y="144"/><use href="#pine" x="92" y="156"/><use href="#pine" x="127" y="160"/>
+<use href="#pine" x="239" y="120"/><use href="#pine" x="260" y="132"/>
+<use href="#pine" x="171" y="243"/><use href="#pine" x="154" y="254"/>
+<use href="#flower" x="78" y="240"/><use href="#flower" x="88" y="247"/><use href="#flower" x="96" y="232"/><use href="#flower" x="316" y="212"/><use href="#flower" x="330" y="224"/>
+<g transform="translate(298 80)"><path d="M-15 5L-8-39H8L15 5Z" fill="#fff7df" stroke="#603c34" stroke-width="1.5"/><path fill="#cc4231" d="M-10-28H10L12-18H-12ZM-14-8H14L15 4H-15Z"/><path fill="#f5b430" stroke="#284848" stroke-width="3" d="M-8-40v-11H8v11Z"/><path d="M-13-51L0-62L13-51ZM-4 4v-9h8v9" fill="#19393e"/><path stroke="#fff2c5" stroke-width="3" d="M-15-46l-18-4m48 4l20-4"/></g>
+<g transform="translate(279 207)"><path d="M-23-26h46V2h-46Z" fill="#fff3d3"/><path d="M-28-26l7-14h42l7 14Z" fill="#a23826"/><path d="M-20-32H20" stroke="#fff1da" stroke-dasharray="6 5" stroke-width="12"/><path d="M-18 0v-17h10V0M0-17h17v12H0Z" fill="#23464b"/><path d="M0-11h17m-8-6v12" stroke="#fff3cb" stroke-width="2"/></g>
+<g transform="translate(95 286) rotate(-18)"><path d="M-8-14h16v54H-8Z" fill="#70442c"/><path stroke="#cb8b54" stroke-dasharray="5 2" stroke-width="19" d="M0-12V40"/><path d="M-10 0h20m-20 33h20" stroke="#604532" stroke-width="4"/></g>
+<g transform="translate(335 317) rotate(9)"><path d="M-24 0H24L15 11H-14Z" fill="#9c3928"/><path d="M-2-40V-4H-20Z" fill="#fff5dc"/><path d="M2-30L19-4H2Z" fill="#ffcd68"/><path d="M-1-43V0" stroke="#183c41" stroke-width="2"/></g>
+<g fill="#ffefcc" stroke-linecap="round" stroke-linejoin="round">
+<path id="under" fill="none" stroke="#fff5d8" stroke-width="7"/>
+<path id="thread" fill="none" stroke="#aa1b28" stroke-width="4.4" stroke-dasharray="6 6"/>
+<circle cx="95" cy="285" r="7" fill="#af2031" stroke="white" stroke-width="3"/>
+<circle id="pin" cx="95" cy="285" r="6" fill="#af2031" stroke="#fff9e8" stroke-width="2.5"/>
+</g>
+<g id="stops" font-family="Georgia,serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#163b40" stroke="#fff3d5" stroke-width="6" paint-order="stroke" stroke-linejoin="round"></g>
+<rect width="400" height="388" fill="url(#weave)" pointer-events="none"/>
+<text x="198" y="371" font-family="Georgia,serif" text-anchor="middle" font-style="italic" font-size="22" fill="#133c40" stroke="#fef3ce" stroke-width="5" paint-order="stroke">Bramble Isle</text>
+</svg><figcaption id="message"></figcaption>
+</figure>
+<div class="controls">
+<div class="row trip"><div id="route" aria-live="polite">Pier</div><button id="undo" disabled>↶ Undo</button><button id="reset" disabled>Reset route</button></div>
+<label for="note">A line to remember <span id="count"></span></label><input id="note" aria-describedby="count" autocomplete="off" placeholder="Write your own line here…">
+<div class="row"><button id="save"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>Save postcard</button><button id="print">Print</button></div>
+<p id="status" role="status"></p>
+</div></article>
+<footer><span>The island is made up. Your drawing stays on this device.</span><span>© 2026 FABROQ LLC. <a href="../terms/">Terms of use</a></span></footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), map=el('island'), statusLine=el('status');
+const places=[['Pier',95,285,65,304],['Beacon',298,87,298,108],['Summit',171,116,172,136],['Bakery',279,208,279,229],['Pines',107,164,107,184],['Cove',222,299,222,320]];
+const start={points:[[95,285]],name:'Pier'};
+let moves=[start],active=null;
+function render(){
+ const list=active?[...moves,active]:moves;
+
+ let line='M'+start.points[0];
+ for(let i=1;i<list.length;i++){
+ const m=list[i],[x,y]=list[i-1].points.at(-1),[a,b]=m.points[0];
+ if(m.points.length===1){
+ if(x===95&&y===285&&a===298&&b===87){
+ line+=' C110 222 149 278 182 209 S270 180 298 87';
+ }else{
+ const dx=a-x,dy=b-y;
+ line+=' C'+[x+.3*dx-.3*dy,y+.3*dy+.3*dx,x+.65*dx+.25*dy,y+.65*dy-.25*dx,a,b];
+ }
+ }else line+=' L'+m.points.join(' ');
+ }
+ for(const id of ['under','thread']) el(id).setAttribute('d',line);
+ const [x,y]=list.at(-1).points.at(-1);
+ el('pin').setAttribute('cx',x);el('pin').setAttribute('cy',y);
+ if(!active){
+ const names=moves.flatMap(m=>m.stops||[m.name]).filter((s,i,a)=>!i||s!==a[i-1]);
+ el('route').textContent=names.join(' → ');
+ el('route').scrollTop=el('route').scrollHeight;
+ el('undo').disabled=el('reset').disabled=moves.length===1;
+ updateCard();
+ }
+}
+function updateCard(){
+ const note=el('note').value,n=Array.from(note).length,over=n>60,empty=moves.length===1;
+ el('count').textContent=n+' / 60 characters';
+ el('count').classList.toggle('over',over);
+ el('note').setAttribute('aria-invalid',String(over));
+ el('message').textContent=over?'':note.trim();
+ el('save').disabled=el('print').disabled=empty||over;
+ statusLine.textContent=over?'Shorten your line by '+(n-60)+' to fit the card.':empty?'Stitch one stop first.':'';
+}
+function crossed(points){
+ const hits=[];
+ for(let i=1;i<points.length;i++){
+ const [x,y]=points[i-1],[a,b]=points[i],dx=a-x,dy=b-y;
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/5));
+ for(let j=0;j<=steps;j++){
+ const place=snap([x+dx*j/steps,y+dy*j/steps]);
+ if(place&&place[0]!==hits.at(-1))hits.push(place[0]);
+ }
+ }
+ if(!snap(points.at(-1)))hits.push('Detour');
+ return hits;
+}
+function add(m){
+ if(m.points.length>1)m.stops=crossed(m.points);
+ const [x,y]=moves.at(-1).points.at(-1);
+ const [a,b]=m.points[0];
+ if(m.points.length>1||Math.hypot(x-a,y-b)>2)moves.push(m);
+ render();
+}
+function stopAt([name,x,y]){return {name,points:[[x,y]]}}
+for(const place of places){
+ const [name,x,y,lx,ly]=place;
+ const group=document.createElementNS(map.namespaceURI,'g');
+ group.id=name.toLowerCase();group.setAttribute('tabindex','0');group.setAttribute('role','button');group.setAttribute('aria-label',name);
+ group.innerHTML='<rect x="'+(x-27)+'" y="'+(y-27)+'" width="54" height="54" fill="transparent" stroke="none"/><text x="'+lx+'" y="'+ly+'">'+name+'</text>';
+ group.onclick=e=>{if(e.detail===0&&!active)add(stopAt(place))};
+ group.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!active)add(stopAt(place))}};
+ el('stops').append(group);
+}
+function point(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse());
+ return [Math.max(6,Math.min(394,Math.round(p.x))),Math.max(6,Math.min(382,Math.round(p.y)))];
+}
+function snap([x,y]){return places.find(([,a,b])=>Math.hypot(x-a,y-b)<28)}
+map.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0||active)return;
+ map.setPointerCapture(e.pointerId);
+ const q=point(e);
+ const place=places.find(([name])=>name.toLowerCase()===e.target.closest('[role="button"]')?.id)||snap(q);
+ active={id:e.pointerId,name:'Detour',place,points:[q]};
+ render();
+};
+map.onpointermove=e=>{
+ if(active?.id!==e.pointerId)return;
+ const q=point(e),[x,y]=active.points.at(-1);
+ if(Math.hypot(q[0]-x,q[1]-y)>4){active.points.push(q);render()}
+};
+map.onpointerup=e=>{
+ if(active?.id!==e.pointerId)return;
+ const m=active;active=null;
+ const place=m.points.length===1?m.place:snap(point(e));
+ if(place&&m.points.length===1)return add(stopAt(place));
+ if(place){m.name=place[0];m.points.push([place[1],place[2]])}
+ add(m);
+};
+map.onlostpointercapture=e=>{if(active?.id===e.pointerId){active=null;render()}};
+el('undo').onclick=()=>{if(moves.length>1)moves.pop();render()};
+el('reset').onclick=()=>{moves=[start];render()};
+el('note').oninput=updateCard;
+el('print').onclick=()=>window.print();
+el('save').onclick=async()=>{
+ const note=el('message').textContent;
+ const img=new Image();
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(map));
+ try{
+ await img.decode();
+ const c=document.createElement('canvas');c.width=1600;c.height=1800;
+ const ctx=c.getContext('2d');ctx.fillStyle='#fff9e9';ctx.fillRect(0,0,c.width,c.height);
+ ctx.drawImage(img,48,48,1504,1459);
+ ctx.fillStyle='#173d40';ctx.textAlign='center';ctx.font='italic 62px Georgia';
+ const words=note.split(/\s+/);let lines=[''];
+ for(const word of words){
+ let row=(lines.at(-1)+' '+word).trim();
+ if(ctx.measureText(word).width>1450){
+ if(lines.at(-1))lines.push('');
+ for(const ch of word){
+ if(ctx.measureText(lines.at(-1)+ch).width>1450)lines.push('');
+ lines[lines.length-1]+=ch;
+ }
+ }else if(lines.at(-1)&&ctx.measureText(row).width>1450)lines.push(word);
+ else lines[lines.length-1]=row;
+ }
+ lines.forEach((line,i)=>ctx.fillText(line,800,1620-34*(lines.length-1)+i*68,1450));
+ ctx.font='bold 30px system-ui';ctx.fillText('PATCHWORK ATLAS    /    FABROQ LAB    ·    AI-ASSISTED ART',800,1755);
+ const a=document.createElement('a');a.download='bramble-isle.png';a.href=c.toDataURL();a.click();
+ statusLine.textContent='Postcard ready. Look for bramble-isle.png in Downloads.';
+ }catch{statusLine.textContent='Image unavailable. Choose Print to save a PDF.'}
+};
+render();
+</script></body></html>

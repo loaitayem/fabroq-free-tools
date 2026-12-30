@@ -1,0 +1,151 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:">
+<title>Save the 8 · Margin Microscope</title>
+<meta name="description" content="Can you save an $18 ticket from the paper cutter? Drag a handbill under the trim marks, or check a local image offline.">
+<style>
+*{box-sizing:border-box}body{--ink:#222421;--red:#bd311e;margin:auto;max-width:1120px;color:var(--ink);background:#faf7ef;font:16px/1.4 -apple-system,BlinkMacSystemFont,Arial,sans-serif;padding:0 4%}header,footer,.row,summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:18px 0;border-bottom:2px solid;font-weight:800;letter-spacing:-.5px}header b:before{content:'✣';color:var(--red);margin-right:8px;font-size:22px}small,.tag,output,#offset,footer{font:600 12px/1.4 ui-monospace,Menlo,monospace}main{display:grid;grid-template-columns:1.22fr 1fr;column-gap:6%;align-items:center;margin:26px 0}
+figure{margin:0;grid-row:1/4;position:relative;display:grid;place-items:center;border:1px solid #c5c4b8;background-color:#e6e6da;background-image:linear-gradient(#94957f23 1px,transparent 1px),linear-gradient(90deg,#94957f23 1px,transparent 1px);background-size:18px 18px}
+canvas{display:block;max-width:100%;width:auto;height:auto;max-height:65vh;cursor:grab;touch-action:none;user-select:none}canvas:active{cursor:grabbing}
+figcaption{font-size:13px;padding:8px;text-align:center;background:#efefe6;width:100%;border-top:1px solid #c5c4b8}
+h1{font:900 clamp(44px,6vw,76px)/1 Georgia,serif;letter-spacing:-.06em;margin:8px 0}p{margin:8px 0}.tag{color:var(--red);letter-spacing:1px}#note{font-weight:650;min-height:2.8em}
+button,.file{font:inherit;font-weight:680;color:inherit;padding:12px 9px;border:1.5px solid var(--ink);border-radius:6px;background:transparent;cursor:pointer;flex:1;text-align:center;min-height:46px}
+#left,#right{flex:0 0 52px;font-size:21px;padding:6px}button:hover,.file:hover{background:#e5e0d3}#cut{background:var(--ink);color:white}#cut:hover{background:#46483f}button:active{transform:translateY(1px)}
+:focus-visible,.file:focus-within{outline:3px solid #00708c;outline-offset:3px}
+#offset{padding:10px 0}details{border-block:1px solid #cac5b7;margin:12px 0}summary{cursor:pointer;min-height:46px;font-weight:bold}summary::-webkit-details-marker{display:none}summary:after{content:'+'}details[open] summary:after{content:'−'}label.row{min-height:42px;font-size:14px}input[type=range]{accent-color:var(--red);width:44%;height:32px;margin:0}output{width:55px;text-align:right}
+.file{position:relative;overflow:hidden}#file{position:absolute;left:0;top:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.extra p,footer{font-size:13px;color:#585947}#error{color:var(--red);font-weight:bold}footer{border-top:1px solid #b0afa3;padding:14px 0 22px;font-weight:400;font-size:11px}
+@media(max-width:740px){body{max-width:510px}header{padding:6px 0}main{display:flex;flex-direction:column;align-items:stretch;margin:12px 0}h1{font-size:38px;margin:0}.tag{display:none}.intro p{font-size:14px;margin:4px 0 10px}canvas{max-height:min(48svh,113vw);max-width:100%}figcaption{padding:4px;font-size:12px}#note{font-size:15px;margin:5px 0}button,.file{font-size:14px;padding:10px 5px}#offset{padding:6px 0}details{margin:6px 0 10px}small{font-size:10px}}
+</style></head>
+<body><header><b>Margin Microscope</b><small>PRINT DESK / 01</small></header>
+<main>
+<section class="intro"><div class="tag">THE HANDBILL</div><h1 id="title">Save the 8</h1><p id="prompt">Crab Club tickets cost $18. What will the paper cutter leave behind?</p></section>
+<figure><canvas id="sheet" width="1056" height="1376" tabindex="0" aria-label="Poster. Drag or use the arrow keys to move the artwork one millimetre."></canvas><figcaption>Drag the poster or use arrow keys · <span id="offset"></span></figcaption></figure>
+<section><p id="note" role="status"></p><div class="row"><button id="cut" aria-pressed="false">Preview cut</button><button id="left" aria-label="Move left one millimetre">←</button><button id="right" aria-label="Move right one millimetre">→</button></div></section>
+<section class="extra">
+<details><summary>Print guides <small id="size"></small></summary>
+<p>100 × 140 mm finished. Solid red marks the blade. Keep type inside the dashed box. Extend ink to the outer blue line.</p>
+<label class="row">Bleed<input id="bleed" type="range" min="0" max="8" value="3"><output></output></label>
+<label class="row">Safe inset<input id="safe" type="range" min="1" max="10" value="5"><output></output></label>
+<label class="row">Trim shift ↔<input id="trim" type="range" min="-5" max="5" value="0"><output></output></label>
+<label class="row">Art scale<input id="zoom" type="range" min="70" max="150" value="100" step="1"><output></output></label>
+<p>White gaps mean exposed paper. Use your printer’s settings. This is a visual estimate.</p>
+</details>
+<div class="row"><label class="file">Try my image<input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label><button id="reset">Reset sample</button></div>
+<p id="error" role="alert"></p><p>PNG, JPEG or WebP up to 12 MB. Stays on this device. Images fill the bleed area on load.</p>
+</section></main>
+<footer><span>The gig is made up. Your picture stays on this device.</span><span>© 2026 FABROQ LLC. <a href="../terms/">Terms of use</a></span></footer>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),canvas=$('sheet'),c=canvas.getContext('2d'),value=id=>Number($(id).value)
+const ink='#1b211e',red='#ed4025',yellow='#ffda53',paper='#fff4d2'
+let x=15,y=0,cut=false,local=null,drag=null,token=0
+function oval(x,y,w,h,color,angle=0){
+ c.beginPath();c.ellipse(x,y,w,h,angle,0,2*Math.PI);c.fillStyle=color;c.fill()
+}
+function line(d,color,w){
+ c.lineWidth=w;c.strokeStyle=color;c.stroke(new Path2D(d))
+}
+function type(str,x,y,w,h,color=ink){
+ c.save();c.translate(x,y);c.font='1000 100px Helvetica, Arial, sans-serif'
+ const m=c.measureText(str);c.scale(w/m.width,h/m.actualBoundingBoxAscent)
+ c.fillStyle=color;c.fillText(str,0,0);c.restore()
+}
+function poster(){
+ c.fillStyle=yellow;c.fillRect(-34,-34,168,208)
+ c.save();c.translate(-1,0);type('CRAB',7,28,75,20);type('CLUB',7,49,75,20)
+ // A record held between the pincers.
+ oval(47,71,20,20,ink)
+ for(let r=12;r<20;r+=1.45){c.beginPath();c.arc(47,71,r,0,7);c.lineWidth=.25;c.strokeStyle='#596053';c.stroke()}
+ oval(47,71,8,8,paper);oval(47,71,5,5,red);oval(47,71,1.3,1.3,ink)
+ for(let sign of [-1,1]){
+ c.save();c.translate(47,0);c.scale(sign,1)
+ c.lineJoin='round';c.lineCap='round'
+ line('M15 94Q32 93 30 71 M16 98L30 96L37 102 M13 102L25 104L29 111 M9 104L17 110L16 114',red,4.3)
+ c.fillStyle=red;c.fill(new Path2D('M30 80 Q14 71 25 56 L30 68 L36 55 Q48 75 30 80'))
+ oval(10,84,4.5,7,red);oval(10,83,3.2,4.6,paper);oval(9,82,1.9,2.8,ink)
+ c.restore()}
+ oval(47,96,22,12,red);line('M41 95Q47 102 53 95',ink,1.3)
+ c.restore();type('FRI  8PM',7,125,44,9);type('VINYL NIGHT',7,133,44,5)
+ type('$1',62,133,22,17)
+ // The last figure has explicit bounds so the trim calculation uses the actual ink.
+ oval(90,120.7,4,4.7,ink);oval(90,128.4,4.5,5,ink)
+ oval(90,120.7,1.45,2,yellow);oval(90,128.4,1.8,2.15,yellow)
+}
+function render(){
+ const t=value('trim'),s=value('safe'),b=value('bleed'),z=value('zoom')/100
+ for(let id of ['bleed','safe','trim','zoom'])$(id).nextElementSibling.value=value(id)+(id==='zoom'?'%':' mm')
+ $('size').textContent=(100+2*b)+' × '+(140+2*b)+' mm'
+ $('offset').textContent=x+' / '+y+' mm'
+ $('cut').textContent=cut?'Show guides':'Preview cut';$('cut').setAttribute('aria-pressed',cut)
+ c.setTransform(8,0,0,8,128,128);c.clearRect(-16,-16,132,172)
+ const edge=cut?0:b
+ c.save();c.beginPath();c.rect(t-edge,-edge,100+2*edge,140+2*edge);c.clip()
+ c.fillStyle='white';c.fillRect(-16,-16,132,172)
+ c.save();c.translate(50+x,70+y);c.scale(z,z)
+ if(local)c.drawImage(local.img,-local.w/2,-local.h/2,local.w,local.h)
+ else{c.translate(-50,-70);poster()}
+ c.restore();c.restore()
+ if(!cut){
+ // Ghost the discarded art outside the printable area for the sample.
+ if(!local){
+ c.save();c.beginPath();c.rect(-16,-16,132,172);c.rect(t-b,-b,100+2*b,140+2*b);c.clip('evenodd')
+ c.globalAlpha=.68;c.translate(50+x,70+y);c.scale(z,z);c.translate(-50,-70);poster();c.restore()
+ }
+ c.save();c.translate(t,0);c.lineWidth=.55;c.strokeStyle='#086a91';c.strokeRect(-b,-b,100+2*b,140+2*b)
+ c.strokeStyle='#bc231b';c.lineWidth=.75;c.strokeRect(0,0,100,140)
+ c.setLineDash([1.6,1.6]);c.strokeStyle=ink;c.lineWidth=.38;c.strokeRect(s,s,100-2*s,140-2*s);c.setLineDash([])
+ for(let a of [0,100])for(let d of [0,140]){
+ c.save();c.translate(a,d);c.scale(a?1:-1,d?1:-1)
+ line('M1 0H10 M0 1V10',ink,.6);c.restore()}
+ c.restore()
+ }
+ const right=50+x+44.5*z-t,left=50+x+35.5*z-t,bottom=70+y+63.4*z,top=70+y+46*z
+ const lost=left>=100||top>=140,partial=right>100||bottom>140
+ const inside=Math.min(100-right,140-bottom)>=s
+ $('note').textContent=local?(cut?'Check all four edges. Drag the image to adjust.':'Check your type against the dashed box.') :
+ lost?(cut?'The 8 is gone. It’s a $1 ticket! Drag left to save the 8.':'Will the 8 survive? Preview the cut.') :
+ partial?(cut?'The blade clipped the 8. Keep sliding left.':'The red line cuts through the 8. Preview the cut.') :
+ !inside?'$18 fits, but the 8 is close to the edge.': 'You saved the 8! The full $18 fits inside the safe margin.'
+ if(!local&&z===1&&t===0&&cut&&Math.abs(y)<=1&&x>=-1&&x<=0&&inside){
+  $('note').textContent='You saved the 8! The full $18 fits inside the safe margin.'
+ }else if(!local&&(z!==1||y!==0||x<0||x>15||t!==0)){
+ $('note').textContent=lost?'The 8 is gone. Check the other edges too.':partial?'Part of the 8 is missing from the cut.': 'The 8 fits. Check the rest of the lettering.'
+ }
+}
+function move(a,b){x=Math.max(-35,Math.min(35,Math.round(a)));y=Math.max(-45,Math.min(45,Math.round(b)));render()}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,x,y,e.pointerId]}
+canvas.onpointermove=e=>{
+ if(drag&&drag[4]===e.pointerId){const k=132/canvas.getBoundingClientRect().width
+ move(drag[2]+(e.clientX-drag[0])*k,drag[3]+(e.clientY-drag[1])*k)}}
+canvas.onlostpointercapture=()=>drag=null
+canvas.onkeydown=e=>{const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
+ if(d){e.preventDefault();move(x+d[0],y+d[1])}}
+$('cut').onclick=()=>{cut=!cut;render()}
+$('left').onclick=()=>move(x-1,y)
+$('right').onclick=()=>move(x+1,y)
+for(let input of document.querySelectorAll('input[type=range]'))input.oninput=render
+function load(art){
+ local=art;canvas.dataset.local=art?'yes':'no'
+ $('title').textContent=art?'Your proof':'Save the 8'
+ $('prompt').textContent=art?'Drag your image under the trim marks.':'Crab Club tickets cost $18. What will the paper cutter leave behind?'
+ $('error').textContent='';cut=false
+ for(let input of document.querySelectorAll('input[type=range]'))input.value=input.defaultValue
+ move(art?0:15,0)
+}
+$('reset').onclick=()=>{token++;load(null)}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ e.target.value='';const turn=++token
+ if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>12000000){$('error').textContent='Choose a PNG, JPEG or WebP up to 12 MB.';return}
+ const url=URL.createObjectURL(f),img=new Image()
+ try{
+ img.src=url;await img.decode()
+ if(turn!==token)return
+ const k=Math.max(106/img.naturalWidth,146/img.naturalHeight)
+ load({img,w:img.naturalWidth*k,h:img.naturalHeight*k})
+ }catch{if(turn===token)$('error').textContent='Couldn’t open that image. Try another.'}
+ finally{URL.revokeObjectURL(url)}
+}
+load(null)
+</script></body></html>
