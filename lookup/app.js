@@ -32,7 +32,7 @@ function pairUp(a, b) { // the two texts side by side, character for character
 }
 const day = v => new Date(Math.round((Math.floor(v) - base()) * 864e5)).toLocaleDateString('en-US', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
 const hour = v => new Date(Math.round((v - base()) * 864e5)).toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
-const value = v => !v ? '' : v.k === 'n' && v.fmt === 'date' ? day(v.v) + (v.v % 1 ? ` ${hour(v.v)}` : '') : v.text;
+const value = v => !v ? '' : v.k === 'n' && v.fmt === 'date' ? v.v >= 0 && v.v < 1 ? hour(v.v) : day(v.v) + (v.v % 1 ? ` ${hour(v.v)}` : '') : v.text;
 const quote = v => v.k === 's' ? `“${v.text.length > 40 ? v.text.slice(0, 40) + '…' : v.text}”` : value(v);
 
 function tile(c, odd) {
@@ -124,21 +124,49 @@ function wrongs(g) {
   }
   return d;
 }
+const PEEK = 16;
+function preview(g, f, whole) { // the column as it would look, row by row
+  const err = v => v.k === 'e', same = r => r.was.k === r.will.k && r.was.text === r.will.text, sort = r => err(r.will) ? 'none' : same(r) ? 'same' : 'new', say = v => v.k === 'n' && v.fmt === 'percent' ? `${+(v.v * 100).toFixed(2)}%` : value(v);
+  let l = f.preview; const n = { none: 0, same: 0, new: 0 }; for (const r of l) n[sort(r)]++;
+  if (l.length > PEEK && !whole) { const left = { none: Math.min(n.none, 4), new: Math.min(n.new, 8), same: Math.min(n.same, 4) }; for (const k of ['none', 'new', 'same']) left[k] = Math.min(n[k], left[k] + PEEK - left.none - left.new - left.same); l = l.filter(r => left[sort(r)]-- > 0); }
+  const box = el('div', 'peek'), t = el('table', ''), why = el('div', 'why'), on = (c, s) => `${s === g.sheet ? '' : s + ' '}${c}`; why.setAttribute('role', 'status');
+  const show = r => {
+    const x = r.x, me = r.from ? on(r.from.cell, r.from.sheet) : r.cell, there = x && on(x.cell, r.listSheet), kind = r.why?.[0]; why.replaceChildren();
+    if (r.key.k === '' || r.key.text === '') return why.append(el('p', '', 'There is nothing to look up in this row.'));
+    if (r.hit) return why.append(el('p', '', `${quote(r.key)} is on the list, in ${on(r.hit.cell, r.listSheet)}. The answer there is ${r.will.text}.`));
+    const plain = { near: `${quote(r.key)} isn’t on the list. ${there} has ${quote(x || r.key)}. Check which code you need.`, column: `${quote(r.key)} is in ${there}. This lookup searches ${g.fn === 'HLOOKUP' ? 'another row' : 'another column'}.`, outside: `${quote(r.key)} is in ${there}, outside the range this lookup searches.` };
+    if (!x || !kind || kind === 'absent' || kind === 'below') return why.append(el('p', '', `${quote(r.key)} isn’t on the list.`));
+    if (plain[kind] && kind !== 'near') return why.append(el('p', '', plain[kind]));
+    const bool = kind === 'type' && [r.key.k, x.k].includes('b');
+    why.append(tiles(r.key, x, me, there), el('p', '', plain[kind] || `${bool ? 'One is text, the other is TRUE or FALSE' : TITLE[kind]}. This row looks up ${quote(r.key)}, and ${there} has ${quote(x)}. Excel takes them for two different values, and this formula doesn’t change that.`));
+  };
+  t.append(el('tr', '', el('th', '', 'Looked up'), el('th', '', 'Now'), el('th', '', 'With the formula')));
+  for (const r of l) {
+    const s = sort(r), name = r.key.text === '' ? 'empty' : value(r.key); let to = say(r.will);
+    if (s === 'none') { to = el('button', 'na', r.will.text); to.setAttribute('aria-label', `${r.cell}, ${name}: ${r.will.text}, show why`); to.onclick = () => { for (const b of t.querySelectorAll('.na')) b.setAttribute('aria-pressed', b === to); show(r); }; to.setAttribute('aria-pressed', 'false'); }
+    t.append(el('tr', s, el('td', 'key', name), el('td', s === 'new' ? 'bad' : '', say(r.was)), el('td', s === 'new' ? 'good' : '', to)));
+  }
+  const errs = [...new Set(f.preview.filter(r => sort(r) === 'none').map(r => r.will.text))].join(' or ');
+  box.append(t); if (f.preview.length > l.length) { const p = el('p', '', `${num(l.length)} of ${num(f.preview.length)} rows. `); if (f.preview.length <= 2000) { const all = el('button', 'rest', 'Show all'); all.onclick = () => { const next = preview(g, f, true); box.replaceWith(next); const to = next.querySelector('button') || next; if (to === next) next.tabIndex = -1; to.focus(); }; p.append(all); } box.append(p); }
+  box.append(el('p', '', [n.new && `${num(n.new)} new`, n.same && `${num(n.same)} as before`, n.none && `${num(n.none)} ${errs}. Press ${n.none > 1 ? 'one' : 'it'} to see why`].filter(Boolean).join(', ') + '.'), why); return box;
+}
 function repairBox(g) {
-  const f = g.fix || g.exact; if (!f) return g.able ? el('section', 'fix', el('h3', '', 'What to do'), el('p', '', 'This page found no single formula that repairs these rows and leaves the others alone. Type the cells again the way the list has them.')) : null;
+  const f = g.fix || g.exact; if (!f) return g.able || g.wrong.length ? el('section', 'fix', el('h3', '', 'What to do'), el('p', '', g.wrong.some(x => x.kind === 'nearest' && !x.lucky) ? `Typing the codes again won’t help here. The formula has no ${g.fn === 'MATCH' ? '0' : 'FALSE'} at its end, and adding it could change answers that look right now. Try it in a copy and compare every row.` : 'This page found no single formula that repairs these rows and leaves the others alone. Type the cells again the way the list has them.')) : null;
   const off = g.wrong.filter(w => !w.lucky), lucky = g.wrong.length - off.length, all = f.won === f.of;
-  const d = el('section', 'fix', el('h3', '', !g.fix ? 'Make it say so when there is no match' : !all ? `A formula that finds ${num(f.won)} of the ${num(f.of)}` : off.length ? 'A formula that takes the right row' : f.of === 1 ? 'A formula that finds it' : `A formula that finds ${f.of === 2 ? 'both' : `all ${num(f.of)}`}`));
+  const d = el('section', 'fix', el('h3', '', !g.fix ? 'Make it say so when there is no match' : !all ? `A formula that finds ${num(f.won)} of the ${num(f.of)}` : off.length ? 'A formula that takes the right row' : f.of < g.searched - g.found - g.wrong.length ? `This formula finds ${num(f.of)} of the ${num(g.searched - g.found)} missing rows` : f.of === 1 ? 'A formula that finds it' : `A formula that finds ${f.of === 2 ? 'both' : `all ${num(f.of)}`}`));
   d.append(el('code', '', f.formula), el('p', '', copy(f.formula)), el('p', '', `Paste it in ${f.cell}${fill(g)}.`));
+  if (f.preview) d.append(preview(g, f));
   if (g.fix) {
     const gone = [...g.reasons.filter(r => ['near', 'absent'].includes(r.why[0])).flatMap(r => r.items), ...g.wrong.filter(w => !w.right)], names = some(gone, x => quote(x.key), 4), they = gone.length === 1 ? 'it' : 'them', kept = g.found + lucky;
     if (all && off.length) { const n = off.filter(w => w.right).length; d.append(el('p', '', `Worked out on ${g.searched === 1 ? 'the row' : `all ${num(g.searched)} rows`}: ${[n && `${num(n)} wrong ${n === 1 ? 'answer is' : 'answers are'} corrected`, kept && `${num(kept)} ${kept === 1 ? 'stays as it is' : 'stay as they are'}`].filter(Boolean).join(', ')}${lucky ? `, ${num(lucky)} of those no longer by luck` : ''}.`)); }
+    else if (!f.checked) d.append(el('p', '', 'This page could not work it out on every row. Try it on one row first.'));
     else d.append(el('p', '', `This page worked it out on ${g.searched === 1 ? 'the row' : `all ${num(g.searched)} rows`}.${kept ? ` The ${kept === 1 ? 'row that is' : `${num(kept)} rows that are`} right now ${kept === 1 ? 'stays' : 'stay'} the same.` : ''}`));
     if (gone.length) d.append(el('p', '', off.length && g.whole ? `${names} ${gone.length === 1 ? 'is' : 'are'} not on the list. The formula then shows #N/A instead of another row’s answer.` : `${names} ${gone.length === 1 ? 'is' : 'are'} not on the list, so no formula can find ${they}.`));
     if (f.beside) d.append(el('p', '', `It searches ${f.beside} instead.`)); else if (f.moved) d.append(el('p', '', `It searches ${g.across ? 'further along' : `rows ${num(f.rows[0])} to ${num(f.rows[1])}`}, and the $ signs keep it there when you fill.`));
     if (f.left?.length) d.append(el('p', '', `Type these again by hand: ${some(f.left, x => x, 20)}.`));
     if (f.formula.includes('SUBSTITUTE(')) d.append(el('p', '', 'It is long because it swaps each odd character. Typing those cells again works too, and then your own formula can stay short.'));
   } else d.append(el('p', '', g.whole ? 'Rows with no match then show #N/A, where now they show another row’s answer.' : 'Rows with no match then count as missing, where now they take another row’s answer.'));
-  for (const o of g.also) if (o.fix) d.append(el('p', '', `For ${o.head ? `${o.head}, ` : ''}${span(o)}:`), el('code', '', o.fix.formula), el('p', '', copy(o.fix.formula)));
+  for (const o of g.also) if (o.fix) d.append(el('p', '', `For ${o.head ? `${o.head}, ` : ''}${span(o)}:`), el('code', '', o.fix.formula), el('p', '', copy(o.fix.formula)), o.fix.preview ? preview(o, o.fix) : '');
   return d;
 }
 const span = g => g.first === g.last ? g.first : `${g.first} to ${g.last}`;

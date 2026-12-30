@@ -94,6 +94,7 @@ export function run(n, w) {
   const go = m => run(m, w);
   if (n.t === 'v') return n.v; if (n.t === 'in') return go(n.a); if (n.t === 'no') return undefined;
   if (n.t === 'ref') {
+    if (w.each?.n === n) return cellAt(w.each.s, w.each.r, w.each.c);
     let g = area(n, w); if (!g) return undefined;
     if (g.r1 !== g.r2 && g.c1 === g.c2 && !w.x.array && w.x.r >= g.r1 && w.x.r <= g.r2) g = { ...g, r1: w.x.r, r2: w.x.r }; // VLOOKUP(A:A, ...) means this row
     if (g.r1 !== g.r2 || g.c1 !== g.c2) return undefined;
