@@ -35,7 +35,10 @@ main{flex:1;padding:28px 24px 40px;width:100%;max-width:1680px;margin:0 auto;min
 .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px 0;margin-top:10px}
 @media(min-width:76em){.wall{grid-template-columns:repeat(12,minmax(0,1fr))}.wall>*{padding-inline:9px!important}.wall>*>:last-child{font-size:.875rem}}.cell{position:relative;text-align:left;border-radius:0;border:1px solid var(--line);margin-right:-1px;padding:10px 12px;min-height:88px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-weight:500}.cell:hover{background:var(--goodbg)}.cell b{font-size:15px}.cell .n{font-variant-numeric:tabular-nums;font-size:15px;align-self:flex-end}
 .cell.proven .n{border-bottom:4px double var(--good)}.cell.check{background:var(--badbg);color:var(--bad)}.cell.check .n,.cell.adds .n{border-bottom:2px dotted}.cell.gone{border:2px dashed var(--bad);color:var(--bad);background:none;cursor:default}.cell small{font-size:13px;color:inherit}
+p.quiet>button{margin-inline-start:8px}
 .finds{list-style:none;padding:0;margin-top:14px;display:grid;gap:8px}.finds li{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--badbg);border-radius:8px}.finds li.quiet{background:var(--card)}.finds span{flex:1 1 320px}.finds button{padding:6px 12px}
+.finds .versions{display:grid;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.copy{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line)}.copy b{flex-basis:100%}
 .files{margin-top:34px}.files h3{font-size:18px;margin-bottom:8px}form.pw{display:flex;gap:8px;flex-wrap:wrap}form.pw input{width:220px}
 .det{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}.pair{display:flex;gap:8px}.nav h2{font-size:22px;letter-spacing:-.02em;flex:1 1 260px;overflow-wrap:anywhere}
 .foot{display:flex;flex-wrap:wrap;gap:6px 24px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-variant-numeric:tabular-nums;align-items:flex-end}.foot div{display:grid}.foot span{font-size:14px;color:var(--soft)}.foot b{font-size:19px}.foot .cl b{border-bottom:5px double var(--good)}.foot.check .cl b{border-bottom:2px dotted var(--bad);color:var(--bad)}.foot button{margin-left:auto}
@@ -55,7 +58,7 @@ footer{padding:18px 24px;color:var(--soft);font-size:15px;border-top:1px solid v
 @media print{@page{margin:20mm}html,body{background:#fff}body:has(.request) :is(header,#say,.askbar,footer){display:none!important}body:has(.request) main{padding:0;margin:0}.request{box-shadow:none;padding:0;margin:0;max-width:none;font-size:12.5pt}.request li{break-inside:avoid}}
 </style></head><body>
 <header><h1>Foot &amp; Tie</h1><button id="add">Add<span> statements</span></button><details id="more" hidden><summary>Other formats</summary><div class="menu"><button data-k="quickbooks">QuickBooks Online<small>CSV with date, description and amount</small></button><button data-k="xero">Xero<small>CSV with Xero’s column names</small></button><button data-k="all">All columns<small>CSV with balance, file and page</small></button><button data-k="ofx">OFX<small>For programs that import bank files</small></button></div></details><button id="save" class="main" hidden>Save Excel file</button></header>
-<div id="say" role="status" aria-live="polite"></div><main id="m"></main><footer id="f"></footer><p style="padding:0 24px 12px;max-width:62em;font-size:15px;color:var(--soft)">How far to trust it: in our last test with 100 new made-up statements, on December 30, 2026, Foot & Tie read 68 correctly and flagged 32 for review. None looked balanced with a wrong amount or date. Three showed the wrong statement period. Scans and photos cannot be read.</p><p style="padding:0 24px 18px;font-size:15px;color:var(--soft)">Free while it is new: it saves every line. <a style="color:inherit" href="foot-and-tie.zip" download>Download it</a> to use it without internet. © 2026 FABROQ LLC. <a style="color:inherit" href="../terms/">Terms of use</a>. <a style="color:inherit" href="../">More small free tools</a></p><input id="pick" type="file" accept="application/pdf,.pdf" multiple hidden>
+<div id="say" role="status" aria-live="polite"></div><main id="m"></main><footer id="f"></footer><p style="padding:0 24px 12px;max-width:62em;font-size:15px;color:var(--soft)">How far to trust it: in our last test with 100 new made-up statements, on December 30, 2026, Foot & Tie read 56 correctly and flagged 44 for review. None looked balanced with a wrong amount or date. Four showed the wrong currency. Scans and photos cannot be read.</p><p style="padding:0 24px 18px;font-size:15px;color:var(--soft)">Free while it is new: it saves every line. <a style="color:inherit" href="foot-and-tie.zip" download>Download it</a> to use it without internet. © 2026 FABROQ LLC. <a style="color:inherit" href="../terms/">Terms of use</a>. <a style="color:inherit" href="../">More small free tools</a></p><input id="pick" type="file" accept="application/pdf,.pdf" multiple hidden>
 <script type="text/plain" id="w">/**
  * @licstart The following is the entire license notice for the
  * JavaScript code in this page
@@ -262,8 +265,6 @@ const OUTW = /\b(withdrawals?|debits?|subtractions?|paid out|money out|total out
 const COUNTED = /\b(checks?|cheques?|deposits?|withdrawals?|credits?|debits?|payments?)[a-z \/&]*( \(\d{1,4}\)| \d{1,4} items?)[ $]*$/;
 const COUPON = /minimum (payment|amount)|amount enclosed|payment due|past due|(gap|break) in (check|serial)/;
 const PAGET = /\b(this|per|the) page\b|\bpage (sub)?totals?\b/;
-/* a number in a line like these belongs to one payment, not to the account */
-const ONEPAY = /\b(ref|reference|terminal|auth|beleg|batch|transfer|payout|purchase|particulars|receipt|kartenzahlung)\b|\bbank ending\b|\b(card|karte|carte)\b[^\d*•]{0,12}\d{4}\b.*\b(on|vom|du|le)\b ?\d/;
 const IGNORE = /daily (ending |ledger |account |closing )?balances?|balances? (summary|by date)|ending daily balance summary|interest (charge )?(calculation|rate)|year.to.date|annual percentage|reward|points summary|overdraft (and|fee)|fee summary|summary (of|by) checks?|(checks?|cheques?) summary|included (in|above)|rate summary|how to (balance|reconcile)|loyalty|upcoming|scheduled|pending|exchange rate/;
 const ROLE = [
   ['balance', /^day end$|\b(balance|solde|saldo|kontostand|bal)\b/], ['date', /\b(date|datum|fecha|data|buchung\w*|valuta|posted|posting|trans\.? date)\b/],
@@ -274,6 +275,143 @@ const ROLE = [
 const roleOf = t => { let p = plain(t); if (p.split(' ').length > 3) p = p.replace(/(?<!paid |money )\b(in|out)\b/g, ' '); if (/\b(gross|brutto)\b|\bincl\w*\.? in\b/.test(p)) return 'text'; if (/\b(dr|debit|d)\.? ?\/ ?(cr|credit|c)\b|\b(cr|credit)\.? ?\/ ?(dr|debit)\b/.test(p) && !/amount|amt|withdraw|deposit/.test(p)) return 'text'; for (const [r, re] of ROLE) if (re.test(p)) return r; return null; };
 
 /* ---------- document ---------- */
+// Keep the label next to its value. In particular a bare "number", "ID"
+// or "ending" can belong to a reference, a customer or a piece of equipment.
+const ACCOUNT_LABEL = /\b(account|acct|acc|a\/c|c\/c|loan|member share|share draft|checking|chequing|e?savings(?: plus)?|saver|card|karte|carte|visa|mastercard|tarjeta|(?:giro|privat)?konto(?:nummer)?|compte(?: (?:de )?(?:cheques|depot|courant))?|(?:betaal|zicht)?rekening(?:nummer)?|cuenta(?: corriente)?|conto(?: corrente)?|folio|rib|iban)\b\.?[\s:·-]*(?:• (?=ending))?(?:(?:number|no\b|nr\b|n[°º.]|num(?:ero|mer)?|id\b|#)\.?[\s:#-]*)?(?:ending\b(?: in| with)?[\s:]*)?/g;
+const CARD_LABEL = /^(?:card|karte|carte|visa|mastercard|tarjeta)$/;
+const PRODUCT_LABEL = /^(?:checking|chequing|e?savings(?: plus)?|saver|share draft|folio)$/;
+const MASK = /[x*•]|\.{2,}/;
+function numberValue(text, label) {
+  // Stop at a column boundary or a new label. A mask is part of the
+  // number, even when the issuer has left the first few digits visible.
+  const iban = /^(?!xx)[a-z]{2}\d{2}[a-z\d]*(?: (?!bic\b|swift\b)(?:[a-z]{1,5}(?= \d)|[a-z\d]*\d[a-z\d]*))*/.exec(text);
+  if (iban && iban[0].length >= 12) {
+    const id = iban[0].replace(/ /g,'');
+    if (id.length >= 12 && id.length <= 34 && /\d{4}$/.test(id))
+      return { n:id.slice(-4), full:id.toUpperCase(), iban:true };
+    return null;
+  }
+  if (/^iban\b/.test(label)) return null;
+  // Two groups of two directly labelled as the account may be the
+  // entire private ID. Never expose it as a masked ending.
+  if (/^(?:account|acct)\b/.test(label) && /^\d{2}\.{1,2}\d{2}$/.test(text))
+    text = text.replace(/\./g,'');
+  text = text.split(/ • |\s+\d{1,2}\/\d{1,2}\//)[0];
+  if (/^(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\b/.test(text)) return null;
+  if (/^1-\d{3}-\d{3}-\d{4}\b/.test(text)) return null;
+  if (/^conto\b/.test(label)) text = text.replace(/^\d+\/(?=\d{6})/,'');
+  const m = /^(?:[a-z]{1,5}(?=\d{6}))?(?:\.{2,}|[x*•\d])(?:[x*•\d]|[ -](?=[x*•\d])|-[a-z](?=\d{4}\b))*/.exec(text);
+  if (!m || /^[.,/]\d|^\w|^-[a-z\d]/.test(text.slice(m[0].length))) return null;
+  const printed = m[0], digits = printed.replace(/\D/g,'');
+  if (digits.length < 4 || digits.length > 34 || DAY.test(printed) && dateAt(printed)) return null;
+  // A short suffix after a multipart account can be a subaccount or
+  // product code. Without an explicit ending we can't choose the boundary.
+  // The complete printed heading can still distinguish two ledgers
+  // inside this file. Do not use its suffix to link different files.
+  if (/^\d+-\d+-\d{5,}-\d{1,3}$/.test(printed)) return {n:digits,compound:true};
+  const ending = MASK.test(printed) || /ending/.test(label);
+  if (ending && !/(?:\d[ -]*){4}$/.test(printed)) return null;
+  return { n:digits.slice(-4), ending, full:ending ? null : printed.replace(/[ -]/g,'').toUpperCase() };
+}
+
+function numberHeadings(L, pages, card) {
+  const found = [], bare = [];
+  // A member identifies a person. Only a ledger heading supplies the
+  // other half of the account ID. A summary can list several shares.
+  const members = new Set(L.flatMap(l => l.seg.map(s =>
+    /^member\s+(?:number|no\.?|id|#)\s*:?\s*(\d{4,24})\b/i.exec(s.t.trim())?.[1]).filter(Boolean)));
+  const member = members.size === 1 ? [...members][0] : null;
+  for (const [i,l] of L.entries()) {
+    const t = plain(l.t).trim(), prev = L[i-1];
+    const firstDate = dateAt(t);
+    if (firstDate) {
+      const rest = t.slice(firstDate.len).replace(/^\s*(?:-|to|through|thru)\s*/, '');
+      if (!dateAt(rest) || /\d[.,]\d{2}\b/.test(rest)) continue;
+    }
+    if (/\b(?:transfer|payout|purchase|terminal|payment to|paid with|deposit to|withdrawal from)\b/.test(t)) continue;
+    const add = (v,w) => { if (v) found.push({...v,w,p:l.p,y:l.y,line:l}); };
+    if (member) {
+      const id = /^(?:share\s+(?:id|number|no\.?|#)\s*[:#-]?\s*s?(\d+)|s(\d+)(?=\s*(?:$|[-:]|(?:regular|share|checking|savings)\b)))\b/.exec(t);
+      if (id && !/\d[.,]\d\d\b/.test(l.seg[0].t) && !l.seg.slice(1).some(s => AMT.test(s.t))) {
+        const share = 'S' + (id[1] || id[2]), full = member + '-' + share;
+        add({n:full, full, share}, 3);
+      }
+    }
+    for (const m of t.matchAll(ACCOUNT_LABEL)) {
+      const before = t.slice(0,m.index), label = m[0], key = m[1];
+      if (/\b(?:to|from|external|linked card|debit|via|reader|beneficiary|recipient|sub-?|secondary card|additional card)\s*$/.test(before)) continue;
+      const text = t.slice(m.index+label.length);
+      if (!card && /\bcard\s+$/.test(before)) continue;
+      if (CARD_LABEL.test(key) && (!card && !/ending|number|no\b/.test(label) && !/^(?:[x*•]{2,}|\d[x*•])/.test(text) ||
+          /\b(?:ref|auth|on|vom|du|le|date)\b/.test(text.split(/[·\t]/)[0]))) continue;
+      // A list of accounts in one heading is not an assignment to
+      // a ledger. Give the second identifier the same weight as the first.
+      const [value,...others] = text.split(/\s+\/\s+(?=[x*•\d])/);
+      let v = numberValue(value,label);
+      if (!v && (!text || /^\s*\w+ number/.test(text)) && /number|no\b|#/.test(label)) {
+        // Column labels above values (e.g. account, sort code, sheet).
+        const cell = l.seg.find(s => plain(s.t).trim() === label.trim());
+        const next = cell && L.slice(i+1,i+4).find(z=>z.p===l.p && z.y>l.y && z.seg.some(s=>s.x2>=cell.x1 && s.x1<=cell.x2));
+        if (cell && next?.p === l.p && next.y-l.y < 3*l.h) {
+          const under = next.seg.filter(s=>(s.x2>=cell.x1 && s.x1<=cell.x2));
+          if (under.length === 1) v = numberValue(plain(under[0].t),label);
+        }
+      }
+      // A RIB and the domestic part of the IBAN must agree.
+      if (v && (key === 'rib' || key === 'iban') && /\brib\b.*\biban\b/.test(t)) {
+        const parts = t.split(/\biban\b/);
+        if (!parts[1].replace(/ /g,'').includes(parts[0].replace(/\D/g,''))) continue;
+      }
+      if (!v) continue;
+      const w = key === 'rib' ? 2 : v.iban ? 3 : CARD_LABEL.test(key) || PRODUCT_LABEL.test(key) ? 2 : 4;
+      add(v,w);
+      for (const other of others) add(numberValue(other,label),w);
+    }
+    // A card mask or a masked ledger heading next to its currency.
+    for (const s of l.seg) {
+      const value = plain(s.t).trim();
+      if (/^[x*•.][x*•. -]*\d{4} *\/ *[a-z]{3}$/.test(value) ||
+          card && /^(?:\d{4} )?(?:[x*•]{4} ){2,3}\d{4}$/.test(value))
+        add(numberValue(value,''),2);
+    }
+    if (pages.length > 1 && l.y < pages[l.p-1].h*.22 && l.seg.length === 1 &&
+        /^\d{7,24}$/.test(t) && !(prev?.p === l.p && /number|id|phone|branch|routing|reference/i.test(prev.t)))
+      bare.push({t,line:l});
+  }
+  for (const {t,line} of bare.filter(x=>x.line.p===1)) {
+    const same = bare.filter(b=>b.t===t && Math.abs(b.line.x-line.x)<4 && Math.abs(b.line.y-line.y)<4);
+    const v = numberValue(t,'');
+    if (v && new Set(same.map(b=>b.line.p)).size === pages.length)
+      for (const b of same) found.push({...v,w:1,p:b.line.p,y:b.line.y,line:b.line});
+  }
+  return {found, member};
+}
+
+function chooseNumber(candidates) {
+  // Rank by kind of evidence, then independent pages, never by magnitude
+  // or reading order. Repetition within a page cannot resolve a tie.
+  const votes = new Map();
+  for (const x of candidates) {
+    if (!votes.has(x.n)) votes.set(x.n,{w:x.w,pages:new Set()});
+    const v = votes.get(x.n);
+    v.w = Math.max(v.w,x.w);
+    v.pages.add(x.p);
+  }
+  const rank = ([,a],[,b]) => b.w-a.w || b.pages.size-a.pages.size;
+  const [first,second] = [...votes].sort(rank);
+  if (!first || second && !rank(first,second)) return '';
+  const full = candidates.filter(x=>x.n===first[0] && x.w===first[1].w && x.full);
+  return new Set(full.map(x=>x.full)).size > 1 ? '' : first[0];
+}
+
+const currencyAside = t => /\b(?:exchange|conversion|foreign|original|kurs|taux|koers|cambio|transaction amount|purchase|offer|advertisement|apply|sign up|(?:open|get) an?|earn|bonus|promotion|save up to)\b/i.test(t);
+// Words that name an account product. "Exchange" is a rate, unless it is the name of one.
+const PRODUCT = '(?:accounts?|savings|chequing|checking|banking|deposit|compte|[ée]pargne|\\p{L}*konto|\\p{L}*rekening|cuenta)';
+const rateLine = new RegExp('(?<!\\p{L})(?:exchange|conversion)(?!\\p{L})(?!\\s+(?:\\p{L}+\\s+)?' + PRODUCT + '(?!\\p{L}))|(?<!\\p{L})(?:rates?|kurs|taux|koers|cambio)(?!\\p{L})', 'iu');
+const offerLine = /\b(?:open|get|apply|earn|sign|offers?|advertisement|purchase|transfer|convert|switch|upgrade|try|ask|save up to|transaction amount)\b/i;
+const CURRENCY = /(?<!\p{L})(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?!\p{L})/gu;
+// Currency names count like their code: "US Dollar Savings", "Euro Account".
+const inCodes = t => [[/\b(?:U\.? ?S\.?|American) dollars?\b|\bUS ?\$/gi,'USD'], [/\bCanadian dollars?\b|\b(?:CA ?|CDN ?|C)\$/g,'CAD'], [/\bAustralian dollars?\b|\b(?:AU ?|A)\$/g,'AUD'], [/\bNew Zealand dollars?\b|\bNZ ?\$/gi,'NZD'], [/\bSingapore dollars?\b|\b(?:SG ?|S)\$/g,'SGD'], [/\bHong Kong dollars?\b|\bHK ?\$/gi,'HKD'], [/\beuros?\b|€/gi,'EUR'], [/\b(?:British )?pounds?(?: sterling)?\b|\bsterling(?= (?:account|savings)\b)|£/gi,'GBP'], [/\bSwiss francs?\b/gi,'CHF'], [/\b(?:Indian )?rupees?\b|₹/gi,'INR'], [/\bSouth African rand\b/gi,'ZAR']].reduce((s,[r,c]) => s.replace(r,c), t);
 function analyse(pages, opt) {
   opt = opt || {};
   const L = []; pages.forEach((p, k) => { const x = toLines(p, k + 1); L.push(...x); });
@@ -294,50 +432,189 @@ function analyse(pages, opt) {
   let card = /kartenabrechnung|releve de (votre )?carte|minimum payment|minimum amount due|credit limit|credit line|credit access line|available credit|new charges|minimum (due|repayment)|total amount due/.test(low) || /charge card|corporate card|credit card|purchasing card/.test(low) && /(previous|last|opening) balance/.test(low) && /payment due|new balance/.test(low) && !/\b(checking|savings|withdrawals?)\b/.test(low);
   const headCard = L.filter(l => l.p === 1).slice(0, 12).some(l => { const t = plain(l.t); return /\bcard\b/.test(t) && !/debit|prepaid|travel card|checking|savings|current account/.test(t) && l.seg.length <= 3 && /\b(gold|platinum|credit|charge|business|corporate|purchasing|rewards|visa|mastercard|amex)\b.*\bcard\b|\bcard (statement|number|account)\b/.test(t); }) && /payment due|due date/.test(low) && /(previous|last|opening) balance/.test(low) && /new balance|closing balance/.test(low) && !/\bwithdrawals?\b/.test(low);
   card = card || headCard;
-  /* the sign beside the figures decides; a foreign purchase inside a description does not */
-  const body = L.filter(l => !dateAt(l.seg[0].t)), tiers = [body.filter(l => /balance|total|solde|saldo|kontostand/i.test(l.t)), body, L].map(a => a.map(l => l.t).join('\n')), SIGN = /[€£₹$]|\b(EUR|GBP|INR|CHF|CAD|AUD|NZD|SGD|HKD)\b/, money0 = tiers.find(t => SIGN.test(t)) || all, cnt = r => (money0.match(r) || []).length, head = L.filter(l => !/\d[.,]\d{2}\b/.test(l.t)).map(l => l.t).join('\n');
-  const curs = [['EUR', /€|\bEUR\b/g], ['GBP', /£|\bGBP\b/g], ['INR', /₹|\bINR\b|\bRs\.?\s?\d/g], ['USD', /(?<![A-Za-z])US ?\$|(?:\bUSD(?= ?[-(]?\d)|\d ?USD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['CAD', /(?<![A-Za-z])C(?:A|AD|DN)? ?\$|(?:\bCAD(?= ?[-(]?\d)|\d ?CAD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['AUD', /(?<![A-Za-z])AU?D? ?\$|(?:\bAUD(?= ?[-(]?\d)|\d ?AUD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['NZD', /(?<![A-Za-z])NZD? ?\$|(?:\bNZD(?= ?[-(]?\d)|\d ?NZD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['SGD', /(?<![A-Za-z])SG?D? ?\$|(?:\bSGD(?= ?[-(]?\d)|\d ?SGD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['HKD', /(?<![A-Za-z])HKD? ?\$|(?:\bHKD(?= ?[-(]?\d)|\d ?HKD\b)(?![^\n]*\b(?:[Kk]urs|[Rr]ate|[Tt]aux|[Kk]oers|[Cc]ambio|[Ee]xchange)\b)/g], ['ZAR', /\bR ?\d[\d ,]*[.,]\d{2}\b/g], ['CHF', /\bCHF\b/g], ['$', /(?<![A-Za-z])\$/g]].map(([c, r]) => [c, cnt(r)]).sort((a, b) => b[1] - a[1]);
-  /* a $ alone is no proof of US dollars: a US address, insurer or bank number is */
-  const zip = /\b(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|P[AR]|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\.?,? +\d{5}(-\d{4})?(?!\d)/.test(all), home = zip || /\bACH\b/.test(all) || /\bfdic\b|\bncua\b|\brouting (number|no\b|#)|\bchecking\b|\bunited states\b|(late|minimum) payment warning|\bchecks? (paid|number|no\b|#)|\bzelle\b/i.test(all);
-  const dollar = () => { for (const [c, r] of [['CAD', /\bCAD\b|C\$|\bCanad/], ['AUD', /\bAUD\b|A\$|\bAustralia|\bBSB\b/], ['NZD', /\bNZD\b|NZ\$|New Zealand/], ['SGD', /\bSGD\b|Singapore/], ['HKD', /\bHKD\b|Hong Kong/]]) if (r.test(head)) return c; if (!/\bUSD\b|\bU\.?S\.? dollar/i.test(head)) { if (/\b(AB|BC|MB|NB|NL|NS|ON|PE|QC|SK|YT|NT|NU),? +[A-Z]\d[A-Z] ?\d[A-Z]\d\b|\bchequing\b/i.test(head)) return 'CAD'; if (/\b((NSW|VIC|QLD|SA|WA|TAS|ACT|NT),? +[1-9]\d{3}|NT,? +08\d\d|ACT,? +02\d\d)(?![\d-]| +[Cc]ard)/.test(head) && !zip) return 'AUD'; if (!home && dec === ',' && /\d ?\$/.test(all)) return 'CAD'; } return ''; };
-  const named = /\bcurrency\b[^\n\d]{0,24}?\b(USD|EUR|GBP|CAD|AUD|NZD|INR|SGD|HKD|ZAR|CHF)\b/i.exec(all), usd = !SIGN.test(tiers[0]) && /\b(balance|total)[^\n]*\bUSD\b/i.test(tiers[0]);
-  const land = dollar();
-  const currency = opt.currency || (named ? named[1].toUpperCase() : usd ? 'USD' : null) || (curs[0][1] && curs[0][0] !== '$' ? curs[0][0] : land || 'USD');
-  /* two currencies beside the printed totals: nobody but the person can say which one it is */
-  const codes = new Set();
-  const prefixes = {US:'USD', C:'CAD', CA:'CAD', CDN:'CAD', A:'AUD', AU:'AUD', NZ:'NZD', S:'SGD', SG:'SGD', HK:'HKD', '€':'EUR', '£':'GBP', '₹':'INR'};
-  for (const [i,l] of body.entries()) {
-    const prev = body[i - 1], label = prev && !/\d[.,]\d\d/.test(prev.t) ? prev.t : '';
-    if (!/\d[.,]\d\d/.test(l.t) || !/balance|solde|saldo|kontostand/i.test(l.t + ' ' + label) || /\b(kurs|rate|taux|koers|cambio|exchange|foreign)\b/i.test(l.t)) continue;
-    for (const m of l.t.matchAll(/(?<![A-Za-z])(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?![A-Za-z])|(?<![A-Za-z])(US|C|CA|CDN|A|AU|NZ|S|SG|HK)\s?\$|([€£₹])/g)) codes.add(m[1] || prefixes[m[2] || m[3]]);
+  // Currency belongs to the ledger. An amount or country in a
+  // transaction description, conversion or offer says nothing about it.
+  const balance = /balance|solde|saldo|kontostand/i;
+  const body = [], metadata = [], codes = new Set();
+  const printed = new Set();
+  let activity = false, foreignAccount = false;
+  const product = new RegExp('(?<!\\p{L})' + PRODUCT + '(?!\\p{L})', 'iu'), CODE = '(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?!\\p{L})';
+  const coded = new RegExp('^' + CODE + '|(?<!\\p{L})(?:' + PRODUCT + '|in|en|currency)[\\s:(–—-]*' + CODE + '|[(–—-]\\s*' + CODE + '\\)?$', 'iu');
+  for (const l of L) {
+    if (dateAt(l.seg[0].t)) {
+      if (!balance.test(l.t) && /\d[.,]\d{2}(?![\d.])/.test(l.t)) activity = true;
+      continue;
+    }
+    // Read the account title before filtering foreign purchases and rates.
+    // An unspecified foreign account cannot use the bank's home currency.
+    if (!activity) {
+      // A title is a few words without a figure that name an account, whatever the
+      // product is called: "Bonus Savings (EUR)". An offer has a verb, a rate says so.
+      for (const part of new Set([l.t, ...l.seg.map(s => s.t)])) {
+        // The number may stand behind the title: "Savings Account - USD - 10014417".
+        const title = inCodes(part.trim().replace(/\s+/g,' ')).replace(/[\s:#–—-]*(?:(?:no|number)\.?\s*)?[\dxX*•][\dxX*•\s-]{3,}$/,'').trim();
+        if (title.split(' ').length > 9 || !/^[\p{L}&'’().:,\s–—-]+$/u.test(title) || !product.test(title) || offerLine.test(title) || rateLine.test(title)) continue;
+        if (/\b(?:foreign (?:currency|exchange)|currency exchange|multi-?currency)\b/i.test(title)) foreignAccount = true;
+        const code = coded.exec(title);
+        if (code) codes.add(res.accountCurrency = (code[1] || code[2] || code[3]).toUpperCase());
+      }
+      // Any other code in the head, also on a line that names no account, means:
+      // the bank's country does not decide. Offers and rates say nothing.
+      const text = product.test(l.t) ? inCodes(l.t) : l.t;
+      if (!offerLine.test(text) && !rateLine.test(text)) for (const m of text.matchAll(CURRENCY)) printed.add(m[1]);
+    }
+    // A bare code on a cover can identify the statement. Once postings
+    // start it may instead be the continuation of the previous payee.
+    // An address can share a line with an offer in another column.
+    for (const s of l.seg) if (!currencyAside(s.t) &&
+        (!activity || /\b(bank|credit union|fdic|ncua|routing|bsb)\b/i.test(s.t))) metadata.push(s.t);
+    if (activity && !balance.test(l.t) && !/(account|statement) currency/i.test(l.t)) continue;
+    if (!currencyAside(l.t)) body.push(l);
   }
+  const head = metadata.join('\n');
+  const prefixes = {US:'USD', C:'CAD', CA:'CAD', CDN:'CAD', A:'AUD', AU:'AUD', NZ:'NZD', S:'SGD', SG:'SGD', HK:'HKD', '€':'EUR', '£':'GBP', '₹':'INR'};
+  const field = /\b(currency|valuta|monnaie|divisa|account|checking|chequing|savings|statement|compte|\w*konto|\w*rekening|amount|bedrag|betrag|belastung|gutschrift|d[eé]bits?|cr[eé]dits?|deposits?|withdrawals?)\b/i;
+  for (const l of body) {
+    const t = l.t.trim().replace(/\beuros?\b/i,'EUR');
+    if (/[.!?]\s+[A-Z]/.test(t) && !balance.test(t)) continue;
+    if (!balance.test(t) && !field.test(t) && !/^(?:[A-Z]{3}|[A-Z]{0,3}[$€£₹])(?:\s*·|$)|\d\s*[·/]\s*[A-Z]{3}$/.test(t)) continue;
+    for (const m of t.matchAll(/(?<![A-Za-z])(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?![A-Za-z])|(?<![A-Za-z])(US|C|CA|CDN|A|AU|NZ|S|SG|HK)\s?\$|([€£₹])/g))
+      codes.add(m[1] || prefixes[m[2] || m[3]]);
+    if (/\bR ?\d[\d ,]*[.,]\d{2}\b/.test(t)) codes.add('ZAR');
+    if (/\bRs\.?\s?(?:\d|\))/.test(t)) codes.add('INR');
+    if (/\bU\.?S\.? dollars?\b/i.test(t)) codes.add('USD');
+    if (/\bCanadian dollars?\b/i.test(t)) codes.add('CAD');
+  }
+  // A dollar sign does not identify the country. Prefer the bank's
+  // address or domestic banking system to an unqualified dollar amount.
+  const zip = /\b(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|P[AR]|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\.?,? +\d{5}(-\d{4})?(?!\d)/.test(head);
+  const home = zip || /\bACH (deposit|payment|debit|credit)|payment received ACH\b|\bcheck #\d/i.test(all) || /\bACH\b|\bfdic\b|\bncua\b|\brouting (number|no\b|#)|\bchecking\b|\bunited states\b|\bU\.?S\.? (?:bank|credit union)\b|(late|minimum) payment warning|\bchecks? (paid|number|no\b|#)|\bzelle\b/i.test(head);
+  const land = /\bCanada\b|\bCanadian bank\b|\b(AB|BC|MB|NB|NL|NS|ON|PE|QC|SK|YT|NT|NU),? +[A-Z]\d[A-Z] ?\d[A-Z]\d\b|\bchequing\b/i.test(head) ? 'CAD'
+    : /\bAustralia|\bBSB\b/i.test(head) || !zip && /\b((NSW|VIC|QLD|SA|WA|TAS|ACT|NT),? +[1-9]\d{3}|NT,? +08\d\d|ACT,? +02\d\d)(?![\d-]| +[Cc]ard)/.test(head) ? 'AUD'
+    : /New Zealand/i.test(head) ? 'NZD' : /Singapore/i.test(head) ? 'SGD' : /Hong Kong/i.test(head) ? 'HKD'
+    : home ? 'USD' : '';
+  // Keep the existing internal fallback for date ordering. Until a
+  // currency is known the page shows Choose and the import stays blocked.
+  const currency = opt.currency || [...codes][0] || land || 'USD';
   res.currencyClash = !opt.currency && codes.size > 1;
-  res.currencySeen = !!curs[0][1] || currency !== 'USD' || /\bUSD\b|U\.?S\. dollar/i.test(all);
-  res.currencySure = !res.currencyClash && !!(opt.currency || named || usd || curs[0][1] && curs[0][0] !== '$' || land || home || /\bUSD\b|U\.?S\. dollar/i.test(all));
+  // The bank's country decides only while the head prints no other currency.
+  const other = !codes.size && [...printed].some(c => c !== land);
+  res.currencySure = !res.currencyClash && !!(opt.currency || codes.size || land && !foreignAccount && !other);
+  res.currencySeen = res.currencySure;
+  // The question stays open when a later reading leaves the heading out.
+  res.currencyOpen = !opt.currency && !codes.size && (foreignAccount || other);
+  res.currencyHints = other ? [...printed] : [];
+  res.dollarSign = all.includes('$');
   /* period */
   const D = "([A-Za-z]{3}\\d{2}\\/\\d{2}|(?:\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{2,4})|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th|er)?\\.? ?-?[A-Za-zÀ-ÿ]{3,10}\\.?,? ?-?(?:\\d{4}|\\d{2}(?!\\d))?|[A-Za-z]{3,10}\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?|\\d{1,2}\\/\\d{1,2})";
   const raw = [], pairs = [], S = all.replace(/\t/g, ' ').replace(/ +/g, ' ');
-  for (const m of S.matchAll(new RegExp('(?<![\\w\\/])' + D + '\\s?(?:-|to|through|thru|until|bis|au|tot|t\\/m|al|and|ending)\\s?:?\\s?(?:(?:clos(?:e|ing)|end(?:ing)?) date\\s?:?\\s?)?' + D + '(?![\\w\\/])', 'gi'))) { const a = dateAt(m[1]), b = dateAt(m[2]); if (a && b && a.len >= m[1].trim().length - 1 && (a.y || b.y)) pairs.push([a, b, m.index, plain(S.slice(Math.max(0, m.index - 60), m.index)), plain(S.slice(Math.max(0, m.index - 90), m.index).split('\n').pop())]); }
-  const near = /statement (closing )?date|closing date|statement period|period ending|statement ending|as (of|at)|ending|date of statement|stand|datum|end date|closing|statement for|au|billing/;
-  for (const l of L) { const p = l.t.replace(/\t/g, ' '); for (let i = 0; i < p.length; i++) if ((i === 0 || /[\s(:]/.test(p[i - 1])) && /[\dA-Za-z]/.test(p[i])) { const q = dateAt(p.slice(i)); if (q && q.y && q.y > 1990 && q.y < 2100) { const sg = l.seg.find(z => z.t.includes(p.slice(i, i + q.len))), prose = sg && sg.t.replace(p.slice(i, i + q.len), '').split(/\s+/).filter(w => /^[a-z]{2,}[,.]?$/.test(w)).length >= 5; const b = plain(p.slice(Math.max(0, i - 40), i)); raw.push({ q, w: /due|next|by |member since|expire|payable|between|until/.test(b) ? 0 : /(statement|closing|statement closing|cycle end\w*|period end\w*|statement end\w*) ?(date|on)?[ :]*$/.test(b) ? 3 : prose ? 0 : near.test(b) ? 2 : 1 }); i += q.len - 1; } } }
-  /* "Ending balance on 1/14": the day of the end without its year */
-  const endDay = (m => m && [+m[1], +m[2]])(/\b(?:ending|closing) balance (?:on |as of )(\d{1,2})\/(\d{1,2})(?![\d\/])/i.exec(S));
-  let ambiguous = false, start = null, end = null, endSure = false;
-  const period = o => { let start = null, end = null, sure = false;
-    const P = pairs.map(([a, b, at, before, line]) => { a = settle({ ...a }, o); b = settle({ ...b }, o); if (!b.y) b.y = a.y; if (!a.y) a.y = a.m > b.m ? b.y - 1 : b.y; if (!real(a.y, a.m, a.d) || !real(b.y, b.m, b.d)) return null; const s = iso(a.y, a.m, a.d), e = iso(b.y, b.m, b.d), n = dayNo(e) - dayNo(s); return (n >= 5 || n >= 0 && /\bstatement period\W*$/.test(line)) && n <= 400 ? { s, e, n, w: (n < 100 ? 1 : 0) + (/(statement|period|periode|from|activity|kontoauszug|zeitraum|closing date|closing|open date|opening date)[^a-z]*( \w+)?[^a-z]*$/.test(before) ? 2 : 0) - (/\b(between|offer|funded|opened|promo\w*|valid|rate|apr|apy)\b/.test(before) ? 3 : 0) - (/\b(earn|activate|bonus|introductory)\b/.test(line) ? 5 : 0), prose: line.split(/\s+/).filter(w => /^[a-z]{2,}[,.]?$/.test(w)).length >= 5 } : null; }).filter(Boolean);
-    if (P.length) { const c = {}; P.forEach((p, i) => { const k = p.s + p.e; c[k] = c[k] || { ...p, k: 0, i }; c[k].k += 1 + p.w; }); const b = Object.values(c).sort((x, y) => y.k - x.k || x.i - y.i)[0]; const one = raw.filter(r => r.w === 3).map(r => { const q = settle({ ...r.q }, o); return iso(q.y, q.m, q.d); }); if (b.k > 0 && !(one.length && one[0] !== b.e && !P.some(p => p.e === one[0] || p.s === one[0]) && b.k < 4)) { start = b.s; end = b.e; sure = b.w >= 1 && !b.prose; } }
-    const on = !end && endDay ? [...new Set(raw.map(r => settle({ ...r.q }, o)).filter(q => o === 'dmy' ? q.m === endDay[1] && q.d === endDay[0] : q.m === endDay[0] && q.d === endDay[1]).map(q => iso(q.y, q.m, q.d)))] : [];
-    if (end) { /* found as a pair */ }
-    else if (on.length === 1) { end = on[0]; sure = true; }
-    else { const c = raw.filter(r => r.w).map(r => { const q = settle({ ...r.q }, o); return { s: iso(q.y, q.m, q.d), w: r.w }; }), three = c.filter(x => x.w === 3), top = three.length ? three.slice(0, 1) : c.filter(x => x.w === 2); const pick = (top.length ? top : c).map(x => x.s).sort(); if (pick.length) end = pick[pick.length - 1]; sure = three.length > 0; }
-    return { start, end, sure }; };
-  const hint = mFirst > 3 * dFirst ? 'mdy' : dFirst > 3 * mFirst ? 'dmy' : currency === 'USD' ? 'mdy' : 'dmy';
-  const setPeriod = o => { const p = period(o); start = p.start; end = p.end; endSure = p.sure; ctx.end = end; ctx.start = start; ctx.year = end ? +end.slice(0, 4) : null;
-  if (end && !start) { /* "Previous Balance 08/01 ... Ending Balance 08/31" */
-    const at = w => { const m = new RegExp('\\b(?:' + w + ') balance (?:on |as of )?(\\d{1,2}[\\/.]\\d{1,2}(?:[\\/.]\\d{2,4})?)(?![\\d.,\\/])', 'i').exec(S), q = m && dateAt(m[1]); return q ? settle({ ...q }, o) : null; };
-    const a = at('previous|beginning|opening|starting'), b = at('ending|closing|new');
-    if (a && b && b.m === +end.slice(5, 7) && b.d === +end.slice(8)) { const y = a.y || +end.slice(0, 4) - (a.m > b.m ? 1 : 0), n = real(y, a.m, a.d) ? dayNo(end) - dayNo(iso(y, a.m, a.d)) : 0; if (n >= 5 && n <= 100) { start = iso(y, a.m, a.d); ctx.start = start; } }
+  for (const m of S.matchAll(new RegExp('(?<![\\w\\/])' + D + '\\s?(?:-|to|through|thru|until|bis|au|tot/au|tot|a|t\\/m|al|and|ending)\\s?:?\\s?(?:(?:clos(?:e|ing)|end(?:ing)?) date\\s?:?\\s?)?' + D + '(?![\\w\\/])', 'gi'))) { const a = dateAt(m[1]), b = dateAt(m[2]); if (a && b && a.len >= m[1].trim().length - 1 && (a.y || b.y)) pairs.push([a, b, m.index, plain(S.slice(Math.max(0, m.index - 60), m.index)), plain(S.slice(Math.max(0, m.index - 90), m.index).split('\n').pop())]); }
+  // Full dates can supply year context, but only a printed boundary can
+  // end a statement. In particular "last statement" belongs to the prior cycle.
+  const months = new Set();
+  for (const [li,l] of L.entries()) {
+    const p = plain(l.t).replace(/\s+/g,' ');
+    if (l.p === 1 && l.y < pages[0].h*.2) for (const s of l.seg) {
+      const m = /^(?:statement (?:period|for)\s*:?\s*)?([a-z]+) (20\d\d)$/.exec(plain(s.t).trim());
+      if (m && MON[m[1]]) months.add(iso(+m[2],MON[m[1]],1));
+    }
+    // Summary columns can carry the two dates directly under the
+    // balance captions, with deposits and withdrawals between them.
+    const prev = L[li-1];
+    if (prev?.p === l.p && l.seg.length >= 3 && l.y > prev.y && l.y-prev.y < 3*l.h &&
+        /^balance$/i.test(prev.seg[0].t) && /^balance$/i.test(prev.seg.at(-1).t) &&
+        /debits?|credits?|withdrawals?|deposits?/i.test(prev.t)) {
+      const [a,b] = [l.seg[0],l.seg.at(-1)].map(s=>dateAt(s.t));
+      if (a?.y && b?.y) raw.push({q:a,role:'open'},{q:b,role:'close'});
+    }
+    for (let i=0; i<p.length; i++) {
+      if (i && !/[\s(:]/.test(p[i-1]) || !/[\da-z]/.test(p[i])) continue;
+      const q = dateAt(p.slice(i));
+      if (!q || q.y && (q.y <= 1990 || q.y >= 2100)) continue;
+      let b = p.slice(Math.max(0,i-60),i).replace(/[ :]+$/,'');
+      if (!b && prev?.p === l.p && l.seg.length === 1 && l.y > prev.y && l.y-prev.y < 3*l.h) {
+        const cell = prev.seg.find(s=>s.x2>=l.x && s.x1<=l.end);
+        if (cell) b = plain(cell.t).replace(/[ :]+$/,'');
+      }
+      let role = '';
+      if (/\b(?:last|previous|prior|next) (?:statement|closing|cycle|period)|\b(?:due|payable|expires?)\b/.test(b)) continue;
+      if (/\b(?:this statement|(?:statement|period|cycle) end(?:ing|s)?|(?:statement )?closing date|end date|statement closing|kontoauszug vom|abrechnung vom)(?: on| date)?$/.test(b)) role='end';
+      else if (/\b(?:statement date|date of statement|statement for)$/.test(b)) role='issued';
+      else if (/\b(?:statement (?:from|begins)|period (?:from|begins)|open(?:ing)? date)$/.test(b)) role='start';
+      else if (/\b(?:closing|ending|new|current) balance(?: on| as of)?$|\bneuer kontostand (?:vom|zum|am)$|\bsaldo finale al$/.test(b)) role='close';
+      else if (/\balter kontostand zum$|\b(?:opening|beginning|starting) balance(?: on| as of)?$|\bsaldo iniziale al$/.test(b)) role='open';
+      else if (/\bprevious balance as of$/.test(b)) role='prior';
+      else if (/\bprevious balance$/.test(b)) role='previous';
+      else if (/^through$/.test(b) && raw.some(r=>r.role==='start')) role='end';
+      if (q.y || role) raw.push({q,role});
+      i += q.len-1;
+    }
   }
+  let ambiguous = false, start = null, end = null, endSure = false;
+  const periods = Object.create(null);
+  const readPeriod = o => {
+    const dates = raw.map(({q,role})=>{
+      const d = settle(q,o);
+      const s = d.y && real(d.y,d.m,d.d) ? iso(d.y,d.m,d.d) : null;
+      return {d,s,role};
+    });
+    const ranges = new Map();
+    for (const [first,last,,before,line] of pairs) {
+      const a = settle(first,o), b = settle(last,o);
+      const y = a.y || b.y - (a.m>b.m ? 1 : 0), z = b.y || y + (b.m<a.m ? 1 : 0);
+      if (!real(y,a.m,a.d) || !real(z,b.m,b.d)) continue;
+      const s = iso(y,a.m,a.d), e = iso(z,b.m,b.d), n = dayNo(e)-dayNo(s);
+      const named = /\b(statement|period|periode|periodo|activity|kontoauszug|zeitraum|closing date|open date|opening date)\W*$/.test(before);
+      if (dateAt(line.trim()) || n<0 || n>400 || n<5 && !named) continue;
+      if (/\b(between|offer|funded|opened|promo\w*|valid|rate|apr|apy|earn|activate|bonus|introductory)\b/.test(line) && !named) continue;
+      const k = s+e, w = named ? 3 : 1;
+      if (!ranges.has(k) || ranges.get(k).w < w) ranges.set(k,{start:s,end:e,w});
+    }
+    const [top,other] = [...ranges.values()].sort((a,b)=>b.w-a.w);
+    if (top) {
+      if (other && top.w===other.w) return {start:null,end:null,sure:false};
+      return {start:top.start,end:top.end,sure:true};
+    }
+    const unique = a => new Set(a).size===1 ? a[0] : null;
+    const values = role => dates.filter(r=>r.role===role && r.s).map(r=>r.s);
+    const ends = [values('end'),values('close'),values('issued')].find(a=>a.length);
+    let end = ends && unique(ends);
+    if (!ends) {
+      // An explicitly dated closing balance may omit the year. Require
+      // one matching full date in the document to supply that year.
+      const partial = dates.filter(r=>r.role==='close' && !r.d.y);
+      end = unique(dates.filter(r=>r.s && partial.some(x=>x.d.m===r.d.m && x.d.d===r.d.d)).map(r=>r.s));
+    }
+    if (!ends && !end && months.size===1) {
+      const [start] = months, [y,m] = start.split('-').map(Number);
+      return {start,end:new Date(Date.UTC(y,m,0)).toISOString().slice(0,10),sure:true};
+    }
+    if (!end) return {start:null,end:null,sure:false};
+    let start = unique(values('start'));
+    const matchesClose = dates.some(r=>r.role==='close' &&
+      (r.s===end || !r.d.y && r.d.m===+end.slice(5,7) && r.d.d===+end.slice(8)));
+    if (!start && matchesClose) {
+      // An as-of date closes the previous period. A previous balance
+      // printed on day one of the same month is the opening amount.
+      const open = dates.filter(r=>r.role==='open' || r.role==='prior' ||
+        r.role==='previous' && r.d.d===1 && r.d.m===+end.slice(5,7));
+      start = unique(open.map(({d,s,role})=>{
+        const at = s || withYear(d,{end,year:+end.slice(0,4)});
+        if (!at || role!=='prior') return at;
+        return new Date((dayNo(at)+1)*864e5).toISOString().slice(0,10);
+      }));
+    }
+    if (start && (start>end || dayNo(end)-dayNo(start)>400)) start=null;
+    return {start,end,sure:true};
+  };
+  const period = o => periods[o] ||= readPeriod(o);
+  const hint = mFirst > 3 * dFirst ? 'mdy' : dFirst > 3 * mFirst ? 'dmy' : currency === 'USD' ? 'mdy' : 'dmy';
+  const setPeriod = o => {
+    const p = period(o);
+    start = ctx.start = p.start;
+    end = ctx.end = p.end;
+    endSure = p.sure;
+    ctx.year = end ? +end.slice(0,4) : null;
   };
   if (!order) { const d = /\bdd ?[\/.-] ?mm\b/.test(low), m = /\bmm ?[\/.-] ?dd\b/.test(low); if (d !== m) order = d ? 'dmy' : 'mdy'; }
   setPeriod(order || hint);
@@ -354,7 +631,12 @@ function analyse(pages, opt) {
   const fresh = () => { g = { boxes: [], open: [], close: [], ins: [], outs: [], topIn: [], topOut: [], rows: [], odd: [], secs: [], cf: [], bf: [], acct, at: cur ? { page: cur.p, y: cur.y } : null }; groups.push(g); lastRow = null; };
   fresh();
   const tables = []; let prevHeader = null;
-  const d0 = l => { const q = dateAt(l.seg[0].t, ctx); return q && l.seg.length > 2 && q.len >= l.seg[0].t.length - 1; };
+  const {found:candidates, member} = numberHeadings(L,pages,card);
+  const byLine = new Map();
+  for (const x of candidates) {
+    if (!byLine.has(x.line)) byLine.set(x.line,[]);
+    byLine.get(x.line).push(x);
+  }
   for (let li = 0; li < L.length; li++) {
     const l = L[li]; cur = l;
     /* "Other Deductions | There was 1 item totaling $35.00.": the sentence beside a heading is no part of its name */
@@ -364,21 +646,51 @@ function analyse(pages, opt) {
       const dc = cols.c.filter(c => c.r === 'date'), tc = cols.c.find(c => c.r === 'text'); if (dc.length === 1 && tc && tc.x1 < dc[0].x1 && cols.c[0] === tc) { const j = l.seg.findIndex((s, i) => i && Math.min(s.x2, dc[0].x2) - Math.max(s.x1, dc[0].x1) > -8 && (z => z && z.len >= s.t.length)(dateAt(s.t, ctx))); if (j > 0) { l.seg.unshift(l.seg.splice(j, 1)[0]); l.x = l.seg[1].x1; l.moved = true; } } }
     const p = plain(l.t), cells = cellsOf(l, dec); l.cells = cells;
     const label = plain(cells.length ? l.t.slice(0, cells[0].a) : l.t).replace(/[\t:]+/g, ' ').trim();
-    // A masked number beside the currency can be the only heading over a summary.
-    const heading = !cells.length && /(?:^|\s)[x*•.-]{2,}[ -]*(\d{4})\s*\/\s*[a-z]{3}$/i.exec(l.t);
-    if (heading) {
-      acct = heading[1];
-      if (g.rows.length && g.acct !== acct) fresh();
-      g.acct = acct;
+    const here = byLine.get(l);
+    if (here && lastRow && !lastRow.pending && lastRow.l.p === l.p && l.y >= lastRow.l.y && l.y - L[lastRow.lastLine].y < 2.3*Math.max(l.h,7) && descCol(lastRow,l))
+      for (const x of here) x.detail = true;
+    // A card reference can fall between a payee and its figures, or
+    // just below the repeated columns on the next page. A summary after
+    // the closing balance is not the start of another card's ledger.
+    if (here && /^card\s+[x*•. -]+\d{4}$/i.test(p.trim()) &&
+        cols && hist?.seg.some(s => roleOf(s.t) === 'text' && Math.abs(s.x1-l.x) <= l.h)) {
+      const row = lastRow || g.pending || g.rows.at(-1);
+      const across = row && row.l.p + 1 === l.p && hist === L[li-1];
+      const below = row?.pending && row.l.p === l.p && li-row.line <= 4 && descCol(row,l);
+      if (below || across) {
+        const next = L.slice(li+1,li+6).find(z => cellsOf(z,dec).length);
+        const fields = next && cellCols(cellsOf(next,dec),cols,next);
+        const figures = fields?.some(c => c?.r === 'balance') &&
+          fields.some(c => c && c.r !== 'balance') && !dateAt(next.seg[0].t,ctx);
+        if (next && !OPEN.test(plain(next.t)) && (row.pending ? figures : across)) {
+          for (const x of here) x.detail = true;
+          row.text += ' ' + l.t.trim();
+          continue;
+        }
+      }
     }
-    /* account number */
-    const am = /(?:account(?! services?\b)|member share|acct|a\/c|card|iban|konto\w*|compte|rekening\w*|sort code|number|ending|no\.?|id|checking|savings|current)\b[^\d*x\n]{0,28}((?:[a-z]{2}\d{2} ?)?[\dx*•\-. ]{2,30}\d{3,})/i.exec((cells.length && cells[0].whole && cells[0].a > 0 ? l.t.slice(0, cells[0].a) : l.t).replace(/\t/g, ' ').replace(/\b(?:bsb|sort code|routing|transit|aba|rtn)(?: (?:number|no\.?|#))?\s*:?\s*\d[\d-]{4,10}(?: \d\d \d\d(?!\d))?/ig, ' '));
-    if (am && !/^\s*\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\s*$/.test(am[1]) && !ONEPAY.test(p) && !d0(l) && !cells.some(c => l.t.replace(/\t/g, ' ').indexOf(am[1]) >= c.a - 2) && !dateAt(l.t.trim(), ctx) && !(lastRow && l.p === lastRow.l.p && l.y - L[lastRow.lastLine].y < 2.3 * Math.max(l.h, 7) && l.seg.length < 3 && descCol(lastRow, l))) {
-      const dg = am[1].replace(/\D/g, ''); if (dg.length >= 4 && dg.length <= 26 && !/phone|call|1-8|fdic|routing|swift|bic|date|reference|page|member fdic|customer service|box/.test(p)) {
-        const n = dg.slice(-4);
-        if (!g.rows.length && !cells.length && /\b(checking|savings|current)\b/.test(p) &&
-            dg.length >= 6 && /\d{6,}$/.test(p)) acct = n;
-        if (!acct) { acct = n; if (!g.acct) g.acct = n; } else if (n !== acct) { if (g.rows.length && /checking|savings|current|account|konto|compte|card/.test(p) && l.seg.length < 7 && (l.seg.length < 4 && dg.length >= 6 || L.slice(li + 1, li + 6).some((o, k) => OPEN.test(plain(o.t)) && cellsOf(o, dec).length || o.seg.length >= 3 && /^(beginning|opening)\b/.test(plain(o.seg[0].t)) && /^(ending|closing)\b/.test(plain(o.seg[o.seg.length - 1].t))))) { acct = n; fresh(); cols = cols && { ...cols }; } else if (!g.rows.length && !g.open.length) { acct = n; g.acct = n; } } }
+    const heading = here && !here[0].detail && chooseNumber(here);
+    if (heading && here.some(x=>x.w>=2) && (!cells.length || OPEN.test(p))) {
+      // A repeated primary account on a continuation page and an
+      // additional cardholder's activity are not new ledgers.
+      const opens = OPEN.test(p) || L.slice(li+1,li+9).some((o,k)=>{
+        if (OPEN.test(plain(o.t))) return true;
+        // A wrapped column heading can print "Beginning" over "balance".
+        const below = L[li+k+2];
+        return o.seg.length >= 3 && below?.p===o.p && below.seg.length===o.seg.length &&
+          OPEN.test(plain(o.seg[0].t+' '+below.seg[0].t)) &&
+          CLOSE.test(plain(o.seg.at(-1).t+' '+below.seg.at(-1).t));
+      });
+      const separate = opens || /\b(?:account|balance) summary\b/.test(p);
+      const quietShare = here.some(x => x.share) && g.open.length && g.close.length;
+      if (acct && acct !== heading && (g.rows.length || quietShare) && separate && !/\bprimary account\b/.test(p)) {
+        acct = heading;
+        fresh();
+      }
+      if (!g.rows.length) {
+        acct = g.acct = heading;
+        if (here.some(x => x.share)) g.at = {page:l.p, y:l.y};
+      }
     }
     // A consecutive list of counted categories between balances
     // constrains both the number and value of movements on each side.
@@ -499,6 +811,8 @@ function analyse(pages, opt) {
     }
     if (!cells.length && l.seg.length >= 3 && !kinds.has('date') && l.seg.some(s => OPEN.test(plain(s.t))) && l.seg.some(s => CLOSE.test(plain(s.t))) && L[li + 1] && cellsOf(L[li + 1], dec).length >= 3) { cols = null; lastRow = null; L[li + 1].box = true; continue; }
     if (l.box) { lastRow = null; continue; }
+    // A rate printed under a purchase is a note within the table.
+    if (lastRow && cols && lastRow.l.p === l.p && /^exchange rate\b.*\d[.,]\d/i.test(l.t.trim())) continue;
     if (kinds.has('date') && roles.includes('text') && !cells.length) {
       const sent = l.seg.findIndex(s => /^sent$/i.test(s.t)), received = l.seg.findIndex(s => /^received$/i.test(s.t));
       if (sent >= 0 && received >= 0) {
@@ -768,12 +1082,7 @@ function analyse(pages, opt) {
     for (const s of l.seg) { let t = plain(s.t); const U = L[i - 1]; if (U && l.seg.length > 2 && U.p === l.p && U.seg.length === l.seg.length && l.y - U.y < 2 * l.h && !cellsOf(U, dec).length) t = plain(U.seg[l.seg.indexOf(s)].t) + ' ' + t; if (NOTBAL.test(t) || PAGET.test(t) || t.length > 60) continue; const c = cs.map(c => ({ c, o: Math.min(c.x2, s.x2) - Math.max(c.x1, s.x1) })).filter(z => same ? z.c === cs[l.seg.indexOf(s)] : z.o > -6).sort((a, b) => b.o - a.o)[0]; if (!c) continue; const v = (card ? c.c.k > 0 : c.c.k < 0) || c.c.g < 0 ? -c.c.c : c.c.c; if (OPEN.test(t)) box.push({ v, li: i, k: 'o' }); else if (CLOSE.test(t)) box.push({ v, li: i, k: 'c' }); else if (INW.test(t) || /payment/.test(t) && card) box.push({ v: Math.abs(v), k: 'i' }); else if (OUTW.test(t)) box.push({ v: Math.abs(v), k: 'u' }); } if (same) break; } }
   if (groups.length === 1 && !g.rows.length && /\bno (transactions|activity)\b|keine umsatze|aucune (operation|transaction)|geen (transacties|mutaties)/.test(low)) for (const p of g.boxes) if (p.k === 'o') g.open.push(p.v); else if (p.k === 'c') g.close.push(p.v);
 
-  const NUM = [];
-  for (const l of L) for (const t of l.t.replace(/\t/g,'  ').split(/(?=\b(?:account|acct|a\/c|acc|card|konto|compte|rekening)\b)/i)) {
-    if (/\d[.,]\d\d(?!\d)/.test(t.replace(/\d{1,2}\.\d{1,2}\.\d{2,4}/g, '')) && !/^\W*(account|acct|konto|compte|a\/c)/i.test(l.seg.map(s => s.t).find(s => /account|acct|konto|compte|a\/c/i.test(s)) || '') || ONEPAY.test(plain(l.t)) || d0(l)) continue; let m; const q = /\biban\W*([a-z]{2}\d{2}(?: ?[\da-z]{1,4}){3,8})(?=\s{2}|\s*$|\s*[·|,])/i.exec(t); if (q) m = [q[1], 4]; else { const z = /\b(account|acct|a\/c|acc|card|konto|compte|rekening)\.?\s*-?\s*(number|id|no\.?|nr\.?|num\w*|ending(?: in| with)?|#|:)[^\da-z.*•]{0,14}((?:[x*•. -]*\d){3,})(?![\d.,]*\d)/i.exec(t); if (z) m = [z[3], /^ending/i.test(z[2]) ? 2 : 4, z[1]]; else { const y = /\b(?:account|acct|a\/c|card|karte|carte|konto|compte|mastercard|visa|number|nummer)\b[ :·]{0,3}(?:(?:number|no\.?) )?(?:ending (?:in |with )?(\d{4})\b|([x*•.]{2,}[ -]{0,3}\d{4})\b|(\d[\d .-]{1,}\d|\d{2,}[ -][x*•]{2,}[ -]?\d{4})(?![\d.,\/]))/i.exec(t); if (y) m = [y[1] || y[2] || y[3], y[1] ? 2 : y[3] && !/[x*•]/i.test(y[3]) ? 3 : 4, y[0]]; } }
-    // the card a purchase was paid with is not the account of a bank statement
-    if (m && m[2] && /^\W*(card|karte|carte|visa|mastercard)/i.test(m[2]) && !card) continue;
-    if (m) { const d = m[0].replace(/[^\d]/g, ''); const all = !/[x*•]|^\s*\.{2,}/i.test(m[0]) && m[1] !== 2; if (d.length >= 4 || all && d.length === 3) { NUM.push({ ending: !all && /(?:\d[ .-]*){4}$/.test(m[0]), all: all ? d.length : 0, full: all ? d : null, n: d.slice(-4), w: m[1], p: l.p, y: l.y }); } } }
+  const headings = candidates.filter(x=>!x.detail);
   /* a page turn is no second account: "carried forward 4,307.40" and "brought forward 4,307.40" */
   const after = (x, y) => x.page > y.page || x.page === y.page && x.y > y.y, at = r => ({ page: r.l.p, y: r.l.y }), one = new Set(pairs.map(([a, b]) => JSON.stringify([a.num, a.d, a.m, a.y, b.num, b.d, b.m, b.y]))).size <= 1;
   const headers = row => L.filter(l => l.p === row.l.p && l.y < row.l.y)
@@ -781,7 +1090,7 @@ function analyse(pages, opt) {
     .filter(t => /^(account|acct|card|iban|konto)\b.*\d{3,}/.test(t));
   for (let i = 1; i < groups.length; i++) {
     const A = groups[i - 1], B = groups[i], end = A.rows.length ? at(A.rows[A.rows.length - 1]) : A.at, from = B.rows.length ? at(B.rows[0]) : B.at; if (!A.rows.length || B.summary) continue;
-    const own = NUM.filter(x => x.w >= 2 && !after({ page: x.p, y: x.y }, at(A.rows[0]))).map(x => x.n), between = end && from ? NUM.filter(x => x.w >= 2 && after({ page: x.p, y: x.y }, end) && !after({ page: x.p, y: x.y }, from)).map(x => x.n) : [], other = between.length > 0 && !between.some(n => own.includes(n)) || !between.length && !NUM.length && A.acct && B.acct && A.acct !== B.acct || new Set(between).size > 1;
+    const own = headings.filter(x => x.w >= 2 && !after({ page: x.p, y: x.y }, at(A.rows[0]))).map(x => x.n), between = end && from ? headings.filter(x => x.w >= 2 && after({ page: x.p, y: x.y }, end) && !after({ page: x.p, y: x.y }, from)).map(x => x.n) : [], other = between.length > 0 && !between.some(n => own.includes(n)) || !between.length && !headings.length && A.acct && B.acct && A.acct !== B.acct || new Set(between).size > 1;
     // An identical printed account heading before both tables outweighs
     // an incidental ID in a mailing address. Still require a continuation,
     // never join across a fresh summary or a different opening.
@@ -793,6 +1102,7 @@ function analyse(pages, opt) {
     const master = t => /^account\b/.test(t);
     const subcard = card && one && A.open.length && A.close.length && !B.open.length && !B.close.length &&
       firstHeaders.some(t => master(t) && nextHeaders.includes(t)) && nextHeaders.some(t=>/^card\b/.test(t));
+    if (A.acct !== B.acct && headings.some(x => x.share && x.n === B.acct)) continue;
     if (other && !repeated && !subcard) continue;
     const rest = A.close.filter(v => !A.cf.includes(v)), last = hasBal(A), v = B.open[0], link = B.open.length && (A.close.includes(v) || last === v), turn = link && (A.cf.includes(v) || B.bf.includes(v) || one && between.length > 0);
     // An explicit carry pair still describes one boundary when its values
@@ -824,7 +1134,25 @@ function analyse(pages, opt) {
   /* ---------- decide each account by its own arithmetic ---------- */
   if (!order) { /* day first or month first: the reading that keeps the rows inside the period */
     const Q = groups.flatMap(g => g.rows.map(r => r.q)).filter(q => q.num && q.num[0] !== q.num[1]);
-    const fit = o => { const c = period(o), x = { end: c.end, year: c.end ? +c.end.slice(0, 4) : null }; let k = 0, z = null, turn = 0, back = 0; for (const q of Q) { const s = withYear(settle({ ...q }, o), x); if (o === 'mdy' ? q.num[0] > 12 : q.num[1] > 12) k -= 2; if (s && c.end && s <= c.end && dayNo(s) >= (c.start ? dayNo(c.start) - 10 : dayNo(c.end) - 100)) k++; if (z && s && s < z) turn++; if (z && s && s > z) back++; z = s; } return k - 0.01 * Math.min(turn, back); };
+    const fit = o => {
+      const c = period(o), x = { end:c.end, year:c.end ? +c.end.slice(0,4) : null };
+      let k = 0, z = null, turn = 0, back = 0;
+      for (const q of Q) {
+        const s = withYear(settle(q,o),x);
+        if (o === 'mdy' ? q.num[0] > 12 : q.num[1] > 12) k -= 2;
+        if (s && c.end && s <= c.end && dayNo(s) >= (c.start ? dayNo(c.start)-10 : dayNo(c.end)-100)) k++;
+        if (z && s && s < z) turn++;
+        if (z && s && s > z) back++;
+        z = s;
+      }
+      // A run of adjacent fully dated payments can help read month/day
+      // order without turning the last payment into a statement boundary.
+      if (!c.end && Q.length >= 3 && Q.every(q=>q.y)) {
+        const days = Q.map(q=>dayNo(withYear(settle(q,o),x)));
+        if (Math.max(...days)-Math.min(...days)>100) k--;
+      }
+      return k - 0.01 * Math.min(turn, back);
+    };
     /* the printed period itself can only be read one way, and no date in the file speaks against it */
     const one = pairs.flatMap(([x, y]) => [x, y]).filter(q => q.num), settled = !dFirst && one.some(q => q.num[1] > 12) || !mFirst && one.some(q => q.num[0] > 12);
     const a = fit('mdy'), b = fit('dmy'), tied = Math.abs(a-b) < 0.015;
@@ -875,11 +1203,13 @@ function analyse(pages, opt) {
     if (G.settlement && !settleFunds(G)) G.badNet = true;
     if (!G.rows.length && !(G.open.length && G.close.length)) continue;
     const A = decide(G, G.summary || G.caption || G.settlement ? [] : G.boxes, { card, ctx, order, L });
-    if (!A) continue; A.number = G.acct || acct || ''; A.at = G.rows.length ? at(G.rows[0]) : G.at; res.accounts.push(A);
+    if (!A) continue; A.number = G.acct || ''; A.at = G.rows.length ? at(G.rows[0]) : G.at; res.accounts.push(A);
   }
   /* summary only groups that repeat a real account */
   const withRows = res.accounts.filter(a => a.rows.length);
-  res.accounts = res.accounts.filter(a => a.rows.length || !withRows.length || !withRows.some(b => b.opening === a.opening || b.closing === a.closing) && a.opening === a.closing && a.opening !== 0);
+  res.accounts = res.accounts.filter(a => a.rows.length || !withRows.length ||
+    headings.some(x => x.share && x.n === a.number) && !withRows.some(b => b.number === a.number) ||
+    !withRows.some(b => b.opening === a.opening || b.closing === a.closing) && a.opening === a.closing && a.opening !== 0);
   if (combined.length && groups.some(g => g.summary)) {
     const totalOpen = res.accounts.reduce((v, a) => v + a.opening, 0);
     const totalClose = res.accounts.reduce((v, a) => v + a.closing, 0);
@@ -887,11 +1217,36 @@ function analyse(pages, opt) {
       for (const a of res.accounts) a.state = 'check';
   }
   if (!res.accounts.length) res.notes.push('No transactions were found in this file.');
-  if (NUM.length) { const v = {}; NUM.forEach(x => v[x.n] = (v[x.n] || 0) + x.w); const best = Object.keys(v).sort((a, b) => v[b] - v[a])[0];
-    if (res.accounts.length === 1) res.accounts[0].number = best;
-    else { const used = new Set(); res.accounts.forEach(a => { const r = a.at; const before = r ? NUM.filter(x => x.w === 4 && (x.p < r.page || x.p === r.page && x.y <= r.y)) : [], x = before[before.length - 1]; if (x && !used.has(x.n)) a.number = x.n; used.add(a.number); }); } }
-  for (const a of res.accounts) { const F = [...new Set(NUM.filter(x => x.n === a.number && x.full).map(x => x.full))]; a.full = F.length === 1 ? F[0] : null; const own = NUM.filter(x => x.n === a.number); a.ending = own.some(x => x.ending);
-    a.short = own.some(x => !x.ending && x.all < 7) || !!a.number && !own.length; }
+  const ledger = new Map();
+  let previous = null;
+  for (const a of res.accounts) {
+    let local = headings;
+    if (res.accounts.length > 1) {
+      local = headings.filter(x => (!previous || after({page:x.p,y:x.y},previous)) &&
+        (!a.at || !after({page:x.p,y:x.y},a.at)));
+      // A summary may name every account. Prefer the heading on the
+      // corresponding table, but never borrow a prior table's identity.
+      if (a.number && local.some(x=>x.n===a.number)) local = local.filter(x=>x.n===a.number);
+      previous = a.rows.at(-1) || a.at;
+    }
+    const id = chooseNumber(local);
+    const own = local.filter(x=>x.n===id);
+    ledger.set(a,id);
+    a.number = own.some(x=>x.compound) ? '' : id;
+    const strength = Math.max(...own.filter(x=>x.full).map(x=>x.w));
+    const full = [...new Set(own.filter(x=>x.full && x.w===strength).map(x=>x.full))];
+    a.full = full.length === 1 ? full[0] : null;
+    a.ending = own.some(x=>x.ending);
+    a.short = own.some(x=>x.full && x.full.length < 7);
+    const ledgerShare = own.find(x => x.share);
+    if (ledgerShare) {
+      a.share = ledgerShare.share;
+      a.number = member.slice(-4);
+      a.short = member.length < 7;
+      a.ending = !a.short;
+    }
+    if (ledgerShare || !id && member) a.member = member;
+  }
   if (res.missingPages && res.missingPages.length) res.notes.push(`Page ${res.missingPages.join(', ')} ${of ? 'of ' + of + ' ' : ''}is not in this file.`);
   for (const a of res.accounts) { if (ambiguous) { a.issues.push({ t: 'The dates can be read as day-month or month-day. Choose one.', order: true });
       // With no payments the arithmetic is independent of the period.
@@ -901,17 +1256,28 @@ function analyse(pages, opt) {
     /* rows without a year take it from the statement date: if another date in the file speaks for the year before or after, it is not certain */
     if (end && !endSure && a.rows.length && a.rows.some(r => !r.hasYear) && raw.some(r => { const q = settle({ ...r.q }, order), y = +end.slice(0, 4); return q.y !== y && Math.abs(q.y - y) <= 1 && Math.abs(dayNo(iso(q.y, q.m, q.d)) - dayNo(q.y + end.slice(4))) <= 60 && Math.abs(dayNo(iso(q.y, q.m, q.d)) - dayNo(end)) > 200; })) { a.yearOpen = true; a.issues.push({ t: 'The year of these payments is not certain. This statement prints dates of two different years.' }); if (a.state !== 'check') a.state = 'check'; }
     /* neither an account number nor a period anywhere: these pages may be the rest of a longer statement */
-    a.nameless = !a.number && !res.start; if (a.nameless && a.state === 'proven') a.state = 'adds'; }
+    a.nameless = !ledger.get(a) && !res.start; if (a.nameless && a.state === 'proven') a.state = 'adds'; }
   // Final veto, after every account-level decision. A split can also give
   // one piece a spurious identifier, so a mixed file cannot clear a suffix.
   const incomplete = res.accounts.some(a => a.state !== 'proven');
   for (const a of res.accounts) {
     const covered = new Set(a.rows.map(r => r.page));
     const gap = covered.size && Math.max(...covered) - Math.min(...covered) + 1 !== covered.size;
-    const split = res.accounts.some(b => b !== a && (!a.number || !b.number || a.number === b.number));
+    const split = res.accounts.some(b => b !== a && (!ledger.get(a) || !ledger.get(b) || ledger.get(a) === ledger.get(b)));
     if (split || gap || (incomplete && a.state === 'proven')) {
       if (split || gap) a.issues.push({ t: 'The file shows this account in two parts. They could not be joined.' });
       a.state = 'check';
+    }
+  }
+  // If the split itself is unverified, a payment heading can have
+  // been mistaken for a second ledger. Don't link either fragment to
+  // another month by conflicting numbers. Retain a shared heading.
+  if (res.accounts.some(a=>a.state==='check') && new Set(ledger.values()).size > 1) {
+    for (const a of res.accounts) {
+      a.number = '';
+      delete a.share;
+      a.full = null;
+      a.ending = false;
     }
   }
   if (res.accounts.some(a => a.rows.some(r => /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(r.text)))) res.notes.push('Descriptions in Arabic or Hebrew script can come out in the wrong word order. Dates and amounts are checked as usual.');
@@ -1291,7 +1657,7 @@ function prove(T, open, closes, ins, outs, delta, printed, x, interior) {
   if (state === 'check') { if (!derived && !closed && calc !== null && closes.length && !breaks) list.push({ t: 'closing', diff: close - calc }); if (derived && !closed && start === null) list.push({ t: 'noopening' }); }
   return { rows, open: start, close, derived: derived && start !== null, state, how, issues: list, inn, out, pin, pout, score };
 }
-root.Statements = { analyse, toLines, dayNo, offDate, checkSummary, checkTurns };
+root.Statements = { analyse, currencyAside, toLines, dayNo, offDate, checkSummary, checkTurns };
 if (typeof module !== 'undefined') module.exports = root.Statements;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1312,6 +1678,7 @@ function printedCurrency(file,res) {
     HK:'HKD', S:'SGD', SG:'SGD', '£':'GBP', '€':'EUR', '₹':'INR'};
   const pattern = /(?<![A-Za-z])(?:(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?![A-Za-z])|(US|C|CA|CDN|A|AU|NZ|S|SG|HK)\s?\$|([€£₹]))/gi;
   const codes = new Set(), ignored = new Set();
+  if (res.accountCurrency) codes.add(res.accountCurrency);
   const rows = res.accounts.flatMap(a => a.rows);
   const printed = new Set(res.accounts.flatMap(a => [a.opening, a.closing, a.inTotal, a.outTotal, a.printedIn, a.printedOut]).filter(v => v != null).map(Math.abs));
   let inDescription = false;
@@ -1337,7 +1704,7 @@ function printedCurrency(file,res) {
       const evidence = row ? amount && !row.text.includes(item.s.trim()) &&
         (value === Math.abs(row.amount) || value === Math.abs(row.balance)) :
         (label || heading || amount && (item.y < first || beside)) && !description;
-      if (!evidence || /\b(exchange|rate|foreign|original)\b|\bamount\b.*\d/i.test(t)) {
+      if (!evidence || root.Statements.currencyAside(t) || /\brate\b|\bamount\b.*\d/i.test(t)) {
         ignored.add(item);
         if (description) inDescription = true;
         continue;
@@ -1348,7 +1715,7 @@ function printedCurrency(file,res) {
   // A description such as “Currency CAD” can also affect the reader's fallback.
   if (!codes.size && ignored.size) {
     const clean = S.analyse(file.pages.map(p => ({...p,items:p.items.filter(i => !ignored.has(i))})));
-    if (clean.currency !== res.currency && !inDescription) res.currencySure = false;
+    if (res.currencyOpen || clean.currency !== res.currency && !inDescription) res.currencySure = false;
     else for (const k of ['currency','currencySure','currencySeen','currencyClash']) res[k] = clean[k];
   }
   if (codes.size > 1 && !res.currencyClash) {
@@ -1438,6 +1805,11 @@ const distinct = (a,b) => !(a.a.full && a.a.full === b.a.full) && a.end && a.end
 const apart = (a,b) => !!(anchor(a) && anchor(b) && anchor(a) !== anchor(b));
 // Account and period come from the entire PDF, including covers without amounts.
 const differentCurrency = (a,b) => a.printed && b.printed && a.printed !== b.printed;
+// A statement-specific currency answer can apply to a revision of the
+// same period. With masked numbers require both balances as well.
+const revision = (e,q) => e.number && e.number === q.number && e.card === q.card && !apart(e,q) &&
+  e.start && e.sure && q.sure && e.start === q.start && e.end === q.end && !missing(e) && !missing(q) &&
+  (e.a.full && e.a.full === q.a.full || e.a.opening === q.a.opening && e.a.closing === q.a.closing);
 const incompatible = (a,b) => differentCurrency(a,b) || a.res.ambiguous || b.res.ambiguous || apart(a,b) || a.number && b.number && a.number !== b.number ||
   a.start && b.start && a.start !== b.start || a.sure && b.sure && a.end !== b.end;
 const tie = (e,q) => e.a.opening && e.a.opening === q.a.closing || q.a.opening && q.a.opening === e.a.closing;
@@ -1445,6 +1817,9 @@ const lookup = (map,a) => (a.aliases || [a.id]).map(id => map[id]).find(Boolean)
 const origin = e => 'f' + e.id;
 const choice = e => e.file.cur?.[e.k];
 const answer = e => e.file.answer?.[e.k];
+// A choice replaces the transactions, not the identity of the statement.
+// Keep these aliases separate from e.all, which names the pages in use.
+const historyOf = e => [e,...(e.selection?.sources || [])];
 function copies(list, old, maybe, told) {
   const files = new Map();
   for (const e of list) {
@@ -1568,7 +1943,13 @@ function fits(file, [b,...L]) {
 const twin = (x,y) => x === y || !!x.pages && !!y.pages && paper(x).all === paper(y).all;
 function pair(list, blank = [], asked) {
   const omitted = list.filter(e => e.omit);
-  list = list.filter(e => !omitted.some(q => q.k === e.k && twin(q.file,e.file)));
+  // Exclude a rejected version before loose pages can be paired again.
+  // Later uploads can be reprints or just one page of the rejected PDF.
+  const rejected = [...new Set(omitted.flatMap(e => e.omit.rejected || [e]))];
+  const excluded = new Set(list.filter(e => omitted.some(q => q.k === e.k && twin(q.file,e.file)) ||
+    rejected.some(q => q.k === e.k && twin(q.file,e.file) ||
+      missing(e) && !e.edits && !e.keep && !others(e,q) && inside(e.file,q.file))));
+  list = list.filter(e => !excluded.has(e));
   const by = new Map(), ask = [], used = new Set(), glued = [], twins = [];
   for (const e of list) by.set(e.file,[...(by.get(e.file) || []),e]);
   // Even a page of terms can complete a statement.
@@ -1578,7 +1959,7 @@ function pair(list, blank = [], asked) {
   }).filter(p => p.gone.length && p.f.pages?.length === p.held.length && !p.es.some(e => e.out || e.keep)).sort((x,y) => x.f.id - y.f.id);
   // the same first page sent twice is one statement to complete, not two
   const bases = P.filter((p,i) => p.held[0] === 1 && !P.slice(0,i).some(q => twin(q.f,p.f))), loose = P.filter(p => p.held[0] > 1);
-  if (!bases.length || !loose.length) return {list,ask,glued,twins};
+  if (!bases.length || !loose.length) return {list,ask,glued,twins,excluded};
   // Decline this pairing, including re-saves of either file.
   const no = (p,b) => [...by.keys()].some(f => f.not?.some(q => q.pages && twin(q,b.f)) && twin(f,p.f));
   // A page already in a whole statement belongs only there.
@@ -1622,7 +2003,7 @@ function pair(list, blank = [], asked) {
   }
   const out = new Set([...used].flatMap(p => p.es));
   for (const [e] of twins) out.delete(e);
-  return { list:[...list.filter(e => !out.has(e)),...glued.flatMap(f => f.entries.filter(e => !e.omit))], ask, glued, twins };
+  return { list:[...list.filter(e => !out.has(e)),...glued.flatMap(f => f.entries.filter(e => !e.omit))], ask, glued, twins, excluded };
 }
 function inside(f, g) {
   const left = paper(g).ledger.map(p => p.print), L = paper(f).ledger;
@@ -1637,6 +2018,7 @@ function book(list, opt = {}) {
   for (const e of list) { e.assigned = e.reply || ''; e.all = null; }
   const halves = opt.paired || pair(list,opt.blank,opt.had);
   list = halves.list; pending.push(...halves.ask);
+  for (const e of list) e.disputed = null;          // a statement joined from its pages lives longer than one drawing
   for (const [e,q] of halves.twins) old.set(e,q);
   for (const f of halves.glued) for (const e of f.entries) e.assigned = e.reply || '';
   // A correction or “Keep both” can reopen a completed exchange.
@@ -1661,7 +2043,8 @@ function book(list, opt = {}) {
       sources.get(target).push(e);
     }
     for (const e of list) {
-      const prior = e.all = sources.get(e).sort(first);
+      e.all = sources.get(e).sort(first);
+      const prior = e.all.flatMap(historyOf);
       e.answer = answer(e) || prior.map(answer).find(Boolean);
       e.chosen = choice(e) || prior.map(choice).find(Boolean);
       e.conflict = null;
@@ -1675,7 +2058,7 @@ function book(list, opt = {}) {
   const related = (e,q) => q !== e && !q.out && !differentCurrency(e,q) && q.number === e.number && q.card === e.card;
   // A masked reply can settle one of several otherwise distinct accounts.
   for (const e of list) {
-    const answered = sources.get(e).find(z => z.reply);
+    const answered = sources.get(e).flatMap(historyOf).find(z => z.reply);
     if (answered) e.assigned = answered.reply;
     else if (e.chosen && !anchor(e) && list.some(q => q.reply === origin(q) && related(e,q))) e.assigned = identify(e);
   }
@@ -1694,7 +2077,7 @@ function book(list, opt = {}) {
     }
     if (candidates.length && (matches.length || tied.length)) decisions.set(e,candidates[0]);
     else if (known.includes(e)) decisions.set(e,identify(e));
-    if (!decisions.has(e) && !e.chosen && !peers.some(q => tie(e,q) || whole(q,[e],true) || whole(e,[q],true))) {
+    if (!decisions.has(e) && !e.chosen && !peers.some(q => tie(e,q) || revision(e,q) || whole(q,[e],true) || whole(e,[q],true))) {
       const corrected = peers.find(q => q.chosen);
       if (corrected) {
         corrected.assigned = identify(corrected);
@@ -1712,6 +2095,14 @@ function book(list, opt = {}) {
       if (!e.number || e.res.currencyClash || e.answer) continue;
       let peers = list.filter(q => related(e,q) && (!q.res.currencyClash || q.answer) && !apart(e,q) &&
         (anchor(e) && anchor(q) || !distinct(e,q)));
+      if (e.printed) {
+        const answers = new Set(peers.filter(q => q.answer && q.printed === e.printed && revision(e,q)).map(q => q.answer));
+        if (answers.size === 1) {
+          e.currency = e.answer = [...answers][0];
+          e.curSure = true;
+          continue;
+        }
+      }
       if (!anchor(e)) {
         const tied = peers.filter(q => tie(e,q));
         if (tied.length) peers = tied;
@@ -1748,7 +2139,7 @@ function book(list, opt = {}) {
   for (const e of [...list].sort((x,y) => !!home(x) - !!home(y) || anchor(y).length - anchor(x).length || anchor(x).localeCompare(anchor(y)) || byDate(x,y))) {
     const b = (e.number || '?') + '|' + (e.conflict?.chosen || e.currency) + '|' + (e.card ? 'card' : 'bank');
     const C = Object.keys(G).filter(z => z === b || z.startsWith(b + '|'));
-    const h = home(e) && Object.keys(G).find(z => G[z].some(q => sources.get(q).some(s => origin(s) === home(e))));
+    const h = home(e) && Object.keys(G).find(z => G[z].some(q => sources.get(q).some(s => historyOf(s).some(t => origin(t) === home(e)))));
     if (h && !e.printed) { e.currency = G[h][0].currency; e.curSure = G[h][0].curSure; }
     let k = h || C.find(z => G[z].some(q => tie(e,q)) && part(e,G[z])) || C.find(z => part(e,G[z])) || (C.length ? b + '|' + (C.length+1) : b);
     for (let n = 0; join[k] && n < 9; n++) k = join[k];
@@ -1761,10 +2152,11 @@ function book(list, opt = {}) {
     for (const e of G[k]) if (!pending.some(p => p.e.file === e.file)) pending.push({ e, candidates:[], place:true });
     delete G[k];
   }
-  // Compare complete statements after account and copy matching, before
-  // calculating balances, gaps, aliases or anything that goes into a file.
-  const versions = [];
+  // Preserve every confirmed source before reducing each disputed period
+  // to a single place in the chain of dates and balances.
+  const versions = [], histories = new Map();
   for (const key of Object.keys(G)) {
+    histories.set(key,G[key].flatMap(e => sources.get(e).flatMap(historyOf)).sort(first));
     const periods = new Map();
     for (const e of G[key]) if (e.sure && e.start && !missing(e) && !e.out) {
       const k = e.start + '/' + e.end;
@@ -1772,22 +2164,27 @@ function book(list, opt = {}) {
       periods.get(k).push(e);
     }
     for (const V of periods.values()) {
-      const choices = [...new Map(V.map(e => [sig(e),e])).values()];
+      // Keep the copy numbers stable when the same files arrive in reverse.
+      const choices = [...new Map(V.map(e => [sig(e),e]))].sort(([x],[y]) => x < y ? -1 : x > y ? 1 : 0).map(([,e]) => e);
       if (choices.length < 2) continue;
-      versions.push({choices, all:V});
-      G[key] = G[key].filter(e => !V.includes(e));
+      // None of them counts before the choice. The first one keeps the place of
+      // this period: its dates are covered, and where all agree on a balance the
+      // statements beside it can be compared with it.
+      const same = k => choices.every(e => e.a[k] === choices[0].a[k]), v = {key, ...reach(V[0].start,V[0].end), choices, all:V, opening:same('opening'), closing:same('closing')};
+      versions.push(v);
+      choices[0].disputed = v;
+      G[key] = G[key].filter(e => e === choices[0] || !V.includes(e));
     }
-    if (!G[key].length) delete G[key];
   }
   const accounts = Object.keys(G).map(key => {
     const L = G[key].sort(byDate), [num, cur, kind, nth] = key.split('|');
-    const history = L.flatMap(e => sources.get(e)).sort(first);
+    const history = histories.get(key);
     const printed = history.find(e => e.a.full)?.a.full || L.find(e => /^\d+$/.test(e.assigned))?.assigned || '';
     const id = printed ? '=' + printed : origin(history[0]);
     // Look up prior labels without copying them onto a provisional match.
-    const aliases = [id,...history.map(origin)];
+    const aliases = [...new Set([id,...history.map(origin)])];
     const ending = history.some(e => e.a.ending !== false);
-    const A = { key, id, aliases, labelId:origin(history.find(e => e.a.full) || history[0]), full: printed, accountId: lookup(ids,{aliases}), short: history.some(e => e.a.short), ending, number: num === '?' ? '' : num, currency: cur, card: kind === 'card', name: lookup(names,{aliases}) || (kind === 'card' ? 'Card' : num === '?' ? 'Bank account' : 'Account') + (num === '?' ? '' : ' ending ' + num) + (nth ? ' (' + nth + ')' : ''), list: [], findings: [], sure: L.every(e => e.out || e.curSure) };
+    const A = { key, id, aliases, share:history.find(e => e.a.share)?.a.share, labelId:origin(history.find(e => e.a.full) || history[0]), full: printed, accountId: lookup(ids,{aliases}), short: history.some(e => e.a.short), ending, number: num === '?' ? '' : num, currency: cur, card: kind === 'card', name: lookup(names,{aliases}) || (kind === 'card' ? 'Card' : num === '?' ? 'Bank account' : 'Account') + (num === '?' ? '' : ' ending ' + num) + (nth ? ' (' + nth + ')' : ''), list: [], findings: [], sure: L.every(e => e.out || e.curSure) };
     let prev = null; const seen = {}, step = L.map(monthOf).filter((m, i, M) => m !== null && m !== M[i - 1]), steps = step.slice(1).map((m, i) => m - step[i]), least = Math.min(...steps), every = steps.length > 1 && least > 1 && steps.every(z => z % least === 0) ? least : 1;
     for (const e of L) {
       e.month = monthOf(e); e.from = e.month === null ? null : fromOf(e, every); e.dup = null; e.link = null; const s = e.keep || e.edits || e.out || e.clash || e.res.ambiguous ? e.id : sig(e) + '|' + missing(e);
@@ -1798,32 +2195,34 @@ function book(list, opt = {}) {
       }
       seen[s] = e; A.list.push(e); if (e.out) continue;
       if (prev) {
-        const diff = e.a.opening - prev.a.closing, days = e.start && prev.end ? day(e.start) - day(prev.end) - 1 : null, far = e.month !== null && prev.month !== null ? e.month - prev.month : 0;
+        const known = (!e.disputed || e.disputed.opening) && (!prev.disputed || prev.disputed.closing), open = e.disputed || prev.disputed;
+        const diff = known ? e.a.opening - prev.a.closing : null, days = e.start && prev.end ? day(e.start) - day(prev.end) - 1 : null, far = e.month !== null && prev.month !== null ? e.month - prev.month : 0;
         const L = { diff, days, prev };
-        const same = days !== null && days < -1 || e.end && e.end === prev.end ? e.a.rows.filter(r => r.date && r.date <= prev.end && prev.a.rows.some(q => q.date === r.date && q.amount === r.amount)).length : 0;
-        if (days !== null ? days < -1 && (diff !== 0 || days < -5 || same > 0) : e.end && e.end === prev.end) { L.kind = 'overlap'; A.findings.push({ kind: 'overlap', e, text: `${e.file.name} and ${prev.file.name} cover ${e.start === prev.start && e.end === prev.end || !e.start ? 'the same period, and their lines differ' : 'some of the same days'} (${e.start ? nice(e.start) + ' to ' : 'up to '}${nice(prev.end)}).` + (same ? ` ${same} line${same > 1 ? 's' : ''} may be counted twice.` : '') }); }
+        const same = !open && (days !== null && days < -1 || e.end && e.end === prev.end) ? e.a.rows.filter(r => r.date && r.date <= prev.end && prev.a.rows.some(q => q.date === r.date && q.amount === r.amount)).length : 0;
+        if (days !== null ? days < -1 && (diff !== 0 || days < -5 || same > 0) : e.end && e.end === prev.end) { L.kind = 'overlap'; A.findings.push({ kind: 'overlap', e, open: !!open, text: `${e.disputed ? cap(both(e)) : e.file.name} and ${both(prev)} cover ${e.start === prev.start && e.end === prev.end || !e.start ? 'the same period, and their lines differ' : 'some of the same days'} (${e.start ? nice(e.start) + ' to ' : 'up to '}${nice(prev.end)}).` + (same ? ` ${same} line${same > 1 ? 's' : ''} may be counted twice.` : '') }); }
         else if (diff === 0 && (days === null ? far <= every : days <= 4)) L.kind = 'tied';
         else if (days !== null ? days > 4 : far > every) L.kind = 'missing';
-        else { L.kind = 'untied'; A.findings.push({ kind: 'untied', e, text: `${e.file.name} starts with ${money(e.a.opening)}, but the statement before it ends with ${money(prev.a.closing)}. ${money(Math.abs(diff))} is not explained.` }); }
+        else if (diff === null) L.kind = 'choose';          // the copies disagree on this balance: nothing can be said before the choice
+        else { L.kind = 'untied'; A.findings.push({ kind: 'untied', e, open: !!open, text: `${e.disputed ? cap(both(e)) : e.file.name} start${e.disputed ? '' : 's'} with ${money(e.a.opening)}, but ${prev.disputed ? both(prev) + ' end' : 'the statement before it ends'} with ${money(prev.a.closing)}. ${money(Math.abs(diff))} is not explained.` }); }
         e.link = L;
       }
       prev = e;
     }
-    for (const e of A.list) if (!e.dup && !e.out) { if (e.file.parts && !e.k) A.findings.push({ kind:'glued', e, text:`${and(e.file.parts.map(f => f.name))} are read together as one statement.` }); const p = e.res.missingPages; if (p && p.length) A.findings.push({ kind: 'page', e, text: `${e.file.name}: ${lost(e)}.` }); if (e.a.state === 'check' && !(p && p.length)) A.findings.push({ kind: 'check', e, text: `${e.file.name} does not add up yet.` }); if (e.a.state === 'adds' && !(p && p.length)) A.findings.push({ kind: 'adds', e, text: e.a.derived ? `${e.file.name} adds up, but no opening balance is printed on its pages. Its first page may be missing.` : `${e.file.name} adds up, but prints too little to check it a second way.` }); }
-    for (const [e, {q,text}] of maybe) if (A.list.includes(q)) A.findings.push({ kind: 'maybe', e, q, text: text || `${q.file.name} includes ${e.a.rows.length === 1 ? 'the one transaction' : `all ${e.a.rows.length} transactions`} of ${e.file.name}, which has a page missing. Replace that copy?` });
-    for (const [e, q] of old) if (A.list.includes(q)) { e.month = q.month; e.dup = null; if (!opt.reading) e.whole = q;
+    for (const e of A.list) if (!e.dup && !e.out && !e.disputed) { if (e.file.parts && !e.k) A.findings.push({ kind:'glued', e, text:`${and(e.file.parts.map(f => f.name))} are read together as one statement.` }); const p = e.res.missingPages; if (p && p.length) A.findings.push({ kind: 'page', e, text: `${e.file.name}: ${lost(e)}.` }); if (e.a.state === 'check' && !(p && p.length)) A.findings.push({ kind: 'check', e, text: `${e.file.name} does not add up yet.` }); if (e.a.state === 'adds' && !(p && p.length)) A.findings.push({ kind: 'adds', e, text: e.a.derived ? `${e.file.name} adds up, but no opening balance is printed on its pages. Its first page may be missing.` : `${e.file.name} adds up, but prints too little to check it a second way.` }); }
+    for (const [e, {q,text}] of maybe) if (A.list.includes(q) && !q.disputed) A.findings.push({ kind: 'maybe', e, q, text: text || `${q.file.name} includes ${e.a.rows.length === 1 ? 'the one transaction' : `all ${e.a.rows.length} transactions`} of ${e.file.name}, which has a page missing. Replace that copy?` });
+    for (const [e, q] of old) if (A.list.includes(q) && !q.disputed) { e.month = q.month; e.dup = null; if (!opt.reading) e.whole = q;
       if (!missing(e) || missing(q)) {
         A.findings.push({ kind:'twice', e, text: `${e.file.name} is a copy of ${q.file.name}. It is counted once.` });
         continue;
       }
       A.findings.push({ kind: 'whole', e, text: `${q.file.name === e.file.name ? 'The new copy of ' + q.file.name : q.file.name} is the complete ${q.month === null ? '' : monthName(q.month) + ' '}statement. It replaces the copy without page${e.res.missingPages.length > 1 ? 's' : ''} ${e.res.missingPages.join(', ')} and adds ${q.a.rows.length - e.a.rows.length} transaction${q.a.rows.length - e.a.rows.length === 1 ? '' : 's'}.` }); }
-    const ms = A.list.filter(e => e.month !== null); A.from = Math.min(...ms.map(e => e.from)); A.to = Math.max(...ms.map(e => e.month)); A.live = A.list.filter(e => !e.dup && !e.out);
+    const ms = A.list.filter(e => e.month !== null); A.from = Math.min(...ms.map(e => e.from)); A.to = Math.max(...ms.map(e => e.month)); A.chain = A.list.filter(e => !e.dup && !e.out); A.live = A.chain.filter(e => !e.disputed);
     return A;
   });
   // One OFX file has one currency. If both were confirmed, keep separate
   // import IDs even when the PDFs print the same account number.
   for (const a of accounts) {
-    if (!a.full || !accounts.some(b => b.full === a.full && b.currency !== a.currency && b.live.length)) continue;
+    if (!a.full || !accounts.some(b => b.full === a.full && b.currency !== a.currency && b.chain.length)) continue;
     a.split = true;
     a.id += '|' + a.currency;
     a.aliases.unshift(a.id);
@@ -1832,29 +2231,38 @@ function book(list, opt = {}) {
   }
   /* two accounts with the same last digits: as many more digits as it takes to tell them apart */
   for (const a of accounts) { const like = accounts.filter(b => b !== a && b.number && b.number === a.number && b.card === a.card); if (!like.length) continue;
+    // A share code is a separate identifier, never extra digits of an account ending.
+    if (a.share) {
+      a.twin = true;
+      if (!lookup(names,a)) a.name = 'Account ending ' + a.number + ' · Share ' + a.share;
+      continue;
+    }
     const shown = z => z.full.replace(/^0+(?=\d)/, ''), mine = shown(a), rest = like.map(shown); a.twin = true; if (!mine || rest.some(f => !f || f === mine)) continue; let n = a.number.length; while (n < mine.length && rest.some(f => f.slice(-n) === mine.slice(-n))) n++; const tail = mine.slice(-n); if (n > a.number.length && !lookup(names,a)) a.name = (a.card ? 'Card' : 'Account') + ' ending ' + tail;
     if (a.list.every(e => e.a.ending === undefined) && mine.length - n > 2 && rest.every(f => f.slice(-n) !== tail)) a.tail = tail; }       /* a letter never holds a whole number: at least three digits stay out of it */
   accounts.sort((a, b) => a.card - b.card || a.number.localeCompare(b.number) || a.id.localeCompare(b.id));
   /* a card or account that goes on under a new number */
-  for (const a of accounts) for (const b of accounts) { if (a === b || a.currency !== b.currency || a.card !== b.card || !a.live.length || !b.live.length) continue; const x = a.live[a.live.length - 1], y = b.live[0]; if (x.a.closing && x.a.closing === y.a.opening && x.end && y.end && y.end > x.end && day(y.start || y.end) - day(x.end) < 36) a.findings.push({ kind: 'join', e: y, into: a.key, from: b.key, text: `${b.name} starts with the exact balance on which ${a.name} ends. It may be the same account under a new number.` }); }
-  for (const a of accounts) a.lone = a.live.length > 0 && a.live.every(lone);
+  for (const a of accounts) for (const b of accounts) { if (a === b || a.share && b.share || a.currency !== b.currency || a.card !== b.card || !a.live.length || !b.live.length) continue; const x = a.live[a.live.length - 1], y = b.live[0]; if (x.a.closing && x.a.closing === y.a.opening && x.end && y.end && y.end > x.end && day(y.start || y.end) - day(x.end) < 36) a.findings.push({ kind: 'join', e: y, into: a.key, from: b.key, text: `${b.name} starts with the exact balance on which ${a.name} ends. It may be the same account under a new number.` }); }
+  for (const a of accounts) a.lone = a.chain.length > 0 && a.chain.every(lone);
   for (const p of pending) p.options = p.place ? accounts.map(a => ({ n:a.labelId, name:a.name })) : p.candidates.map(n => {
     const a = accounts.find(a => a.list.some(e => anchor(e) === n));
     return {n, name: a ? lookup(called,a) || a.name : 'Account ending ' + p.e.number};
   });
   const found = halves.glued.flatMap(f => f.parts).filter(f => (opt.blank || []).includes(f) && (!opt.had || opt.had.has(f))).length;
   const {span,nothing} = wanted(accounts, pending, {...opt, unread:(opt.unread || 0) - found});
-  return { accounts, versions, pending, glued: halves.glued, span, nothing, entries: accounts.flatMap(a => a.live) };
+  return { accounts, versions, pending, excluded: halves.excluded, glued: halves.glued, span, nothing, entries: accounts.flatMap(a => a.live) };
 }
 const waits = (p, a) => a.list.some(q => p.candidates.includes(anchor(q)));
+// How a statement is named beside others: by its file, or, while two versions wait for a choice, by its period.
+const cap = t => t[0].toUpperCase() + t.slice(1);
+const both = e => !e.disputed ? e.file.name : (e.disputed.choices.length === 2 ? 'both' : 'all ' + e.disputed.choices.length) + ' ' + (wholeMonth(e) ? monthName(e.month) + ' statements' : 'statements for ' + nice(e.start) + ' to ' + nice(e.end));
 /* The months the person needs: from the first to the last one any account shows, unless they chose others.
    Each account then names every one of them that has no statement. */
 function wanted(accounts, pending, opt) {
-  const printed = e => e.sure && !e.res.ambiguous, some = accounts.filter(a => !a.lone), owe = some.length ? some : accounts, L = owe.flatMap(a => a.live).filter(e => e.month !== null), set = opt.span || {}, kept = opt.kept;
+  const printed = e => e.sure && !e.res.ambiguous, some = accounts.filter(a => !a.lone), owe = some.length ? some : accounts, L = owe.flatMap(a => a.chain).filter(e => e.month !== null), set = opt.span || {}, kept = opt.kept;
   if (!L.length) return { span: null, nothing: '' };
   const span = { from: set.from ?? Math.min(set.to ?? Infinity, ...(kept ? [kept.from] : L.map(e => e.from))), to: set.to ?? Math.max(set.from ?? 0, ...(kept ? [kept.to] : L.map(e => e.month))) };
   for (const a of owe) {
-    const live = a.live.filter(e => e.month !== null); if (!live.length) continue;
+    const live = a.chain.filter(e => e.month !== null); if (!live.length) continue;
     const first = live.reduce((x, e) => e.from < x.from ? e : x), last = live[live.length - 1], have = new Set(), out = [], life = {};
     for (const e of live) for (let m = e.from; m <= e.month; m++) have.add(m);
     // a statement that still waits for the choice of its account may be the missing one
@@ -1864,15 +2272,23 @@ function wanted(accounts, pending, opt) {
     const from = Math.max(span.from, life.Opened?.m ?? 0), to = Math.min(span.to, life.Closed?.m ?? Infinity);
     const free = (x, y) => { const M = []; for (let m = Math.max(x, from); m <= Math.min(y, to); m++) if (!have.has(m)) M.push(m); return M; };
     // without a printed period nobody can say which month a statement is, so the letter stays silent beside it
-    const add = (near, months, text, more) => { const vague = [...near, ...a.live.filter(e => e.month === null && !missing(e))].find(e => !printed(e)); out.push({ kind: 'missing', near: near[0], months, sure: !vague, text: text + (vague ? ` I can’t be sure, because ${vague.file.name} doesn’t show its period clearly. I left this out of the request.` : ''), ...more }); };
+    const add = (near, months, text, more) => { const vague = [...near, ...a.chain.filter(e => e.month === null && !missing(e))].find(e => !printed(e)); out.push({ kind: 'missing', near: near[0], months, sure: !vague, text: text + (vague ? ` I can’t be sure, because ${vague.file.name} doesn’t show its period clearly. I left this out of the request.` : ''), ...more }); };
     const are = M => and(M.map(monthName)) + (M.length > 1 ? ' are' : ' is') + ' missing.';
     const early = free(from, first.from - 1), late = free(last.month + 1, to);
     if (early.length) add([first], early, are(early), { before: live[0], edge: 'Opened', at: { m: first.from, t: monthName(first.start ? at(day(first.start) + 3) : first.from) } });
+    for (const e of live) if (e.disputed) {
+      const n = e.disputed.choices.length, whole = wholeMonth(e), when = whole ? monthName(e.month) : nice(e.start) + ' to ' + nice(e.end);
+      out.push({ kind:'choose', near:e, from:e.from, month:e.month, start:e.start, end:e.end, sure:true,
+        text:(n === 2 ? 'Two' : n) + ' different statements for ' + when + ' are here. ' + (n === 2 ? 'Neither' : 'None') + ' is counted until you choose one.' });
+    }
     for (const e of live) {
       const L = e.link; if (!L || L.kind !== 'missing') continue;
       const p = L.prev, short = L.days !== null && L.days <= 15 || e.from - p.month < 2, months = short ? [] : free(p.month + 1, e.from - 1);
-      const days = L.days !== null && short && at(day(e.start) - 1) >= from && at(day(p.end) + 1) <= to ? nice(iso(day(p.end) + 1)) + ' to ' + nice(iso(day(e.start) - 1)) : '';
-      if (months.length || days) add([p, e], months, (days ? days + ' is missing.' : are(months)) + (L.diff ? ` The balance moved from ${money(p.a.closing)} to ${money(e.a.opening)} in between.` : ' The balance did not move in between.'), { e, before: e, days, gap: days && reach(iso(day(p.end) + 1), iso(day(e.start) - 1)) });
+      // A longer statement can hold the days between two shorter ones.
+      const held = L.days !== null && live.some(v => v.start && v.start <= iso(day(p.end) + 1) && v.end >= iso(day(e.start) - 1));
+      L.held = held;
+      const days = L.days !== null && short && !held && at(day(e.start) - 1) >= from && at(day(p.end) + 1) <= to ? nice(iso(day(p.end) + 1)) + ' to ' + nice(iso(day(e.start) - 1)) : '';
+      if (months.length || days) add([p, e], months, (days ? days + ' is missing.' : are(months)) + (L.diff === null ? '' : L.diff ? ` The balance moved from ${money(p.a.closing)} to ${money(e.a.opening)} in between.` : ' The balance did not move in between.'), { e, before: e, days, gap: days && reach(iso(day(p.end) + 1), iso(day(e.start) - 1)) });
     }
     if (late.length) add([last], late, are(late), { edge: 'Closed', at: { m: last.month, t: monthName(last.month) } });
     for (const k in life) out.push({ kind: 'life', edge: k, text: `${k} in ${life[k].t}. ${k === 'Opened' ? 'Earlier' : 'Later'} months are not asked for.` });
@@ -1887,10 +2303,15 @@ function wanted(accounts, pending, opt) {
     if (M.length) a.beyond = { months:M, from:lo, to:hi };
   }
   const fine = f => /^(twice|whole|life|join|glued)$/.test(f.kind) || f.kind === 'adds' && !f.e.a.derived && !f.e.a.nameless;
-  const all = !pending.length && !opt.reading && !opt.unread && accounts.every(a => a.live.every(printed) && a.findings.every(fine));
+  const all = !pending.length && !accounts.some(a => a.chain.some(e => e.disputed)) && !opt.reading && !opt.unread && accounts.every(a => a.live.every(printed) && a.findings.every(fine));
   return { span, nothing: !all ? '' : `Nothing is missing ${span.from === span.to ? 'for ' : 'from ' + monthName(span.from) + ' to '}${monthName(span.to)}.` };
 }
 const iso = n => new Date(n * 864e5).toISOString().slice(0, 10);
+// Does a statement cover one whole calendar month, give or take a weekend?
+function wholeMonth(e) {
+  if (!e.start || !e.end || e.start.slice(0,7) !== e.end.slice(0,7)) return false;
+  return +e.start.slice(8) <= 3 && +e.end.slice(8) >= new Date(Date.UTC(+e.end.slice(0,4),+e.end.slice(5,7),0)).getUTCDate() - 3;
+}
 /* what is wrong, in words */
 function explain(e) {
   const a = e.a, out = [];
@@ -1914,7 +2335,7 @@ function explain(e) {
   if (!out.length && a.state === 'check') out.push({ text: a.derived ? `The lines lead back to an opening balance of ${money(a.opening)}, and the statement prints another one. An amount may stand on the wrong side.` : 'The printed figures do not agree with each other. Look at the lines beside the page.' });
   return out;
 }
-root.Book = { and, sig, reach, sourcesOf, pair, twin, inside, lookup, whole, entries, recheck, book, explain, money, nice, monthName, iso, MON };
+root.Book = { calendar: wholeMonth, and, sig, reach, sourcesOf, pair, twin, inside, lookup, whole, entries, recheck, book, explain, money, nice, monthName, iso, MON, revision, historyOf };
 if (typeof module !== 'undefined') module.exports = root.Book;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1934,13 +2355,17 @@ const Ask = (() => {
   const RESEND = { scan: 'Please send the original PDF from your bank. This copy is a scan or photo.', locked: 'Please send a copy I can open without a password.', broken: 'This file is damaged. Please download it again and resend it.' };
   const pages = P => (P.length === 1 ? 'Page ' : 'Pages ') + and(P.map(String)), first = P => `${pages(P)} ${P.length === 1 ? 'was' : 'were'} missing from the first copy.`;
   const all = t => t.replace(/^(the|The) /, 'The complete ');
-  const items = (...L) => needs(...L).filter(i => i.sure);
+  // Keep unresolved choices on the original request. Only the client letter
+  // omits a period already supplied in full for this particular account.
+  const items = (book,...args) => needs(book,...args).filter(i => i.sure && !i.choose);
   function needs(book, files, who = {}, called = {}, had) {
     const out = [], seen = new Set(), count = {}; const T = a => title(a, called); for (const a of book.accounts) count[T(a)] = (count[T(a)] || 0) + 1;
     for (const a of book.accounts) {
       const where = T(a) + (count[T(a)] > 1 && new Set(book.accounts.filter(b => T(b) === T(a)).map(b => b.currency)).size > 1 ? ` (${a.currency})` : ''), key = a.key, at = e => ({ key, where, sure: true, ids: ['f' + e.id, ...a.aliases] });
       for (const f of a.findings) if (f.kind === 'missing')          // a gap counts only between two printed periods
         out.push(...(f.days ? [{ ...at(f.near), ...f.gap, sure: f.sure, text: 'The statement that covers ' + f.days }] : f.months.map(m => ({ ...at(f.near), from: m, month: m, sure: f.sure, text: 'The statement for ' + B.monthName(m) }))));
+      for (const f of a.findings) if (f.kind === 'choose')          // here, but open: on the bookkeeper's list, never in the letter
+        out.push({ ...at(f.near), from: f.from, month: f.month, start: f.start, end: f.end, choose: true, text: 'The statement for ' + (B.calendar(f) ? B.monthName(f.month) : B.nice(f.start) + ' to ' + B.nice(f.end)) });
       for (const e of a.live) { const P = e.res.missingPages || []; if (!P.length || seen.has(e.file) || !e.sure || outside(book, e)) continue; seen.add(e.file); out.push({ ...at(e), from: e.from, month: e.month, start: e.start, end: e.end, pages: P, file: e.file, rows: e.a.rows.length, text: `${all(period(e))}. ${first(P)}` }); }
     }
     for (const u of unknown(book, files)) {
@@ -1982,15 +2407,20 @@ const Ask = (() => {
     for (const e of list) e.assigned = e.reply || '';
     const rejected = list.filter(e => e.decision?.no || !before(e) && e.out);
     const pair = B.pair(list.filter(e => !rejected.some(q => e.k === q.k && B.twin(e.file,q.file))),blank,had);
-    const original = e => parts(e).every(f => had.has(f));
-    const same = (a,e) => e.number && a.number === e.number && a.card === e.card && (!e.printed || e.printed === a.currency) && !(a.full && e.a.full && a.full !== e.a.full);
+    for (const e of pair.excluded) ids.add(e.id);
+    // An explicit replacement of an original statement stays admitted even
+    // if that statement was the only one identifying the account.
+    const original = e => parts(e).every(f => had.has(f)) ||
+      e.selection?.rejected.some(q => parts(q).every(f => had.has(f)));
+    const same = (a,e) => e.number && a.number === e.number && a.card === e.card && !(a.full && e.a.full && a.full !== e.a.full) &&
+      (!e.printed || e.printed === a.currency || a.live.some(q => q.answer && q.printed === e.printed && B.revision(e,q)));
     const entries = pair.list.filter(original);
     let book, requests;
     function build() {
       const glued = pair.glued.filter(f => f.entries.some(e => entries.includes(e)));
-      const paired = {list:entries, twins:pair.twins.filter(([,q]) => entries.includes(q)), ask:pair.ask.filter(p => before(p.e)), glued};
+      const paired = {list:entries, excluded:pair.excluded, twins:pair.twins.filter(([,q]) => entries.includes(q)), ask:pair.ask.filter(p => before(p.e)), glued};
       // A follow-up about a reply counts only while its source is in the book.
-      const present = new Set(entries.map(e => 'f' + e.id));
+      const present = new Set(entries.flatMap(B.historyOf).map(e => 'f' + e.id));
       requests = asked.filter(r => r.label || present.has(r.ids[0]));
       book = B.book(entries,{...opt, asked:requests, paired});
     }
@@ -1999,6 +2429,14 @@ const Ask = (() => {
       const all = once(source(e).flatMap(copies)).filter(q => !before(q) || e.file.parts || q.decision?.no);
       const d = all.find(q => q.decision?.no || q.decision?.account || q.decision?.period)?.decision || e.decision || {};
       if (groups.some(g => g.all.includes(e))) continue;
+      // Choosing a revision of a reply must not ask for the same admission
+      // twice. Never inherit a rejection or share a mutable decision.
+      for (const q of e.selection?.sources || []) {
+        const prior = q.decision;
+        if (!prior || prior.no || d.no) continue;
+        if (prior.account && !d.account) Object.assign(d,{account:true,label:prior.label,home:prior.home});
+        if (prior.period) d.period = true;
+      }
       Object.assign(e, B.reach(e.start,e.end), {home:'',decision:d});
       // A dated first page already in the request identifies its own
       // continuation. A loose last page cannot vouch for a new first page.
@@ -2010,6 +2448,7 @@ const Ask = (() => {
     // balance on page one is not the closing balance of a missing last page.
     const ends = e => !e.res.missingPages?.includes(e.res.pageOf), starts = e => !e.a.derived && !e.res.missingPages?.includes(1);
     const boundary = (x,y) => x.month + 1 === y.from && ends(x) && starts(y);
+    const linked = (x,y) => x.sure && y.sure && boundary(x,y) && x.a.closing != null && x.a.closing === y.a.opening;
     const conflict = (x,y) => boundary(x,y) && x.a.closing !== y.a.opening || boundary(y,x) && y.a.closing !== x.a.opening;
     function certain(g) {
       const {e,d} = g, span = book.span || asked.span, inside = span && e.from >= span.from && e.month <= span.to;
@@ -2023,14 +2462,36 @@ const Ask = (() => {
         g.bad = near.filter(q => conflict(q,e)).map(q => q.month);
         return near.length && !g.bad.length;
       };
-      if (exact && !d.account && exact.live.some(q => q.decision?.label) && !fits(exact) && g.bad.length) {
+      // The member alone can suggest a share, but never choose it.
+      // Even a printed pair must fit both sides of a requested gap.
+      if (e.a.member) {
+        const chosen = book.accounts.find(a => a.aliases.includes(d.home) || e.reply && (a.full === e.reply || a.aliases.includes(e.reply)));
+        if (chosen && (!e.a.share || !chosen.share || chosen.full === full)) {
+          g.a = chosen;
+          g.firm = true;
+          return 'certain';
+        }
+        if (e.reply === 'f'+e.id && !d.account) return 'account';
+        const possible = d.account ? [] : book.accounts.filter(a => asks(a) && a.live.some(q =>
+          q.a.member === e.a.member && (!q.a.share || !e.a.share || e.a.share === q.a.share)) &&
+          (!e.printed || e.printed === a.currency));
+        if (possible.length > 1) { g.options = possible; return 'choose'; }
+        if (possible.length === 1) {
+          const a = g.a = possible[0];
+          g.left = a.live.find(q => linked(q,e));
+          g.right = a.live.find(q => linked(e,q));
+          if (!exact || exact !== a || !clear(e) || !g.left || !g.right || !fits(a)) return 'member';
+        }
+      }
+      if (exact && !d.account && exact.live.some(q => q.decision?.label) && !fits(exact) &&
+          (g.bad.length || !exact.live.some(q => q.start === e.start && q.end === e.end || B.inside(e.file,q.file)))) {
         g.a = exact;
         return 'balance';
       }
       const match = exact ? [exact] : peers.filter(a => fits(a) || a.live.some(q =>
         e.start && q.start === e.start && q.end === e.end && q.a.opening === e.a.opening && q.a.closing === e.a.closing));
       const copy = book.accounts.find(a => (!e.number || same(a,e)) && a.live.some(q => B.twin(e.file,q.file) || e.res.missingPages?.length && (!full || full === q.a.full) && B.inside(e.file,q.file)));
-      const a = g.a = copy || (match.length === 1 && match[0]);
+      const a = g.a = copy || (match.length === 1 ? match[0] : null);
       g.firm = exact || copy || d.account || e.file.home;
       if (!a && !g.firm) {
         if (e.reply === 'f'+e.id) return 'account';
@@ -2070,20 +2531,51 @@ const Ask = (() => {
       rest = rest.filter(g => !yes.includes(g));
     }
     const named = g => requests.find(r => r.label && !whose(book,r,called) && meet(g.e,r));
+    const peer = (e,q) => e.number && q.number === e.number && q.a.full === e.a.full && q.card === e.card && q.currency === e.currency;
     rest.sort((x,y) => !!named(y) - !!named(x));
+    // An answer to a named request belongs to one run of matching balances.
+    // Find the whole run before presenting it, even if its middle came last.
+    const assigned = new Set();
+    for (const g of rest) {
+      const {e,reason,a} = g;
+      if (!e.number || assigned.has(g) || !['account','balance'].includes(reason)) continue;
+      const pending = rest.find(q => q.reason === 'account' && peer(e,q.e) && named(q));
+      const known = a?.live.find(q => q.decision?.label);
+      const anchor = known || pending?.e;
+      if (!anchor) continue;
+      const primaryRun = waiting.find(w => w.E.includes(anchor));
+      const near = known ? a.live : primaryRun?.E || [anchor];
+      // A July that disagrees with June must be decided on its own,
+      // even when its closing balance matches the next August.
+      const clashes = q => near.some(other => conflict(q.e,other));
+      const run = new Set([g]);
+      if (!clashes(g)) {
+        const candidates = rest.filter(q => !assigned.has(q) && q.reason === reason && q.a === a && peer(e,q.e) && !clashes(q));
+        for (const x of run) for (const y of candidates)
+          if (linked(x.e,y.e) || linked(y.e,x.e)) run.add(y);
+      }
+      const sorted = [...run].sort((x,y) => x.e.month-y.e.month);
+      const E = sorted.map(q => q.e), all = sorted.flatMap(q => q.all);
+      const label = known?.decision.label || named(pending).label;
+      const primary = E.includes(anchor);
+      const previous = near.filter(q => q.month < E[0].from).sort((x,y) => y.month-x.month)[0];
+      const gap = previous && E[0].from === previous.month + 2 &&
+        !rest.some(q => q.e.month === previous.month + 1 && peer(e,q.e)) ? previous.month : null;
+      waiting.push({...g, E, all, label, group:true, split:true, primary, gap});
+      for (const q of run) assigned.add(q);
+    }
     for (const g of rest) {
       const {e,all,d,reason} = g;
       all.forEach(q => ids.add(q.id));
+      if (assigned.has(g)) continue;
       if (reason === 'choose' || reason === 'page') {
         const options = (g.options || book.accounts).map(a => ({n:reason === 'page' ? a.labelId : a.full || a.labelId, name:B.lookup(called,a) || a.name}));
         questions.push({e,options,place:reason === 'page'}); continue;
       }
       const group = reason === 'account' || d.reject;
-      const peer = q => e.number && q.number === e.number && q.a.full === e.a.full && q.card === e.card && q.currency === e.currency;
-      const related = group ? rest.filter(q => peer(q.e)) : [];
-      const split = related.some(x => related.some(y => conflict(x.e,y.e))) ||
-        related.some(named) && related.length > 1 && !related.some(x => boundary(e,x.e) || boundary(x.e,e));
-      const prior = group && !split && waiting.find(w => !w.split && w.group && peer(w.e));
+      const related = group ? rest.filter(q => peer(e,q.e)) : [];
+      const split = related.some(x => related.some(y => conflict(x.e,y.e)));
+      const prior = group && !split && waiting.find(w => !w.split && w.group && peer(e,w.e));
       const h = prior || {...g, group, split, all:[], E:[]};
       // The same month of another year was asked for: say so.
       h.odd ||= e.month != null && requests.find(r => r.month != null && r.month !== e.month && (r.month - e.month) % 12 === 0);
@@ -2094,7 +2586,7 @@ const Ask = (() => {
       const {e,E,all,group} = h, F = once(all.map(q => q.file));
       h.names = once(F.flatMap(f => [f.name,...f.repeats || []]));
       if (group) {
-        h.label = E.map(e => named({e})).find(Boolean)?.label;
+        h.label ||= E.map(e => named({e})).find(Boolean)?.label;
         h.name = (e.card ? 'Card' : 'Account') + ' ending ' + e.number;
         h.rest = F.some(f => f.entries.some(q => !ids.has(q.id)));
       }
@@ -2139,7 +2631,7 @@ const Ask = (() => {
     // one line for each account
     const lines = (L, head) => once(L.map(i => i.a)).sort().map(a => { const M = once(L.filter(i => i.a === a).map(i => i.t)); return head(a, M) + '.'; });
     const part = i => ({ a: at(i), t: i.copy ? 'a readable copy of ' + short(i) : i.pages ? pages(i.pages).toLowerCase() + ' of ' + (i.start && i.end && !calendar(i) ? period(i) : short(i)) : short(i) }), O = [...open].sort((x, y) => x.month - y.month);
-    const fresh = now.filter(i => i.sure && !asked.some(r => same(r, i)));
+    const fresh = now.filter(i => i.sure && !i.choose && !asked.some(r => same(r, i)));
     const far = book.accounts.filter(a => a.beyond);
     const other = [...unsure, ...lines(O.map(part), (a, M) => `Still open for ${a}: ${and(M)}`), ...lines([...fresh.map(part), ...far.flatMap(a => a.beyond.months.map(m => ({ a: name(a), t: B.monthName(m) })))], (a, M) => `Not in your request yet for ${a}: ${and(M)}`),
       ...gone.filter(g => !g.a), ...lines(gone.filter(g => g.a), (a, M) => `${and(M)} for ${a} ${M.length > 1 ? 'are' : 'is'} outside the months you need now, so ${M.length > 1 ? 'they are' : 'it is'} no longer asked for`)].map(text => ({ text, more: far.find(a => text.startsWith(`Not in your request yet for ${name(a)}:`))?.beyond }));
@@ -2187,6 +2679,24 @@ const Ask = (() => {
       const line = (text,yes,no) => ({ ...h, text, yes, no });
       if (h.no) return N.map(n => line(`${h.rest ? h.name + ' in ' : ''}${n} is left out.`));
       const pair = e.file.parts?.length === 2;
+      if (label && E.every(q => q.sure && q.start && calendar(q))) {
+        const month = m => B.MON[m%12], months = and(E.map(q => month(q.month)));
+        const both = N.length === 2 ? 'both' : many ? 'them' : 'it';
+        const no = 'No, leave ' + both + ' out';
+        if (h.primary && E.length > 1 && E.every(q => q.from >= book.span?.from && q.month <= book.span?.to))
+          return line(`Are ${names} the ${months} statements for ${label}?`, 'Yes, this is ' + label, no);
+        if (h.primary === false && (E.length > 1 || h.gap != null)) {
+          const gap = h.gap, missing = gap != null ?
+            ` ${month(gap+1)} is missing, so I can’t check whether ${month(E[0].from)} follows ${month(gap)}.` : '';
+          return line(`${names} also ${many ? 'show' : 'shows'} an account ending in ${e.number}.${missing} ${E.length > 1 ? 'Are' : 'Is'} ${months} for ${label}?`, 'Yes, use ' + both + ' for ' + label, no);
+        }
+      }
+      if (reason === 'member') {
+        const when = B.MON[e.month % 12];
+        const why = h.left && h.right ? ' matches ' + B.MON[h.left.month % 12] + '’s closing balance and ' +
+          B.MON[h.right.from % 12] + '’s opening balance.' : ' shows the same member number.';
+        return line(names + why + ' Is it the ' + when + ' statement for this account?', 'Yes, use it', 'No, leave it out');
+      }
       if (reason === 'balance') {
         const prev = h.a.live.find(q => q.month+1 === e.from && h.bad.includes(q.month));
         const label = h.a.live.find(q => q.decision?.label)?.decision.label;
@@ -2208,7 +2718,7 @@ const Ask = (() => {
         return line(`${names} ${many ? 'are' : 'is'} from ${month}. ${h.odd ? `You asked for ${short(h.odd)}` : `You didn’t ask for that ${calendar(e) ? 'month' : 'period'}`}. I left ${many ? 'them' : 'it'} out of the request.`, 'Include ' + month, 'Leave it out');
       if (reason === 'period') return line(month ? `${names} ${many ? 'cover' : 'covers'} ${month}, outside the months you chose. I’ve left ${many ? 'them' : 'it'} out.` : `I can’t tell which month ${names} covers. I’ve left it out.`, 'Include ' + (month || 'it'), 'Leave it out');
       if (label) {
-        if (h.split && !many) return line(`Is ${names} the ${B.MON[e.month%12]} statement for ${label}?`, 'Yes, this is ' + label, 'No, leave it out');
+        if (h.split && !many && (!h.primary || book.waiting.some(w => w !== h && w.label === label))) return line(`Is ${names} the ${B.MON[e.month%12]} statement for ${label}?`, 'Yes, this is ' + label, 'No, leave it out');
         if (!many) return line(`${names} is ${period(e)} for ${h.name}. If this is ${label}, give the account that name below and it counts as the answer.`, 'Yes, this is ' + label, 'Leave it out');
         return line(`${names} · Is account ending ${e.number} the ${label} account you meant? I’ve left ${N.length === 2 ? 'both' : 'these'} files out for now.`, 'Yes, this is ' + label, N.length === 2 ? 'No, leave both out' : 'No, leave them out');
       }
@@ -2306,14 +2816,14 @@ function sheet(head, rows, widths, freeze) {
   const cell = (v, r, c, st) => { const a = col(c) + r; if (v === null || v === undefined || v === '') return ''; if (typeof v === 'string') return `<c r="${a}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`; if (v.d !== undefined) return v.d ? `<c r="${a}" s="3"><v>${day(v.d) + 25569}</v></c>` : ''; if (v.f) return `<c r="${a}" s="${v.s || 2}"><f>${xml(v.f)}</f><v>${(v.m || 0) / 100}</v></c>`; if (v.m !== undefined) return v.m === null ? '' : `<c r="${a}" s="${v.s || 2}"><v>${v.m / 100}</v></c>`; if (v.n !== undefined) return `<c r="${a}"><v>${v.n}</v></c>`; if (v.t !== undefined) return cell(v.t, r, c, v.s); return ''; };
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${freeze === 'tab' ? ' tabSelected="1"' : ''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${head.map((h, c) => cell(h, 1, c, 1)).join('')}</row>${rows.map((R, i) => `<row r="${i + 2}">${R.map((v, c) => cell(v, i + 2, c)).join('')}</row>`).join('')}</sheetData>${rows.length ? `<autoFilter ref="A1:${col(head.length - 1)}${rows.length + 1}"/>` : ''}</worksheet>`;
 }
-const BLIND = 'In our last test with 100 new sample statements, we read 68 correctly and flagged 32 for review. None looked balanced with a wrong amount or date. Three showed the wrong statement period. Before you import, compare the dates and check that every transaction on the PDF is in the file.';
+const BLIND = 'In our last test with 100 new sample statements, we read 56 correctly and flagged 44 for review. None looked balanced with a wrong amount or date. Four showed the wrong currency. Before you import, compare the dates and check that every transaction on the PDF is in the file.';
 const WORD = { proven: 'Balanced', adds: 'Adds up, checked one way only', check: 'Does not add up' };
 const sorted = a => a.live.flatMap(e => e.a.rows.filter(r => r.amount).map((r, i) => ({ r, e, i }))).sort((x, y) => (x.r.date || '') < (y.r.date || '') ? -1 : (x.r.date || '') > (y.r.date || '') ? 1 : 0);
 function xlsx(book, limit) {
   const E = book.entries, no = new Map(E.map((e, i) => [e, i + 1])), nameOf = new Map(book.accounts.flatMap(a => a.live.map(e => [e, a.name])));
   let R = book.accounts.flatMap(a => sorted(a).map(({ r, e }) => [a.name, { d: r.date }, r.text, r.amount < 0 ? { m: -r.amount } : '', r.amount > 0 ? { m: r.amount } : '', { m: r.amount }, { m: r.balance === undefined ? null : r.balance }, { n: no.get(e) }, e.file.name, r.page ? { n: r.page } : '', r.typed ? 'typed or changed by hand' : r.bad ? { t: 'balance printed here is off by ' + B.money(r.bad), s: 6 } : ''])); const cut = limit && R.length > limit; if (cut) R = R.slice(0, limit);
   const P = E.map((e, i) => { const a = e.a, r = i + 2, c = a.opening + a.inTotal - a.outTotal, live = !cut; return [{ n: i + 1 }, nameOf.get(e), e.file.name, { d: e.start }, { d: e.end }, { m: a.opening }, live ? { f: `SUMIFS(Transactions!$E:$E,Transactions!$H:$H,A${r})`, m: a.inTotal } : { m: a.inTotal }, live ? { f: `SUMIFS(Transactions!$D:$D,Transactions!$H:$H,A${r})`, m: a.outTotal } : { m: a.outTotal }, { f: `F${r}+G${r}-H${r}`, m: c }, { m: a.closing }, { f: `ROUND(I${r}-J${r},2)`, m: c - a.closing }, { t: WORD[a.state], s: a.state === 'proven' ? 5 : 6 }, a.how.join('; '), e.edits ? e.edits + ' by hand' : '']; });
-  const M = book.accounts.flatMap(a => a.live.map((e, k) => { const n = no.get(e), p = e.link && no.get(e.link.prev), x = e.link, say = !x ? 'first statement' : x.kind === 'tied' ? 'follows on' : (a.findings.find(f => f.e === e && f.kind === x.kind) || { text: x.kind === 'missing' ? 'a gap outside the months you need' : '' }).text; return [a.name, { n }, { d: e.start }, { d: e.end }, { f: `Check!F${n + 1}`, m: e.a.opening }, p ? { f: `Check!J${p + 1}`, m: x.prev.a.closing } : '', p ? { f: 'ROUND(E#-F#,2)', m: x.diff } : '', { t: say, s: !x ? 0 : x.kind === 'tied' ? 5 : 6 }]; }));
+  const M = book.accounts.flatMap(a => a.live.map((e, k) => { const n = no.get(e), p = e.link && no.get(e.link.prev), x = e.link, agreed = x && !p && x.prev.disputed?.closing, say = !x ? 'first statement' : x.kind === 'tied' ? 'follows on' : (a.findings.find(f => f.e === e && f.kind === x.kind) || { text: x.kind === 'missing' ? x.held ? 'another statement covers the days between' : 'a gap outside the months you need' : x.kind === 'choose' ? 'depends on which statement you choose before it' : '' }).text; return [a.name, { n }, { d: e.start }, { d: e.end }, { f: `Check!F${n + 1}`, m: e.a.opening }, p ? { f: `Check!J${p + 1}`, m: x.prev.a.closing } : agreed ? { m: x.prev.a.closing } : '', p || agreed ? { f: 'ROUND(E#-F#,2)', m: x.diff } : '', { t: say, s: !x ? 0 : x.kind === 'tied' ? 5 : 6 }]; }));
   M.forEach((r, i) => { if (r[6] && r[6].f) r[6].f = r[6].f.replace(/#/g, i + 2); });
   const F = book.accounts.flatMap(a => a.findings.map(f => [a.name, f.text])); const notes = [...(book.answers ? book.answers.lines.map(l => ['Your request', l.text]) : []), ...F, ...(book.nothing ? [['All accounts', book.nothing]] : []), ['How to read this', '“Balanced” means: the opening balance plus every line gives the printed closing balance, and the lines also fit the printed running balances or the printed totals.'], ['How to read this', {t: BLIND, s: 4}], ...(cut ? [['Free version', `This workbook holds the first ${limit} lines. The full version writes them all.`]] : [])];
   const H = ['Account', 'Date', 'Description', 'Money out', 'Money in', 'Amount', 'Printed balance', 'Statement', 'File', 'Page', 'Remark'];
@@ -2438,7 +2948,7 @@ function analyse(f) {
   f.entries = B.entries(f, res);
   for (const e of f.entries) {
     const prior = previous[e.k];
-    if (prior) { e.decision = prior.decision; e.reply = prior.reply; e.keep = prior.keep; e.replace = prior.replace; e.out = prior.out; e.omit = prior.omit; }
+    if (prior) { e.decision = prior.decision; e.reply = prior.reply; e.keep = prior.keep; e.replace = prior.replace; e.out = prior.out; e.omit = prior.omit; e.selection = prior.selection; }
   }
   f.state = f.entries.length ? 'read' : res.scan || !f.pages.some(p => p.items.length > 5) ? 'scan' : 'none';
 }
@@ -2482,12 +2992,15 @@ function setName(labels,a,value) {
   if (value) labels[a.labelId] = value;
 }
 function money_of(a,c,statement) {
-  if (statement) (statement.file.answer ||= {})[statement.k] = c;
-  else for (const e of a.list) {
+  if (statement) {
+    for (const e of B.historyOf(statement)) if (e === statement || B.revision(e,statement) && e.printed === statement.printed)
+      (e.file.answer ||= {})[e.k] = c;
+  } else for (const e of a.list.flatMap(q => q.disputed?.all || [q]).flatMap(B.historyOf)) {
     if (!e.printed && !e.res.currencyClash && !e.answer) (e.file.cur ||= {})[e.k] = c;
   }
   draw();
 }
+const hints = L => [...new Set(L.filter(e => !e.curSure).flatMap(e => e.res.currencyHints || []))];
 const unreadable = f => ['locked', 'scan', 'none', 'broken'].includes(f.state);
 const unread = () => files.filter(f => unreadable(f) && !book.glued?.some(g => g.parts.includes(f)) && !book.pending?.some(p => p.near && p.e.file === f));
 function rebook() {
@@ -2517,16 +3030,99 @@ function decide(h, yes) {
       if (label) names['f'+e.id] = label;
     }
   }
-  say(!yes && group && h.e.number && yes != null ? 'This account won’t appear in your downloads.' : ''); draw();
+  const left = h.primary != null ? (h.names.length === 1 ? 'I left this file out.' : 'I left these files out.') : 'This account won’t appear in your downloads.';
+  say(yes === false && group && h.e.number ? left : ''); draw();
+}
+// Find the words that distinguish purchases with the same date and amount.
+// When the descriptions alone cannot identify every copy, keep the numbers.
+function purchases(copies) {
+  for (const [i,row] of copies[0].a.rows.entries()) {
+    const rows = copies.map(e => e.a.rows[i]);
+    if (!rows.every(r => r && r.date === row.date)) continue;
+    const words = rows.map(r => r.text.trim().split(/\s+/));
+    if (new Set(words.map(w => w.join(' '))).size !== copies.length) continue;
+    while (words.every(w => w.length > 1 && w[0] === words[0][0])) words.forEach(w => w.shift());
+    while (words.every(w => w.length > 1 && w.at(-1) === words[0].at(-1))) words.forEach(w => w.pop());
+    const labels = words.map(w => w.join(' '));
+    if (labels.every(Boolean)) return labels;
+  }
+}
+function decision(receipt,active) {
+  const {winner,copies,parts,when} = receipt;
+  const names = copies.map(e => e.file.name), same = new Set(names).size === 1;
+  const labels = same && purchases(copies);
+  const excluded = copies.filter(e => e !== winner);
+  const label = e => labels[copies.indexOf(e)];
+  if (labels && !active && excluded.length === 1 && !parts.length)
+    return 'I left out the copy of ' + names[0] + ' showing ' + label(excluded[0]) + '.';
+  if (labels && copies.length > 2 && !parts.length) {
+    const used = active ? 'I used the ' + when + ' copy of ' + names[0] + ' showing ' + label(winner) + '. ' : '';
+    return used + 'I left out the copies' + (active ? '' : ' of ' + names[0]) + ' showing ' + list(excluded.map(label)) + '.';
+  }
+  function describe(e) {
+    const i = copies.indexOf(e), name = names[i];
+    if (names.indexOf(name) === names.lastIndexOf(name)) return name;
+    return 'copy ' + (i+1) + ' (' + name + (labels ? ' showing ' + label(e) : '') + ')';
+  }
+  const left = excluded.map(describe);
+  if (left.length === 1 && parts.length === 1 && parts[0].res.pageOf === 2 && parts[0].res.missingPages.includes(2))
+    left.push('its first page, ' + parts[0].file.name);
+  else left.push(...parts.map(e => e.file.name));
+  return (active ? 'I used ' + describe(winner) + ' for ' + when + '. ' : '') + 'I left out ' + list(left) + '.';
 }
 function choices({choices,all}) {
-  const text = list(choices.map(e => e.file.name)) + ' cover the same dates but list different transactions. I’ve left ' + (choices.length === 2 ? 'both' : 'all of them') + ' out. Which one should I use?';
-  return el('li', {}, el('span', {}, text), choices.map(e => button(() => {
-    for (const q of all) if (B.sig(q) !== B.sig(e)) q.omit = true;
+  const names = choices.map(e => e.file.name), two = choices.length === 2;
+  const same = new Set(names).size === 1, label = i => 'Copy ' + (i + 1);
+  const lines = choices.map(e => e.a.rows), first = choices[0];
+  const key = r => r && JSON.stringify([r.date,r.text.replace(/\s/g,''),r.amount]);
+  let at = 0;
+  while (lines[0][at] && lines.every(L => key(L[at]) === key(lines[0][at]))) at++;
+  const date = r => r?.date && B.MON[+r.date.slice(5,7)-1] + ' ' + +r.date.slice(8);
+  const day = date(lines[0][at]), common = day && lines.every(L => L[at]?.date === lines[0][at].date);
+  const intro = (two ? 'Both' : 'All ' + names.length) + ' files are named ' + names[0] + '.';
+  const difference = common ? 'Their first difference is on ' + day + '.'
+    : lines.some(L => L[at]) ? 'They differ on line ' + (at+1) + '.' : 'Their balances differ.';
+  const text = same ? intro + ' ' + difference + ' Which copy should I use?'
+    : list(all.filter(e => choices.includes(e)).map(e => e.file.name)) + (lines.some(L => L[at])
+      ? ' cover the same dates but list different transactions. I’ve left ' + (two ? 'both' : 'all of them') + ' out. Which one should I use?'
+      : ' show the same transactions but different balances. I’ve left ' + (two ? 'both' : 'all of them') + ' out of the totals. Which copy should I use?');
+  const period = B.reach(first.start,first.end);
+  const when = period.from === period.month ? B.monthName(period.month) : B.nice(first.start) + ' to ' + B.nice(first.end);
+  function use(i) {
+    // Merge earlier decisions by entry, never by a number from a previous
+    // comparison. One undo releases every source, including loose pages.
+    const winner = choices[i], prior = new Set(all.flatMap(e => e.all).map(e => e.selection).filter(Boolean));
+    const rejected = all.filter(e => B.sig(e) !== B.sig(winner));
+    const sources = new Set(rejected.flatMap(e => e.all).flatMap(e => e.file.parts ? B.sourcesOf(e) : [e]));
+    const copies = [...choices];
+    for (const r of prior) {
+      rejected.push(...r.rejected);
+      copies.push(...r.copies.filter(e => e !== r.winner));
+      r.sources.forEach(e => sources.add(e));
+      r.winner.selection = null;
+    }
+    const joined = copies.flatMap(e => e.file.parts || []);
+    const parts = [...sources].filter(e => e.res.missingPages?.length && !joined.includes(e.file));
+    const receipt = winner.selection = {winner,rejected,copies,parts,when,sources:[...sources]};
+    for (const e of sources) e.omit = receipt;
     say(''); draw();
-  }, 'Use ' + e.file.name)));
+  }
+  return el('li', 'versions', el('span', {}, text), !same && el('b',{},difference), choices.map((e,i) => {
+    const r = lines[i][at], amount = n => (e.currency === 'USD' ? '$' : e.currency + ' ') + money(n);
+    const line = r ? (common ? '' : (date(r) || 'No date') + ' · ') + r.text + ' · ' + amount(Math.abs(r.amount)) + (r.amount < 0 ? ' out' : ' in')
+      : lines.some(L => L[at]) ? 'No further transaction' : 'Opening ' + amount(e.a.opening) + ' · Closing ' + amount(e.a.closing);
+    return el('div','copy',el('b',{},label(i) + ' · ' + line),el('span',{},names[i]),
+      el('button',{title:names[i],onclick:() => show(e)},'View copy ' + (i+1)),button(() => use(i),'Use copy ' + (i+1)));
+  }));
 }
-const repeats = f => (f.repeats || []).map(name => el('li', 'quiet', el('span', {}, name === f.name ? `${name} was added twice. It is counted once.` : `${name} is the same file as ${f.name}. It is counted once.`)));
+function repeats(f) {
+  const counts = new Map();
+  for (const name of f.repeats || []) counts.set(name,(counts.get(name) || 0) + 1);
+  return [...counts].map(([name,n]) => {
+    const note = name === f.name ? `${name} was added ${n === 1 ? 'twice' : (n+1) + ' times'}.` : `${name} is the same file as ${f.name}.`;
+    return el('li', 'quiet', el('span', {}, note + ' It is counted once.'));
+  });
+}
 function year() {
   const E = book.entries, ok = E.filter(e => e.a.state === 'proven').length, miss = book.accounts.flatMap(a => a.findings.filter(f => f.kind === 'missing')), out = [];
   const lead = !E.length ? book.versions.length ? 'Choose which statement to use.' : 'No statement could be read.' : ok === E.length ? (E.length === 1 ? 'The statement balances.' : E.length === 2 ? 'Both statements balance.' : `All ${E.length} statements balance.`) : E.length === 1 ? 'The statement does not balance yet.' : `${ok} of ${many(E.length, 'statement')} ${ok === 1 ? 'balances' : 'balance'}.`;
@@ -2565,13 +3161,26 @@ function year() {
     out.push(el('section', 'open', el('b',{},e.file.name + (currency ? ' · ' + labels[0] : '')), el('span',{},question),
       el('div', 'go', options.map(o => choose(currency ? 'Yes' : options.length === 1 ? `Replace ${o.name}’s copy` : o.name,o.n)), choose(currency ? 'No' : options.length === 1 ? 'Keep separate' : 'Neither','f'+e.id))));
   }
-  if (!book.answers && book.versions.length) out.push(el('ul','finds',book.versions.map(choices)));
-  for (const f of files) for (const q of [f,...Object.values(f.glued || {})]) for (const e of q.entries || [])
-    if (e.omit) out.push(el('p','quiet',e.file.name + ' is left out.',button(() => { e.omit = false; draw(); },'Put it back')));
+  const versions = book.versions.flatMap(v => {
+    const month = B.calendar(v) ? B.MON[v.month % 12] + ' ' : '';
+    return [el('h3', {style:'margin-top:20px'}, 'Choose which ' + month + 'statement to use. ' + (v.choices.length === 2 ? 'Both' : 'All ' + v.choices.length) + ' copies are here. I’ve left them out of the totals.'), el('ul','finds',choices(v))];
+  });
+  if (!book.answers) out.push(...versions);
+  const omitted = files.flatMap(f => f.entries || []).filter(e => e.omit);
+  for (const receipt of new Set(omitted.map(e => e.omit))) {
+    const holds = e => e.all.some(q => q.selection === receipt);
+    const active = E.some(holds);
+    const pending = book.versions.some(v => v.all.some(holds));
+    out.push(el('p','quiet',decision(receipt,active),(active || pending) && button(() => {
+      for (const e of omitted) if (e.omit === receipt) e.omit = null;
+      receipt.winner.selection = null;
+      say(''); draw();
+    },'Choose again')));
+  }
   if (book.answers) out.push(el('section', { class: 'files', id: 'came' }, el('h3', {}, 'What you asked your client for'),
     E.filter(e => e.sure && e.a.state === 'check' && !e.res.missingPages?.length).map(e => el('p', {}, B.monthName(e.month) + ' still doesn’t balance.')), el('ul', 'finds', book.answers.lines.map(l => l.all ? el('li', 'quiet', el('b', {}, l.text)) : el('li', { class: /^Still open/.test(l.text) ? null : 'quiet' }, el('span', {}, l.text), l.e || l.drop?.length ? button(() => decide({all:l.e || l.drop},false), l.e ? 'Leave it out and ask again' : 'Leave it out') : null,
     l.more ? button(() => { span.from = l.more.from; span.to = l.more.to; draw(); }, 'Ask for these months too') : null))),
-    book.answers.apart.length || book.versions.length ? [el('h3', { style: 'margin-top:20px' }, 'Not what you asked for'), el('p', 'sub', 'These files are not in the letter, and not in any file you save, unless you include them.'), el('ul', 'finds', book.versions.map(choices), book.answers.apart.map(l => el('li', { class: l.yes ? null : 'quiet' }, el('span', {}, l.text), l.yes ? button(() => decide(l,true), l.yes) : null, l.no ? button(() => decide(l,false), l.no) : l.all ? button(() => decide(l), 'Put it back') : null)))] : null));
+    versions, book.answers.apart.length ? [el('h3', { style: 'margin-top:20px' }, 'Not what you asked for'), el('p', 'sub', 'These files are not in the letter, and not in any file you save, unless you include them.'), el('ul', 'finds', book.answers.apart.map(l => el('li', { class: l.yes ? null : 'quiet' }, el('span', {}, l.text), l.yes ? button(() => decide(l,true), l.yes) : null, l.no ? button(() => decide(l,false), l.no) : l.all ? button(() => decide(l), 'Put it back') : null)))] : null));
   for (const h of book.waiting || []) if (h.label && !h.no && h.names.length === 1)
     out.push(el('input',{class:'name',value:h.name,'aria-label':'Account name',onchange:v => {
       if (v.target.value.trim().toLowerCase() === h.label.toLowerCase()) decide({...h,label:v.target.value.trim()},true);
@@ -2583,12 +3192,13 @@ function year() {
   for (const a of book.accounts) {
     const wall = el('div', { class: 'wall' });
     const gone = e => a.findings.filter(f => f.kind === 'missing' && f.before === e).forEach(f => (f.days ? [null] : f.months).forEach(k => wall.append(el('div', { class: 'cell gone', title: f.text }, el('b', {}, k === null ? 'Days' : B.MON[k % 12].slice(0, 3) + ' ' + Math.floor(k / 12)), el('small', {}, 'missing')))));
-    for (const e of a.live) {
+    for (const e of a.chain) {
       gone(e);
+      if (e.disputed) { wall.append(el('div', { class: 'cell gone', title: a.findings.find(f => f.kind === 'choose' && f.near === e)?.text }, el('b', {}, B.MON[e.month % 12].slice(0, 3) + ' ' + Math.floor(e.month / 12)), el('small', {}, 'choose one'))); continue; }
       const t = e.month === null ? e.file.name : B.MON[e.month % 12].slice(0, 3) + ' ' + Math.floor(e.month / 12); wall.append(el('button', { class: 'cell ' + e.a.state, onclick: () => show(e), title: `${e.file.name}: ${WORD[e.a.state]}`, 'aria-label': `${t}, closing balance ${money(e.a.closing)}, ${WORD[e.a.state]}` }, el('b', {}, t), e.a.state !== 'proven' && el('small', {}, e.res.missingPages && e.res.missingPages.length ? 'page missing' : e.a.state === 'adds' ? 'one check' : 'does not add up'), el('span', 'n', money(e.a.closing))));
     }
     gone();
-    const F = a.findings.map(f => el('li', { class: /^(life|adds|join|twice|whole|glued)$/.test(f.kind) ? 'quiet' : null }, el('span', {}, f.text), f.edge ? button(() => { setName(f.edge === 'Opened' ? opened : closed, a, f.at); draw(); }, f.at ? `${f.edge} in ${f.at.t}` : 'Undo') : null, f.kind === 'join' ? button(() => { join[f.from] = f.into; draw(); }, 'Treat as one account') : f.kind === 'overlap' || f.kind === 'untied' ? leave(f) : f.kind === 'maybe' ? [button(() => { f.e.replace = f.q.id; say(''); draw(); }, 'Replace that copy'), button(() => { f.e.keep = true; say(''); draw(); }, 'Keep both')] : f.kind === 'whole' ? button(() => { f.e.keep = true; say(''); draw(); }, 'Keep both copies') : f.kind === 'glued' ? button(() => { f.e.file.parts.forEach(q => q.mate = 'ask'); say(''); draw(); }, 'Take them apart') : null, !/^(glued|twice|join|missing|life)$/.test(f.kind) ? button(() => show(f.e), 'Open it') : null));
+    const F = a.findings.map(f => el('li', { class: /^(life|adds|join|twice|whole|glued)$/.test(f.kind) ? 'quiet' : null }, el('span', {}, f.text), f.edge ? button(() => { setName(f.edge === 'Opened' ? opened : closed, a, f.at); draw(); }, f.at ? `${f.edge} in ${f.at.t}` : 'Undo') : null, f.kind === 'join' ? button(() => { join[f.from] = f.into; draw(); }, 'Treat as one account') : (f.kind === 'overlap' || f.kind === 'untied') && !f.open ? leave(f) : f.kind === 'maybe' ? [button(() => { f.e.replace = f.q.id; say(''); draw(); }, 'Replace that copy'), button(() => { f.e.keep = true; say(''); draw(); }, 'Keep both')] : f.kind === 'whole' ? button(() => { f.e.keep = true; say(''); draw(); }, 'Keep both copies') : f.kind === 'glued' ? button(() => { f.e.file.parts.forEach(q => q.mate = 'ask'); say(''); draw(); }, 'Take them apart') : null, !/^(glued|twice|join|missing|life|choose)$/.test(f.kind) && !f.e.disputed ? button(() => show(f.e), 'Open it') : null));
     a.list.filter(e => e.out).forEach(e => F.push(el('li', 'quiet', el('span', {}, `${e.file.name} is left out.`), button(() => { e.out = false; draw(); }, 'Put it back'))));
     if (Out.forOfx(a) && a.full && a.accountId && !ids[a.id] && !inUse(a,a.accountId) && changingId !== a.id) {
       out.push(el('div', 'one', `Keep using ${a.accountId} for ${a.name}?`,
@@ -2607,10 +3217,10 @@ function year() {
       return el('div',{class:e.clash ? 'cur' : 'one'},el('b',{},e.file.name),e.clash ? el('span',{},question) : null,pick_cur(a,'Currency',e));
     });
     out.push(el('section', 'acct', el('div', 'top', el('input', { class: 'name', value: a.name, 'aria-label': 'Account name', size: Math.max(12, a.name.length), onchange: v => { setName(names,a,v.target.value.trim()); draw(); } }), el('span', 'sub', `${many(a.live.length, 'statement')}, ${many(a.live.reduce((n, e) => n + e.a.rows.length, 0), 'line')}` + (a.card ? '. What you owe is shown with a minus.' : '')), ordinary.length && settled && !conflicts.length ? ordinary.length > 1 && ordinary.every(e => e.printed) ? el('span',{},a.currency) : pick_cur(a,'Currency',ordinary.length === 1 && ordinary[0].printed ? ordinary[0] : null) : null),
-      conflicts, conflicts.length && ordinary.length && settled ? el('div', 'one', 'Currency for the other statements', pick_cur(a,'Currency')) : null, ordinary.length && !settled ? el('div', 'cur', el('span', {}, 'Which currency does this account use? ' + (ordinary.some(e => e.res.currencySeen) ? 'The $ sign alone doesn’t tell us.' : 'None is printed on its statements.')), pick_cur(a,'Currency')) : null,
+      conflicts, conflicts.length && ordinary.length && settled ? el('div', 'one', 'Currency for the other statements', pick_cur(a,'Currency')) : null, ordinary.length && !settled ? el('div', 'cur', el('span', {}, 'Which currency does this account use? ' + (hints(ordinary).length ? `The heading mentions ${hints(ordinary).join(' and ')}.` : ordinary.some(e => e.res.dollarSign) ? 'The $ sign alone doesn’t tell us.' : 'None is printed on its statements.')), pick_cur(a,'Currency')) : null,
       wall, F.length ? el('ul', 'finds', F) : null));
   }
-  const repeated = files.filter(f => f.state === 'read' && !f.entries.every(e => book.ids?.has(e.id))).flatMap(repeats);
+  const repeated = files.filter(f => f.state === 'read' && !f.entries.every(e => book.ids?.has(e.id) || book.excluded?.has(e) || book.versions.some(v => v.all.some(q => q.all.includes(e))))).flatMap(repeats);
   if (repeated.length) out.push(el('ul', 'finds', repeated));
   const X = unread(); if (X.length) out.push(el('section', 'files', el('h3', {}, 'Files that could not be read'), el('ul', 'finds', X.flatMap(f => [el('li', {}, el('span', {}, f.name + ': ' + (f.state === 'locked' ? (f.tried ? 'that password did not open it.' : 'locked with a password.') : f.state === 'scan' ? 'this is a scan, a picture without text. Download the statement from the bank’s website instead.' : f.state === 'none' ? 'no statement table was found in it.' : 'the PDF is damaged.')), f.state === 'locked' ? el('form', { class: 'pw', onsubmit: async v => { v.preventDefault(); f.pw = v.target.p.value; await read(f); draw(); } }, el('input', { name: 'p', type: 'password', autocomplete: 'off', 'aria-label': 'Password for ' + f.name }), el('button', {}, 'Unlock')) : null, el('button', { onclick: () => { if (!files.includes(f)) return; files.splice(files.indexOf(f), 1); delete who[f.id]; if (!files.length) { clear(); say(''); } draw(); } }, 'Remove')),...repeats(f)]))));
   if (FREE && E.length) out.push(el('p', 'sub', `This free version checks everything and saves the first ${LIMIT} lines. ${SHOP ? `The full version saves every line${PRICE ? ' and costs ' + PRICE + ' once' : ''}. ` : `The full version, which saves every line, goes on sale here soon${PRICE ? ' for ' + PRICE + ' once' : ''}.`}`, SHOP ? el('a', { href: SHOP, target: '_blank', rel: 'noopener', style: 'color:inherit' }, 'Get the full version') : null));
@@ -2647,7 +3257,9 @@ function request() {
 function show(e) { say(''); sel = e; row = e.a.rows.findIndex(r => r.bad); editing = null; pageNo = row >= 0 ? e.a.rows[row].page || 1 : (e.a.rows[0] || {}).page || 1; draw(); window.scrollTo(0, 0); $('#back').focus({ preventScroll: true }); }
 function detail() {
   const e = sel, a = e.a, all = book.entries, k = all.indexOf(e), W = B.explain(e), go = d => () => show(all[k + d]);
-  const nav = el('div', 'nav', el('button', { id: 'back', onclick: () => { say(''); sel = null; editing = null; draw(); } }, 'All statements'), el('h2', {}, e.file.name), el('div', 'pair', el('button', { onclick: go(-1), disabled: k < 1 }, 'Previous'), el('button', { onclick: go(1), disabled: k < 0 || k >= all.length - 1 }, 'Next')));
+  const version = book.versions.find(v => v.choices.includes(e));
+  const title = version ? 'Copy ' + (version.choices.indexOf(e)+1) + ' · ' + e.file.name : e.file.name;
+  const nav = el('div', 'nav', el('button', { id: 'back', onclick: () => { say(''); sel = null; editing = null; draw(); } }, 'All statements'), el('h2', {}, title), el('div', 'pair', el('button', { onclick: go(-1), disabled: k < 1 }, 'Previous'), el('button', { onclick: go(1), disabled: k < 0 || k >= all.length - 1 }, 'Next')));
   const num = (t, v, c) => el('div', { class: c }, el('span', {}, t), el('b', {}, v));
   const foot = el('div', { class: 'foot ' + a.state }, num('Opening', money(a.opening)), num('Money in', '+ ' + money(a.inTotal)), num('Money out', '− ' + money(a.outTotal)), num('Printed closing', '= ' + money(a.closing), 'cl'), el('button', { title: 'Correct balances', 'aria-label': 'Correct balances', onclick: () => { editing = 'ends'; draw(); } }, 'Correct'));
   const ends = editing === 'ends' ? form([['opening', 'Opening balance', money(a.opening)], ['closing', 'Closing balance', money(a.closing)]], v => { const o = cents(v.opening), c = cents(v.closing); if (o === null || c === null) return 'Type both balances as numbers, such as 1,250.00.'; a.opening = o; a.closing = c; }) : null;
