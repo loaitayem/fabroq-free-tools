@@ -32,7 +32,7 @@ function pairUp(a, b) { // the two texts side by side, character for character
 }
 const day = v => new Date(Math.round((Math.floor(v) - base()) * 864e5)).toLocaleDateString('en-US', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
 const hour = v => new Date(Math.round((v - base()) * 864e5)).toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
-const value = v => !v ? '' : v.k === 'n' && v.fmt === 'date' ? day(v.v) + (v.v % 1 ? ` ${hour(v.v)}` : '') : v.text;
+const value = v => !v ? '' : v.k === 'n' && v.fmt === 'date' ? v.v >= 0 && v.v < 1 ? hour(v.v) : day(v.v) + (v.v % 1 ? ` ${hour(v.v)}` : '') : v.text;
 const quote = v => v.k === 's' ? `“${v.text.length > 40 ? v.text.slice(0, 40) + '…' : v.text}”` : value(v);
 
 function tile(c, odd) {
@@ -125,17 +125,20 @@ function wrongs(g) {
   return d;
 }
 const PEEK = 16;
-function preview(g, f) { // the column as it would look, row by row
+function preview(g, f, whole) { // the column as it would look, row by row
   const err = v => v.k === 'e', same = r => r.was.k === r.will.k && r.was.text === r.will.text, sort = r => err(r.will) ? 'none' : same(r) ? 'same' : 'new', say = v => v.k === 'n' && v.fmt === 'percent' ? `${+(v.v * 100).toPrecision(12)}%` : value(v);
   let l = f.preview; const n = { none: 0, same: 0, new: 0 }; for (const r of l) n[sort(r)]++;
-  if (l.length > PEEK) { const left = { none: Math.min(n.none, 4), new: Math.min(n.new, 8), same: Math.min(n.same, 4) }; for (const k of ['none', 'new', 'same']) left[k] = Math.min(n[k], left[k] + PEEK - left.none - left.new - left.same); l = l.filter(r => left[sort(r)]-- > 0); }
+  if (l.length > PEEK && !whole) { const left = { none: Math.min(n.none, 4), new: Math.min(n.new, 8), same: Math.min(n.same, 4) }; for (const k of ['none', 'new', 'same']) left[k] = Math.min(n[k], left[k] + PEEK - left.none - left.new - left.same); l = l.filter(r => left[sort(r)]-- > 0); }
   const box = el('div', 'peek'), t = el('table', ''), why = el('div', 'why'), on = (c, s) => `${s === g.sheet ? '' : s + ' '}${c}`; why.setAttribute('role', 'status');
   const show = r => {
     const x = r.x, me = r.from ? on(r.from.cell, r.from.sheet) : r.cell, there = x && on(x.cell, r.listSheet), kind = r.why?.[0]; why.replaceChildren();
     if (r.key.k === '' || r.key.text === '') return why.append(el('p', '', 'There is nothing to look up in this row.'));
     if (r.hit) return why.append(el('p', '', `${quote(r.key)} is on the list, in ${on(r.hit.cell, r.listSheet)}. The answer beside it is ${r.will.text}.`));
-    if (x && kind && kind !== 'absent' && kind !== 'below') why.append(tiles(r.key, x, me, there));
-    why.append(el('p', '', kind === 'near' && x ? `${quote(r.key)} isn’t on the list. ${there} has ${quote(x)}. Check which code you need.` : x && kind && kind !== 'absent' && kind !== 'below' ? `${TITLE[kind]}: ${me} and ${there} are meant to be the same. This formula doesn’t repair that, so type ${me} again the way the list has it.` : `${quote(r.key)} isn’t on the list, and nothing like it is.`));
+    const plain = { near: `${quote(r.key)} isn’t on the list. ${there} has ${quote(x || r.key)}. Check which code you need.`, column: `${quote(r.key)} is in ${there}. This lookup searches another column.`, outside: `${quote(r.key)} is in ${there}, outside the range this lookup searches.` };
+    if (!x || !kind || kind === 'absent' || kind === 'below') return why.append(el('p', '', `${quote(r.key)} isn’t on the list.`));
+    if (plain[kind] && kind !== 'near') return why.append(el('p', '', plain[kind]));
+    const bool = kind === 'type' && [r.key.k, x.k].includes('b');
+    why.append(tiles(r.key, x, me, there), el('p', '', plain[kind] || `${bool ? 'One is text, the other is TRUE or FALSE' : TITLE[kind]}. This row looks up ${quote(r.key)}, and ${there} has ${quote(x)}. Excel takes them for two different values, and this formula doesn’t change that.`));
   };
   t.append(el('tr', '', el('th', '', 'Looked up'), el('th', '', 'Now'), el('th', '', 'With the formula')));
   for (const r of l) {
@@ -144,7 +147,7 @@ function preview(g, f) { // the column as it would look, row by row
     t.append(el('tr', s, el('td', 'key', name), el('td', s === 'new' ? 'bad' : '', say(r.was)), el('td', s === 'new' ? 'good' : '', to)));
   }
   const errs = [...new Set(f.preview.filter(r => sort(r) === 'none').map(r => r.will.text))].join(' or ');
-  box.append(t); if (f.preview.length > l.length) box.append(el('p', '', `${num(l.length)} of ${num(f.preview.length)} rows.`));
+  box.append(t); if (f.preview.length > l.length) { const p = el('p', '', `${num(l.length)} of ${num(f.preview.length)} rows. `); if (f.preview.length <= 2000) { const all = el('button', 'rest', 'Show all'); all.onclick = () => { const next = preview(g, f, true); box.replaceWith(next); next.querySelector('button')?.focus(); }; p.append(all); } box.append(p); }
   box.append(el('p', '', [n.new && `${num(n.new)} new`, n.same && `${num(n.same)} as before`, n.none && `${num(n.none)} ${errs}. Press ${n.none > 1 ? 'one' : 'it'} to see why`].filter(Boolean).join(', ') + '.'), why); return box;
 }
 function repairBox(g) {

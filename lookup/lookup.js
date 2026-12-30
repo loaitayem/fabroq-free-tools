@@ -104,6 +104,7 @@ function plan(n, w) { // n: the call as it was read, w: the cell it sits in
   const a = n.args, fn = n.name, { book, s } = w, reads = [], v = run(n.a[0], { ...w, reads });
   if (/\[\d+\]|\[[^\]]+\.xl\w+\]/i.test(a[1] || '')) return { no: 'other' };
   if (!v || v.rough || a.length < 2) return { no: 'key' };
+  if (fn === 'MATCH' && n.a[1]?.t === 'call' && n.a[1].name === 'INDEX') return cleaned(n, v, w);
   const g = area(n.a[1], w); if (!g) return { no: 'range' };
   const flag = (i, none) => { if (!n.a[i]) return none; if (n.a[i].none) return 0; const y = run(n.a[i], w), z = y && num(y); return z && z.k === 'n' ? z.v : null; };
   const q = { fn, v, g, s: g.s, from: v.from, args: a, start: n.start, end: n.end, reads };
@@ -132,10 +133,18 @@ function plan(n, w) { // n: the call as it was read, w: the cell it sits in
   };
   return q;
 }
+function cleaned(n, v, w) { // each cell of the list goes through the same functions first
+  const [inner, zero] = n.a[1].a, nought = m => { const y = m && run(m, w); return !!y && y.k === 'n' && y.v === 0; }, refs = [], walk = m => { if (m?.t === 'ref') refs.push(m); else if (m?.t === 'call') m.a.forEach(walk); }; walk(inner);
+  const g = refs.length === 1 && area(refs[0], w); if (!g || (g.r1 !== g.r2 && g.c1 !== g.c2) || !nought(zero) || !nought(n.a[2]) || (v.k === 's' && wild(v.v))) return { no: 'range' };
+  const across = g.r1 === g.r2 && g.c1 !== g.c2, L = line(g.s, across, across ? g.r1 : g.c1), q = { fn: 'MATCH', v, g, s: g.s, done: { k: 'e', v: '#N/A' } };
+  if (v.k === 'e') { q.done = { k: 'e', v: v.v }; return q; }
+  for (const y of L.cells) { const p = L.pos(y); if (p < (across ? g.c1 : g.r1) || p > (across ? g.c2 : g.r2)) continue; const u = run(inner, { ...w, each: { n: refs[0], s: g.s, r: y.r, c: y.c } }); if (!u) return { no: 'range' }; if (u.k === v.k && compare(u, v) === 0) { q.first = y; q.done = N(p - (across ? g.c1 : g.r1) + 1); break; } }
+  return q;
+}
 const steps = q => q.L.cells.filter(y => q.L.pos(y) >= q.a && q.L.pos(y) <= q.b && y.k === (q.v.k || 'n'));
 function inOrder(q) { const id = `${q.a}|${q.b}|${q.v.k || 'n'}`, m = q.L.sorted ??= new Map(); let r = m.get(id); if (!r) { const l = steps(q); m.set(id, r = { l, ok: l.every((y, i) => !i || compare(valueOf(y), valueOf(l[i - 1])) >= 0) }); } return r; }
 function look(n, w) { // what one lookup gives; every one that Excel had to work out is kept in w.seen
-  const q = plan(n, w); w.seen.set(n, q); if (q.no) return undefined;
+  const q = plan(n, w); w.seen.set(n, q); if (q.no) return undefined; if (q.done) return q.done;
   if (q.v.k === 'e') { q.idle = true; return { k: 'e', v: q.v.v }; }
   if (q.mode === 0) {
     const hits = q.hits = find(q.L, q.v, q.a, q.b, q.wilds); q.first = q.last ? hits[hits.length - 1] : hits[0];
@@ -227,20 +236,28 @@ export function checkLookups(bytes) {
     const q0 = G.all[0], slid = G.all.some(q => q.a !== q0.a), able = missed.filter(q => !SOFT.includes(q.r.why[0]));
     G.calls = parse(q0.x.f).calls.filter(n => n.name === q0.fn && n.args.join() === q0.args.join()).map(n => [n.start, n.end]).sort((a, b) => b[0] - a[0]);
     let fix = repair(G), exact = null;
-    if (fix?.takes) { // the very formula, worked out in every cell it goes into. One row that is right now and would change: it is not offered
-      const takes = fix.takes, rows = []; delete fix.takes; let known = true;
+    const settle = f => { // the very formula, worked out in every cell it goes into: null when one row would end wrong, or its own input would change with it
+      const rows = []; let known = true;
       for (const x of xs.sort((p, q) => p.r - q.r || p.c - q.c)) {
-        const q = G.per.get(key(x.r, x.c)), f = parse(shift(fix.formula.slice(1), x.r - q0.x.r, x.c - q0.x.c)), w = { book, s: G.sheet, x, look, seen: new Map() };
-        let v = f ? run(f.root, w) : undefined, hit = [...w.seen.values()].map(p => p.first).find(Boolean);
-        if (!v && fix.both) { hit = takes(q.v); v = hit === undefined ? undefined : hit ? q.at(hit) : { k: 'e', v: '#N/A' }; }
-        if (!v) { known = false; continue; }
-        const was = { k: x.k, v: x.v }, right = q.hit && !q.wrong && q.whole; if (right && !equal(v, was)) { fix = null; break; }
-        const dress = u => show({ ...(u.k === '' ? N(0) : { k: u.k, v: u.v }), fmt: x.fmt }), why = q.r?.why || q.wrong?.why;
+        const q = G.per.get(key(x.r, x.c)), n = parse(shift(f.formula.slice(1), x.r - q0.x.r, x.c - q0.x.c)), w = { book, s: G.sheet, x, look, seen: new Map() };
+        if (q.from && leans(book, q.from, G)) return null;
+        const v = n ? run(n.root, w) : undefined, hit = [...w.seen.values()].map(p => p.first).find(Boolean); if (!v) { known = false; continue; }
+        const was = { k: x.k, v: x.v }, why = q.r?.why || q.wrong?.why, aim = q.r ? !SOFT.includes(why[0]) && q.r.x : q.wrong?.right;
+        if (q.whole) {
+          if (q.hit && !q.wrong) { if (!equal(v, was)) return null; }
+          else if (v.k !== 'e' || v.v !== '#N/A') { // it finds a row now: the one that was meant, and there the column this very cell asks for
+            const twin = hit && (hit === aim || (aim && canon(asText(valueOf(hit)) ?? '') === canon(asText(q.v) ?? '')));
+            if (!twin || (/^[VH]/.test(q.fn) && !equal(v, q.at(hit) ?? undefined))) return null;
+          }
+        }
+        const dress = u => show({ ...(u.k === '' ? N(0) : { k: u.k, v: u.v }), fmt: x.fmt });
         rows.push({ cell: at(x.r, x.c), key: show(q.v), from: q.from && { cell: q.from.cell, sheet: q.from.sheet }, was: dress(was), will: dress(v), hit: place(hit), why, x: place(q.r?.x || q.wrong?.x || q.wrong?.right), listSheet: q.s.name });
       }
-      if (fix && known && G.all.every(q => q.whole && !q.told)) fix.preview = rows;
-    }
-    if (!fix && wrong.some(q => q.wrong.kind !== 'wild') && (q0.fn === 'VLOOKUP' || q0.fn === 'HLOOKUP' || q0.fn === 'MATCH')) { const a = [...q0.args], n = q0.fn === 'MATCH' ? 2 : 3; a[n] = n === 2 ? '0' : 'FALSE'; let f = q0.x.f; for (const [p, e] of G.calls) f = f.slice(0, p) + `${q0.fn}(${a.join(',')})` + f.slice(e); exact = { formula: '=' + f.replace(/_xlfn\.|_xlws\./gi, ''), cell: at(q0.x.r, q0.x.c) }; }
+      if (known && G.all.every(q => q.whole && !q.told)) f.preview = rows;
+      return f;
+    };
+    if (fix) fix = settle(fix);
+    if (!fix && wrong.some(q => q.wrong.kind !== 'wild') && (q0.fn === 'VLOOKUP' || q0.fn === 'HLOOKUP' || q0.fn === 'MATCH')) { const a = [...q0.args], n = q0.fn === 'MATCH' ? 2 : 3; a[n] = n === 2 ? '0' : 'FALSE'; let f = q0.x.f; for (const [p, e] of G.calls) f = f.slice(0, p) + `${q0.fn}(${a.join(',')})` + f.slice(e); exact = settle({ formula: '=' + f.replace(/_xlfn\.|_xlws\./gi, ''), cell: at(q0.x.r, q0.x.c) }); }
     const g = {
       sheet: G.sheet.name, fn: G.fn, head: G.cols === 1 ? above(G.sheet, q0.x) : '', first: at(r1, c1), last: at(r2, c2), solid, cells: xs.length, columns: G.cols, formula: '=' + q0.x.f.replace(/_xlfn\.|_xlws\./gi, ''), searched: G.all.length, found: G.all.length - missed.length - wrong.length,
       list: { sheet: q0.s.name, range: rangeName({ ...q0.g, ...(q0.across ? { r2: q0.g.r1 } : { c2: q0.g.c1 }) }) }, slid, whole: G.all.every(q => q.whole), hidden: missed.filter(q => q.silent).length, backward: !!q0.last, across: !!q0.across,
@@ -257,6 +274,12 @@ export function checkLookups(bytes) {
   const weight = g => g.able * 3 + g.wrong.filter(w => !w.lucky).length * 4 + g.reasons.reduce((n, r) => n + (r.why[0] === 'near' ? r.items.length : 0), 0) + Math.min(g.twice.length, 1);
   out.sort((a, b) => weight(b) - weight(a) || b.searched - a.searched);
   return { ok: true, total, found, idle, noResult, skip, groups: out, base: base() };
+}
+function leans(book, from, G, deep = 0) { // does this input come, through other formulas, out of the cells the repair would change?
+  const y = from.s.cells.get(key(from.r, from.c)); if (!y || !y.f) return false; if (deep > 8) return true;
+  let hit = false; const n = parse(y.f); if (!n) return true;
+  const walk = m => { if (!m || typeof m !== 'object' || hit) return; if (m.t === 'ref') { const g = area(m, { book, s: from.s, x: y }); if (!g) { hit = true; return; } if (g.s === G.sheet) for (const x of G.cells.values()) if (x.r >= g.r1 && x.r <= g.r2 && x.c >= g.c1 && x.c <= g.c2) { hit = true; return; } if (g.r1 === g.r2 && g.c1 === g.c2) hit = leans(book, { s: g.s, r: g.r1, c: g.c1 }, G, deep + 1); } else for (const k of ['a', 'b']) if (Array.isArray(m[k])) m[k].forEach(walk); else walk(m[k]); };
+  walk(n.root); return hit;
 }
 const above = (s, x) => { const t = s.cells.get(key(x.r - 1, x.c)); return t && t.k === 's' && !t.f && t.v.trim().length < 60 ? t.v.trim() : ''; };
 const order = r => ['absent', 'blank', 'below'].includes(r.why[0]) ? 2 : r.why[0] === 'near' ? 1 : 0;
