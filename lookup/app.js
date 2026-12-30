@@ -124,11 +124,32 @@ function wrongs(g) {
   }
   return d;
 }
+const PEEK = 16;
+function preview(g, f) { // the column as it would look, row by row
+  const same = r => r.was && r.will && r.was.k === r.will.k && r.was.text === r.will.text, sort = r => !r.will ? 'none' : same(r) ? 'same' : 'new';
+  let l = f.preview; const n = { none: 0, same: 0, new: 0 }; for (const r of l) n[sort(r)]++;
+  if (l.length > PEEK) { const room = { new: PEEK - 8, none: 4 }, took = { new: Math.min(n.new, room.new), none: Math.min(n.none, room.none) }, left = { ...took, same: PEEK - took.new - took.none }; l = l.filter(r => left[sort(r)]-- > 0); }
+  const box = el('div', 'peek'), t = el('table', ''), why = el('div', 'why'); why.setAttribute('role', 'status');
+  const show = r => {
+    why.replaceChildren(); const x = r.x;
+    if (r.near && x) why.append(tiles(r.key, x, r.from?.cell || r.formula, x.cell), el('p', '', `${quote(r.key)} isn’t on the list. ${quote(x)} is, in ${x.cell}. They are two different codes, so ask before you order.`));
+    else why.append(el('p', '', r.key.k === '' ? 'There is nothing to look up in this row.' : `${quote(r.key)} isn’t on the list, and nothing like it is. Ask the person who sent it.`));
+  };
+  t.append(el('tr', '', el('th', '', 'Looked up'), el('th', '', 'Now'), el('th', '', 'With the formula')));
+  for (const r of l) {
+    const s = sort(r), key = el('td', 'key', r.key.k === '' ? 'empty' : value(r.key)); let to = value(r.will);
+    if (s === 'none') { to = el('button', 'na', '#N/A'); to.setAttribute('aria-label', `${value(r.key)}: #N/A, show why`); to.onclick = () => { for (const b of t.querySelectorAll('.na')) b.setAttribute('aria-pressed', b === to); show(r); }; to.setAttribute('aria-pressed', 'false'); }
+    t.append(el('tr', s, key, el('td', s === 'new' ? 'bad' : '', r.was ? value(r.was) : '#N/A'), el('td', s === 'new' ? 'good' : '', to)));
+  }
+  box.append(t); if (f.preview.length > l.length) box.append(el('p', '', `${num(l.length)} of ${num(f.preview.length)} rows.`));
+  box.append(el('p', '', [n.new && `${num(n.new)} new`, n.same && `${num(n.same)} as before`, n.none && `${num(n.none)} #N/A. Press ${n.none > 1 ? 'one' : 'it'} to see why`].filter(Boolean).join(', ') + '.'), why); return box;
+}
 function repairBox(g) {
   const f = g.fix || g.exact; if (!f) return g.able ? el('section', 'fix', el('h3', '', 'What to do'), el('p', '', 'This page found no single formula that repairs these rows and leaves the others alone. Type the cells again the way the list has them.')) : null;
   const off = g.wrong.filter(w => !w.lucky), lucky = g.wrong.length - off.length, all = f.won === f.of;
-  const d = el('section', 'fix', el('h3', '', !g.fix ? 'Make it say so when there is no match' : !all ? `A formula that finds ${num(f.won)} of the ${num(f.of)}` : off.length ? 'A formula that takes the right row' : f.of === 1 ? 'A formula that finds it' : `A formula that finds ${f.of === 2 ? 'both' : `all ${num(f.of)}`}`));
+  const d = el('section', 'fix', el('h3', '', !g.fix ? 'Make it say so when there is no match' : !all ? `A formula that finds ${num(f.won)} of the ${num(f.of)}` : off.length ? 'A formula that takes the right row' : f.of < g.searched - g.found - g.wrong.length ? `This formula finds ${num(f.of)} of the ${num(g.searched - g.found)} missing rows` : f.of === 1 ? 'A formula that finds it' : `A formula that finds ${f.of === 2 ? 'both' : `all ${num(f.of)}`}`));
   d.append(el('code', '', f.formula), el('p', '', copy(f.formula)), el('p', '', `Paste it in ${f.cell}${fill(g)}.`));
+  if (f.preview) d.append(preview(g, f));
   if (g.fix) {
     const gone = [...g.reasons.filter(r => ['near', 'absent'].includes(r.why[0])).flatMap(r => r.items), ...g.wrong.filter(w => !w.right)], names = some(gone, x => quote(x.key), 4), they = gone.length === 1 ? 'it' : 'them', kept = g.found + lucky;
     if (all && off.length) { const n = off.filter(w => w.right).length; d.append(el('p', '', `Worked out on ${g.searched === 1 ? 'the row' : `all ${num(g.searched)} rows`}: ${[n && `${num(n)} wrong ${n === 1 ? 'answer is' : 'answers are'} corrected`, kept && `${num(kept)} ${kept === 1 ? 'stays as it is' : 'stay as they are'}`].filter(Boolean).join(', ')}${lucky ? `, ${num(lucky)} of those no longer by luck` : ''}.`)); }

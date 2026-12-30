@@ -227,6 +227,11 @@ export function checkLookups(bytes) {
     const q0 = G.all[0], slid = G.all.some(q => q.a !== q0.a), able = missed.filter(q => !SOFT.includes(q.r.why[0]));
     G.calls = parse(q0.x.f).calls.filter(n => n.name === q0.fn && n.args.join() === q0.args.join()).map(n => [n.start, n.end]).sort((a, b) => b[0] - a[0]);
     const fix = repair(G); let exact = null;
+    // row by row: what the cell says now and what the formula would say there; null is #N/A. Only where the cell is the lookup and nothing else
+    if (fix?.takes) {
+      const rows = G.all.every(q => q.whole && !q.told) ? G.all.map(q => { const y = fix.takes(q.v), w = y ? q.at(y) : null; return y && !w ? undefined : { ...item(q), was: q.x.k === 'e' ? null : show({ k: q.x.k, v: q.x.v, fmt: q.x.fmt }), will: show(w) || null, x: place(q.r?.x || q.wrong?.x), near: (q.r?.why || q.wrong?.why)?.[0] === 'near' }; }) : [];
+      delete fix.takes; if (rows.length && !rows.includes(undefined)) fix.preview = rows;
+    }
     if (!fix && wrong.some(q => q.wrong.kind !== 'wild') && (q0.fn === 'VLOOKUP' || q0.fn === 'HLOOKUP' || q0.fn === 'MATCH')) { const a = [...q0.args], n = q0.fn === 'MATCH' ? 2 : 3; a[n] = n === 2 ? '0' : 'FALSE'; let f = q0.x.f; for (const [p, e] of G.calls) f = f.slice(0, p) + `${q0.fn}(${a.join(',')})` + f.slice(e); exact = { formula: '=' + f.replace(/_xlfn\.|_xlws\./gi, ''), cell: at(q0.x.r, q0.x.c) }; }
     const g = {
       sheet: G.sheet.name, fn: G.fn, head: G.cols === 1 ? above(G.sheet, q0.x) : '', first: at(r1, c1), last: at(r2, c2), solid, cells: xs.length, columns: G.cols, formula: '=' + q0.x.f.replace(/_xlfn\.|_xlws\./gi, ''), searched: G.all.length, found: G.all.length - missed.length - wrong.length,

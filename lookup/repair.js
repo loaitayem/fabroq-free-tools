@@ -136,6 +136,6 @@ export function makeRepair(h) {
     }
     let f = q0.x.f; for (const [p, z] of group.calls) f = f.slice(0, p) + '\u0001' + f.slice(z);
     const formula = '=' + after(f).split('\u0001').join(call).replace(/_xlfn\.|_xlws\./gi, '').replace(/\[\]/g, '');
-    return { formula, cell: at(q0.x.r, q0.x.c), won: best.won, of: lost.length, both: !!best.both, moved, left: lost.filter(q => !best.hit(q.v)).map(q => q.from ? at(q.from.r, q.from.c) : at(q.x.r, q.x.c)), rows: [a + 1, b + 1] };
+    return { formula, cell: at(q0.x.r, q0.x.c), won: best.won, of: lost.length, both: !!best.both, moved, left: lost.filter(q => !best.hit(q.v)).map(q => q.from ? at(q.from.r, q.from.c) : at(q.x.r, q.x.c)), rows: [a + 1, b + 1], takes: best.hit };
   };
 }
