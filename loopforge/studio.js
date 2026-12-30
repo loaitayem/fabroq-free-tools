@@ -479,7 +479,7 @@ pick('tabs', 'ch', v => { selChannel = v; });
 pick('patterns', 'pattern', v => { selPattern = v; });
 pick('order', 'pos', v => { selPattern = project.order[v]; });
 function locked(what) {
-setStatus(`${what} is part of the full edition ($9.99, one payment, works offline). This demo has ${MAXP} patterns.`);
+setStatus(`${what} is not part of this demo. It has ${MAXP} patterns.`);
 $('edition-note').hidden = false;
 }
 function addPattern(copy) {
