@@ -133,11 +133,17 @@ function plan(n, w) { // n: the call as it was read, w: the cell it sits in
   };
   return q;
 }
+const fixed = m => m.t === 'v' || m.t === 'ref' || (m.t === 'call' && !/^(ROW|COLUMN)S?$/.test(m.name) && m.a.every(fixed)); // nothing in it depends on the row it sits in
 function cleaned(n, v, w) { // each cell of the list goes through the same functions first
   const [inner, zero] = n.a[1].a, nought = m => { const y = m && run(m, w); return !!y && y.k === 'n' && y.v === 0; }, refs = [], walk = m => { if (m?.t === 'ref') refs.push(m); else if (m?.t === 'call') m.a.forEach(walk); }; walk(inner);
   const g = refs.length === 1 && area(refs[0], w); if (!g || (g.r1 !== g.r2 && g.c1 !== g.c2) || !nought(zero) || !nought(n.a[2]) || (v.k === 's' && wild(v.v))) return { no: 'range' };
   const across = g.r1 === g.r2 && g.c1 !== g.c2, L = line(g.s, across, across ? g.r1 : g.c1), q = { fn: 'MATCH', v, g, s: g.s, done: { k: 'e', v: '#N/A' } };
   if (v.k === 'e') { q.done = { k: 'e', v: v.v }; return q; }
+  if (v.k === 's' && fixed(inner)) { // the same list for every row of a fill: clean it once
+    const a = across ? g.c1 : g.r1, b = across ? g.c2 : g.r2, id = [a, b, n.a[1].args[0]].join('|'), all = L.tidy ??= new Map(); let T = all.get(id);
+    if (!T) { T = { first: new Map(), stop: false }; for (const y of L.cells) { const p = L.pos(y); if (p < a || p > b) continue; const u = run(inner, { ...w, each: { n: refs[0], s: g.s, r: y.r, c: y.c } }); if (!u) { T.stop = true; break; } if (u.k === 's' && !T.first.has(u.v.toLowerCase())) T.first.set(u.v.toLowerCase(), y); } all.set(id, T); }
+    const y = T.first.get(v.v.toLowerCase()); if (y) { q.first = y; q.done = N(L.pos(y) - a + 1); } return y || !T.stop ? q : { no: 'range' };
+  }
   for (const y of L.cells) { const p = L.pos(y); if (p < (across ? g.c1 : g.r1) || p > (across ? g.c2 : g.r2)) continue; const u = run(inner, { ...w, each: { n: refs[0], s: g.s, r: y.r, c: y.c } }); if (!u) return { no: 'range' }; if (u.k === v.k && compare(u, v) === 0) { q.first = y; q.done = N(p - (across ? g.c1 : g.r1) + 1); break; } }
   return q;
 }

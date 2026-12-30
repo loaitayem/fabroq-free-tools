@@ -137,6 +137,6 @@ export function makeRepair(h) {
     }
     let f = q0.x.f; for (const [p, z] of group.calls) f = f.slice(0, p) + '\u0001' + f.slice(z);
     const formula = '=' + after(f).split('\u0001').join(call).replace(/_xlfn\.|_xlws\./gi, '').replace(/\[\]/g, '');
-    return { formula, core: call.replace(/_xlfn\.|_xlws\./gi, '').replace(/\[\]/g, ''), cell: at(q0.x.r, q0.x.c), won: best.won, of: lost.length, both: !!best.both, moved, left: lost.filter(q => !best.hit(q.v) && q.from && !q.from.s.cells.get(key(q.from.r, q.from.c))?.f && !['column', 'outside'].includes(why(q))).map(q => at(q.from.r, q.from.c)), rows: [a + 1, b + 1] };
+    return { formula, core: call.replace(/_xlfn\.|_xlws\./gi, '').replace(/\[\]/g, ''), cell: at(q0.x.r, q0.x.c), won: best.won, of: lost.length, both: !!best.both, moved, left: lost.filter(q => !best.hit(q.v) && q.from && !q.from.s.cells.get(key(q.from.r, q.from.c))?.f && !['column', 'outside'].includes(why(q))).map(q => { const y = target(q), tidy = t => canon(t) === t.toLowerCase(); return y && tidy(text(q.v)) && !tidy(text(valueOf(y))) ? (q.s === group.sheet ? '' : q.s.name + ' ') + at(y.r, y.c) : at(q.from.r, q.from.c); }).filter((c, i, l) => l.indexOf(c) === i), rows: [a + 1, b + 1] };
   };
 }
