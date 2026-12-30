@@ -408,11 +408,11 @@ const currencyAside = t => /\b(?:exchange|conversion|foreign|original|kurs|taux|
 // Words that name an account product. "Exchange" is a rate, unless it is the name of one.
 const PRODUCT = '(?:accounts?|(?:e-?)?savings|saver|money market|bond|chequing|checking|banking|deposit|compte|[ée]pargne|\\p{L}*konto|\\p{L}*rekening|cuenta)';
 const exchanged = new RegExp('(?<!\\p{L})(?:exchange|conversion)(?!\\p{L})(?!\\s+(?:\\p{L}+\\s+)?' + PRODUCT + '(?!\\p{L}))|(?<!\\p{L})(?:kurs|taux|koers|cambio)(?!\\p{L})', 'iu');
-const rateLine = { test: t => exchanged.test(t) || /\brates?\b/i.test(t) && /\d/.test(t) };
 const offerLine = /\b(?:open|get|try|ask|purchase|switch|upgrade|transfer|convert|send|buy)\s+(?:an?|our|us|about|to|up|the|more|now)\b|\b(?:apply|earn|sign up|advertisement|save up to|transaction amount|(?:special|limited) offers?|offers? (?:ends?|valid|expires?))\b|^\s*offers?:/i;
-const CURRENCY = /(?<!\p{L})(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?!\p{L})/gu;
+const abroad = /\b(?:foreign|abroad|international|overseas|transactions?|purchases?|convert\w*|fees?|limits?|transfers?|wires?|cash|atm)\b/i;
+const CURRENCY = /(?<!\p{Lu})(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?!\p{Lu}(?!\p{Ll}))/gu;
 // Currency names count like their code: "US Dollar Savings", "Euro Account".
-const inCodes = t => [[/\b(?:U\.? ?S\.?|American)[ -]?dollars?(?!\p{L})|\bdollars? (?:US\b|U\.S\.|am[ée]ricains?)/giu,'USD'], [/\b(?:USD?|U\.S\.) ?\$/g,'USD'], [/\b[Cc]anadian [Dd]ollars?\b|\b[Dd]ollars? canadiens?\b|\b(?:CA ?|CDN ?|C)\$/g,'CAD'], [/\b[Aa]ustralian [Dd]ollars?\b|\b(?:AU ?|A)\$/g,'AUD'], [/\bNew Zealand dollars?\b|\bNZ ?\$/gi,'NZD'], [/\bSingapore [Dd]ollars?\b|\b(?:SG ?|S)\$/g,'SGD'], [/\bHong Kong dollars?\b|\bHK ?\$/gi,'HKD'], [/\beuros?\b|€/gi,'EUR'], [/\b(?:British )?pounds?(?: sterling)?\b|\bsterling(?= (?:account|savings)\b)|(?:\bGB ?)?£/gi,'GBP'], [/\bSwiss francs?\b|\bfrancs suisses\b|\bSFr\b\.?/gi,'CHF'], [/\b(?:Indian )?rupees?\b|₹|\bRs\b\.?/gi,'INR'], [/\bSouth African rand\b/gi,'ZAR']].reduce((s,[r,c]) => s.replace(r,c), t);
+const inCodes = t => [[/\b(?:U\.? ?S\.?|American)[ -]?dollars?(?!\p{L})|\bdollars? (?:US\b|U\.S\.|am[ée]ricains?)/giu,'USD'], [/\b(?:USD?|U\.S\.) ?\$/g,'USD'], [/\b[Cc]anadian [Dd]ollars?\b|\b[Dd]ollars? canadiens?\b|\b(?:CA ?|CDN ?|C)\$/g,'CAD'], [/\b[Aa]ustralian [Dd]ollars?\b|\b(?:AU ?|A)\$/g,'AUD'], [/\bNew Zealand dollars?\b|\bNZ ?\$/gi,'NZD'], [/\bSingapore [Dd]ollars?\b|\b(?:SG ?|S)\$/g,'SGD'], [/\bHong Kong dollars?\b|\bHK ?\$/gi,'HKD'], [/\beuros?\b|€/gi,'EUR'], [/\b(?:British )?pounds?(?: sterling)?\b|\bsterling(?= (?:account|savings)\b)|(?:\bGB ?)?£/gi,'GBP'], [/\bSwiss francs?\b|\bfrancs suisses\b|\bSFr\b\.?/gi,'CHF'], [/\b(?:Indian )?rupees?\b|₹|\bRs\b\.?/gi,'INR'], [/\bSouth African rand\b/gi,'ZAR']].reduce((s,[r,c]) => s.replace(r,' '+c+' '), t).replace(/\s+/g,' ').replace(/\( /g,'(').replace(/ \)/g,')').trim();
 function analyse(pages, opt) {
   opt = opt || {};
   const L = []; pages.forEach((p, k) => { const x = toLines(p, k + 1); L.push(...x); });
@@ -438,13 +438,25 @@ function analyse(pages, opt) {
   const balance = /balance|solde|saldo|kontostand/i;
   const body = [], metadata = [], codes = new Set();
   const printed = new Set();
-  let activity = false, foreignAccount = false;
+  let activity = false, foreignAccount = false, inRow = null;
   const product = new RegExp('(?<!\\p{L})' + PRODUCT + '(?!\\p{L})', 'iu'), CODE = '(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?!\\p{L})';
   const coded = new RegExp('^' + CODE + '|(?<!\\p{L})(?:' + PRODUCT + '|in|en|currency)[\\s:(–—-]*' + CODE + '|[(–—-]\\s*' + CODE + '\\)?$', 'iu');
   for (const l of L) {
     if (dateAt(l.seg[0].t)) {
       if (!balance.test(l.t) && /\d[.,]\d{2}(?![\d.])/.test(l.t)) activity = true;
+      inRow = l;
       continue;
+    }
+    // Below the transactions, at the foot of a page or behind the closing balance, a
+    // short line can still say the currency: "All amounts in US$". The lines right
+    // under a transaction belong to its payee.
+    if (activity) {
+      if (inRow && (balance.test(l.t) || l.p !== inRow.p || Math.abs(l.y - inRow.y) > 2.4 * (l.h || 10))) inRow = null;
+      if (inRow) inRow = l;
+      else if (!abroad.test(l.t)) for (const part of l.seg.length > 1 ? l.seg.map(s => s.t) : [l.t]) {
+        const t = inCodes(part);
+        if (t.split(' ').length <= (/\b(?:amounts?|figures?|balances?|currency|shown|expressed)\b/i.test(t) ? 20 : 9) && !/\d[.,]\d{2}(?!\d)/.test(t) && !offerLine.test(t) && !exchanged.test(t)) for (const m of t.matchAll(CURRENCY)) printed.add(m[1]);
+      }
     }
     // Read the account title before filtering foreign purchases and rates.
     // An unspecified foreign account cannot use the bank's home currency.
@@ -454,7 +466,7 @@ function analyse(pages, opt) {
       for (const part of new Set([l.t, ...l.seg.map(s => s.t)])) {
         // The number may stand behind the title: "Savings Account - USD - 10014417".
         const title = inCodes(part.trim().replace(/\s+/g,' ')).replace(/[\s:#–—-]*(?:(?:no|number)\.?\s*)?[\dxX*•][\dxX*•\s-]{3,}$/,'').trim();
-        if (title.split(' ').length > 9 || !/^[\p{L}&'’().:,\s–—-]+$/u.test(title) || !product.test(title) || offerLine.test(title) || rateLine.test(title)) continue;
+        if (title.split(' ').length > 9 || !/^[\p{L}&'’().:,\s–—-]+$/u.test(title) || !product.test(title) || offerLine.test(title) || exchanged.test(title)) continue;
         if (/\b(?:foreign (?:currency|exchange)|currency exchange|multi-?currency)\b/i.test(title)) foreignAccount = true;
         const code = coded.exec(title);
         if (code) codes.add(res.accountCurrency = (code[1] || code[2] || code[3]).toUpperCase());
@@ -462,7 +474,7 @@ function analyse(pages, opt) {
       // Any other code in the head, also on a line that names no account, means:
       // the bank's country does not decide. Offers and rates say nothing.
       const text = inCodes(l.t);
-      if (!offerLine.test(text) && !rateLine.test(text)) for (const m of text.matchAll(CURRENCY)) printed.add(m[1]);
+      if (!offerLine.test(text) && !exchanged.test(text)) for (const m of text.matchAll(CURRENCY)) printed.add(m[1]);
     }
     // A bare code on a cover can identify the statement. Once postings
     // start it may instead be the continuation of the previous payee.
