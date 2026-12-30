@@ -405,7 +405,7 @@ function chooseNumber(candidates) {
 }
 
 const aside = t => /\b(?:exchange|conversion|foreign|original|kurs|taux|koers|cambio|transaction amount|purchases?|offer|advertisement|apply|sign up|(?:open|get) an?|earn|bonus|promotion|save up to)\b/i.test(t);
-const currencyAside = t => sells.test(t) || quotes.test(t) || aside(t);
+const currencyAside = t => sells.test(t) || quotes.test(t) || chat(t) || aside(t);
 // Words that name an account product. "Exchange" is a rate, unless it is the name of one.
 const PRODUCT = '(?:accounts?|(?:e-?)?savings|saver|money market|bond|chequing|checking|banking|deposit|compte|[ée]pargne|\\p{L}*konto|\\p{L}*rekening|cuenta)';
 const exchanged = new RegExp('(?<!\\p{L})(?:exchange|conversion)(?!\\p{L})(?!\\s+(?:\\p{L}+\\s+)?' + PRODUCT + '(?!\\p{L}))|(?<!\\p{L})(?:kurs|taux|koers|cambio)(?!\\p{L})', 'iu');
@@ -416,12 +416,22 @@ const VERB = '(?:open|get|try|ask|use|shop|send|spend|save|earn|enjoy|apply|swit
 const MARK = '(?:your|our|us(?! ?[$d-])|you|today|now|online|with|for an?|an?(?!\\$)|to|about|without|abroad|more|friends|at|and save|up)';
 const SELLS = new RegExp('\\b' + VERB + '\\b[^.]*?\\s' + MARK + '\\b|\\b' + VERB + '\\s+\\d+(?:[.,]\\d+)? ?%\\s+(?:on|for)\\b|\\b(?:limited time|special offers?|offers? (?:ends?|valid|expires?)|terms apply|now pays?|without a (?:monthly )?fee|costs?|save up to|introducing|advertisement|(?:members|customers|clients|you) (?:can|may))\\b|^\\s*(?:new|offers?):|^\\s*need\\b.*\\?', 'i');
 const sells = { test: t => SELLS.test(t.replace(/\bU\. ?S\./g, 'US').replace(/\b(SFr|Rs)\./g, '$1')) };
-const quotes = /\brates?\b[\s:]*(?:of |from |at )?\d+(?:[.,]\d+)? ?%?\s*$|^\s*\d+(?:[.,]\d+)?\s+\S+(?: \S+)?\s*=\s*\d/i;
+const quotes = /\brates?\b[\s:]*(?:of |from |at )?\d+(?:[.,]\d+)? ?%?\s*(?:p\.? ?a\.?|per (?:annum|year)|a(?:py|er|pr))?\s*$|\d ?%\s*(?:interest|p\.? ?a\b|per (?:annum|year)|a(?:py|er|pr)\b)|\bspecial rates?\b|^\s*\d+(?:[.,]\d+)?\s+\S+(?: \S+)?\s*=\s*\d/i;
 const abroad = /\b(?:foreign transactions?|abroad|international|overseas|transaction amount|purchases?|withdrawals?|convert\w*|fees?|limits?|wires?|atm)\b/i;
-// "All transactions are shown in US$": a statement about the whole statement.
-const DECLARES = /(?<!foreign )\b(?:transactions|amounts?|figures|balances?|values|entries|totals|statement|account|reported|shown|stated|expressed|denominated|held)\b[^.!?]*?\s(?:in|en)\s+(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?=\s*(?:[.)]|$|unless|except|only))/i;
-const declared = t => { const m = DECLARES.exec(inCodes(t)); return m && !sells.test(t) && !exchanged.test(t) && !/\b(?:purchases?|withdrawals?|convert\w*)\b/i.test(t) ? m[1].toUpperCase() : null; };
-const nothing = t => sells.test(t) || quotes.test(t) || exchanged.test(t) || abroad.test(t);
+// A name has no small words; a sentence cannot do without them. A sentence about a fee, an
+// offer or a rule says nothing about this account. One that says in what the amounts are
+// shown does, and it decides when it is limited to nothing: "All transactions shown in US$".
+const ISO = '(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)';
+const SMALL = /(?<!\/)\b(?:a|an|the|is|are|was|be|been|has|have|will|for|on|to|with|at|by|from|our|we|you|any|no|not|if|when|which|pays?|includ\w+|appl\w+|subject|eligible|takes?|costs?|charged?|may|must|days?|hours?|branch\w*)\b(?!\s*[:.\/#])/i;
+const SAYS = new RegExp('\\b(?:is|are|be|shown|stated|reported|expressed|denominated|held|kept)\\s+in\\s+' + ISO + '\\b', 'i');
+const WHOLE = new RegExp('\\b(?:transactions|amounts?|figures|balances?|values|entries|totals|statement|account|reported|shown|stated|expressed|denominated|held)\\b[^!?]*?\\s(?:in|en)\\s+' + ISO + '(?=\\s*(?:[.()]|$|unless|except|only))', 'i');
+const NAMED = new RegExp('^\\s*(?:account |statement )?currency\\b[^?]*?:\\s' + ISO + '\\s*\\.?$', 'i');
+const LIMITED = /\b(?:for|on|to|if|when|no|not|appl\w+|subject|foreign|purchases?|withdrawals?|convert\w*|charged)\b/i;
+const coded1 = t => inCodes(t).replace(/^\s*your\b/i, '');
+const says = t => !sells.test(t) && !exchanged.test(t) && SAYS.test(coded1(t));
+const declared = t => { const c = coded1(t).replace(/\bunless otherwise \w+/i, 'unless'), m = WHOLE.exec(c) || NAMED.exec(c); return m && !LIMITED.test(c) && !sells.test(t) && !exchanged.test(t) ? m[1].toUpperCase() : null; };
+const chat = t => SMALL.test(coded1(t)) && !says(t) && !declared(t) && !/\bstatement\b/i.test(t) && !/\d[.,]\d{2}(?!\d| ?%)|(?:₹|\bRs\.?) ?\d/.test(t);
+const nothing = t => sells.test(t) || quotes.test(t) || exchanged.test(t) || !says(t) && (abroad.test(t) || chat(t));
 const CURRENCY = /(?<!\p{Lu})(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?!\p{Lu}(?!\p{Ll}))/gu;
 // Currency names count like their code: "US Dollar Savings", "Euro Account".
 const inCodes = t => [[/\b(?:U\.? ?S\.?|American)[ -]?dollars?(?!\p{L})|\bdollars? (?:US\b|U\.S\.|am[ée]ricains?)/giu,'USD'], [/\b(?:USD?|U\.S\.) ?\$/g,'USD'], [/\b[Cc]anadian [Dd]ollars?\b|\b[Dd]ollars? canadiens?\b|\b(?:CA ?|CDN ?|C)\$/g,'CAD'], [/\b[Aa]ustralian [Dd]ollars?\b|\b(?:AU ?|A)\$/g,'AUD'], [/\bNew Zealand dollars?\b|\bNZ ?\$/gi,'NZD'], [/\bSingapore [Dd]ollars?\b|\b(?:SG ?|S)\$/g,'SGD'], [/\bHong Kong dollars?\b|\bHK ?\$/gi,'HKD'], [/\beuros?\b|€/gi,'EUR'], [/\b(?:British )?pounds?(?: sterling)?\b|\bsterling(?= (?:account|savings)\b)|(?:\bGB ?)?£/gi,'GBP'], [/\bSwiss francs?\b|\bfrancs suisses\b|\bSFr\b\.?/gi,'CHF'], [/\b(?:Indian )?rupees?\b|₹|\bRs\b\.?/gi,'INR'], [/\bSouth African rand\b/gi,'ZAR']].reduce((s,[r,c]) => s.replace(r,' '+c+' '), t).replace(/\s+/g,' ').replace(/\( /g,'(').replace(/ \)/g,')').trim();
@@ -454,6 +464,8 @@ function analyse(pages, opt) {
   const product = new RegExp('(?<!\\p{L})' + PRODUCT + '(?!\\p{L})', 'iu'), CODE = '(USD|CAD|AUD|NZD|SGD|HKD|EUR|GBP|CHF|INR|ZAR)(?!\\p{L})';
   const coded = new RegExp('^' + CODE + '|(?<!\\p{L})(?:' + PRODUCT + '|in|en|currency)[\\s:(–—-]*' + CODE + '|[(–—-]\\s*' + CODE + '\\)?$', 'iu');
   for (const l of L) {
+    // "US Dollar Savings Account   earn 3.5% interest": one offer, set in two pieces.
+    if (l.seg.some((s, i) => i && /^[a-z]/.test(s.t) && (sells.test(s.t) || quotes.test(s.t))) && inCodes(l.t).match(CURRENCY)) continue;
     if (dateAt(l.seg[0].t)) {
       if (!balance.test(l.t) && /\d[.,]\d{2}(?![\d.])/.test(l.t)) activity = true;
       inRow = l;
@@ -479,7 +491,7 @@ function analyse(pages, opt) {
       for (const part of new Set([l.t, ...l.seg.map(s => s.t)])) {
         // The number may stand behind the title: "Savings Account - USD - 10014417".
         const title = inCodes(part.trim().replace(/\s+/g,' ')).replace(/[\s:#–—-]*(?:(?:no|number)\.?\s*)?[\dxX*•][\dxX*•\s-]{3,}$/,'').trim();
-        if (title.split(' ').length > 9 || !/^[\p{L}&'’().:,\s–—-]+$/u.test(title) || !product.test(title) || sells.test(title) || quotes.test(title) || exchanged.test(title) || /\b(?:purchases?|withdrawals?)\b/i.test(title)) continue;
+        if (title.split(' ').length > 9 || !/^[\p{L}&'’().:,\s–—-]+$/u.test(title) || !product.test(title) || sells.test(title) || quotes.test(title) || chat(title) || exchanged.test(title) || /\b(?:purchases?|withdrawals?)\b/i.test(title)) continue;
         if (/\b(?:foreign (?:currency|exchange)|currency exchange|multi-?currency)\b/i.test(title)) foreignAccount = true;
         const code = coded.exec(title);
         if (code) codes.add(res.accountCurrency = (code[1] || code[2] || code[3]).toUpperCase());
@@ -497,8 +509,8 @@ function analyse(pages, opt) {
         (!activity || /\b(bank|credit union|fdic|ncua|routing|bsb)\b/i.test(s.t))) metadata.push(s.t);
     if (activity && !balance.test(l.t) && !/(account|statement) currency/i.test(l.t)) continue;
     // An offer in the next column says nothing about the words beside it.
-    const own = l.seg.filter(s => !sells.test(s.t) && !quotes.test(s.t)), all = own.length === l.seg.length;
-    if (own.length && !aside(l.t) && !(all && currencyAside(l.t))) body.push(all ? l : { ...l, seg: own, t: own.map(s => s.t).join('\t') });
+    const own = l.seg.filter(s => !sells.test(s.t) && !quotes.test(s.t) && !(chat(s.t) && inCodes(s.t).match(CURRENCY))), all = own.length === l.seg.length;
+    if (own.length && !aside(l.t)) body.push(all ? l : { ...l, seg: own, t: own.map(s => s.t).join('\t') });
   }
   const head = metadata.join('\n');
   const prefixes = {US:'USD', C:'CAD', CA:'CAD', CDN:'CAD', A:'AUD', AU:'AUD', NZ:'NZD', S:'SGD', SG:'SGD', HK:'HKD', '€':'EUR', '£':'GBP', '₹':'INR'};
