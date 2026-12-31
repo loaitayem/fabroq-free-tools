@@ -27,7 +27,7 @@
 <div class="top">
 <div>
 <h1>Why can’t VLOOKUP find it?</h1>
-<p class="lead">You can see it on the list, and Excel still says #N/A. Open the file here and see what is different.</p>
+<p class="lead">VLOOKUP returns #N/A, but the value exists: you can see it on the list. Open the file here and see what is different.</p>
 </div>
 <div id="hook"></div>
 </div>
@@ -41,7 +41,9 @@
 <p>Your file is never changed. Try a new formula in a copy first.</p>
 </section>
 <section class="know hand">
-<h2>VLOOKUP says #N/A but the value is there: how to check by hand</h2>
+<h2>Why does VLOOKUP return #N/A when the value exists?</h2>
+<p>Usually the two cells only look the same. One is a number and the other is text, one has a hidden space, or one has a letter from another alphabet. XLOOKUP and MATCH fail for the same reasons.</p>
+<h2>How to find the difference by hand</h2>
 <p>Say you look for A2, and the same code is on the list in F7.</p>
 <ol>
 <li><code>=A2=F7</code> says FALSE when they differ, even if they look the same.</li>

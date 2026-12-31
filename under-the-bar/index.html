@@ -33,7 +33,7 @@
   <section id="intro">
     <div>
       <h1>Is it really <span class="cover">blacked out?</span></h1>
-      <p class="lead">A black bar can hide words without removing them. We’ll show you what we find and flag any pages we can’t fully check.</p>
+      <p class="lead">Check a redacted PDF before you send it. A black bar can hide words without removing them. We’ll show you what we find and flag any pages we can’t fully check.</p>
       <label class="button primary" for="f"><input class="picker" id="f" type="file" accept=".pdf,application/pdf">Open a PDF</label>
       <span class="drop-hint">or drop it on this page</span><p class="stay">Your PDF stays on this device.</p>
       <button id="try" class="plain">Try a sample letter with four black bars</button>
@@ -54,12 +54,16 @@
     <h2>What this check can tell you</h2>
     <p>The reader draws each page with and without its text. It looks for words that disappear behind a shape, blend into the page or sit outside the margin. It also looks for covered pictures, form answers and earlier versions saved inside the PDF.</p>
     <details>
+      <summary>Can text under a black box in a PDF still be copied?</summary>
+      <p>Yes, if the box was only drawn over it. The box is a shape on top, and the words stay in the file, where they can be selected, copied and searched. A redaction tool takes the words out.</p>
+    </details>
+    <details>
       <summary>What can it miss?</summary>
       <p>It cannot read words from a picture. It can miss lettering made of shapes, unusual fonts, words under a thin or partly transparent mark and pieces of words. It may flag a printer’s mark or a scan’s hidden text. Word counts depend on the spaces in the file.</p>
       <p>It does not check everything in forms, notes or earlier versions. It does not inspect attachments, author details or the parts of photos outside a crop. A page with no findings still needs a visual check.</p>
     </details>
     <details>
-      <summary>How can I check a bar myself?</summary>
+      <summary>How do I check by hand if a PDF is properly redacted?</summary>
       <p>Open the exact PDF you plan to send. Select from just before a bar to just after it. Copy and paste into a private, local note. Search the PDF for the covered name too. Either test can reveal words left behind. Neither test can rule them out.</p>
       <p>If you find words, remove them in the original document or apply the redactions in your PDF editor. Save a separate file and compare it here. Check what remains in plain sight before sharing it.</p>
     </details>
