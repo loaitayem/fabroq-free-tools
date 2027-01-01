@@ -96,6 +96,8 @@ function reason(q) { // q: one search that missed
     const O = line(q.s, q.across, (q.across ? q.g.r1 : q.g.c1) + i), y = find(O, v, a, b, false).find(y => !asked(y)); if (y) return { why: ['column'], x: y };
   }
   if (v.k === 's' && t.trim().length >= 5) { const c = canon(t), l = []; for (const [k, xs] of M.near) if (Math.abs(k.length - c.length) < 2 && apart(c, k)) { const y = first(xs); if (y && y.k === 's') l.push(y); } if (l.length === 1) return { why: ['near'], x: l[0] }; }
+  // a small number can stand in another column by chance: it is named there, never counted as the cause
+  if (q.g && v.k === 'n') for (let i = 1; i <= Math.min(q.width - 1, 60); i++) { const y = find(line(q.s, q.across, (q.across ? q.g.r1 : q.g.c1) + i), v, a, b, false).find(y => !asked(y)); if (y) return { why: ['absent'], x: y }; }
   return { why: ['absent'] };
 }
 
