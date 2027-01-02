@@ -73,19 +73,20 @@ function apart(a, b) { // one slip of the finger: a letter changed, dropped, add
   const p = a.slice(i, x), q = b.slice(i, y), turned = p.length === 2 && q.length === 2 && p[0] === q[1] && p[1] === q[0]; if (/\d/.test(p + q)) return turned && a.length > 5;
   return (p.length <= 1 && q.length <= 1) || turned;
 }
-function beside(q, asked) { // the same value in the other columns (or rows) of the range: the nearest one, its first cell
-  const { s, across, g, a, b } = q, all = s.values ??= { c: new Map(), r: new Map() }, by = across ? all.r : all.c, k = exactKey(q.v); if (k === null) return null;
+function elsewhere(q, asked) { // the same value in the other columns (or rows) of the range: the nearest one, its first cell. Only to be shown, never a cause
+  const { s, across, g, a, b } = q, k = g && q.width > 1 ? exactKey(q.v) : null, all = s.values ??= { c: new Map(), r: new Map() }, by = across ? all.r : all.c; if (k === null) return null;
   if (!by.size) { // every value of the sheet once, by column (or row), each in its order
     for (const x of [...s.cells.values()].filter(x => x.v !== null).sort((x, y) => x.r - y.r || x.c - y.c)) { const e = exactKey(valueOf(x)), i = across ? x.r : x.c; if (e === null) continue; let m = by.get(e); if (!m) by.set(e, m = new Map()); const l = m.get(i); if (l) l.push(x); else m.set(i, [x]); }
   }
-  const from = across ? g.r1 : g.c1, to = across ? g.r2 : g.c2, lines = by.get(k); let best = null;
-  for (const [i, l] of lines || []) if (i > from && i <= to && (!best || i < best.i)) {
+  const from = across ? g.r1 : g.c1, to = across ? g.r2 : g.c2; let best = null;
+  for (const [i, l] of by.get(k) || []) if (i > from && i <= to && (!best || i < best.i)) {
     let lo = 0, hi = l.length; while (lo < hi) { const m = (lo + hi) >> 1; if (q.L.pos(l[m]) < a) lo = m + 1; else hi = m; }
     while (lo < l.length && q.L.pos(l[lo]) <= b && asked(l[lo])) lo++;
     if (lo < l.length && q.L.pos(l[lo]) <= b) best = { i, x: l[lo] };
   }
   return best && best.x;
 }
+const searched = q => rangeName({ ...q.g, ...(q.across ? { r2: q.g.r1, all: false } : { c2: q.g.c1 }) }); // the cells this very formula searches
 function reason(q) { // q: one search that missed
   const { v, L, a, b } = q, t = asText(v), isIn = x => L.pos(x) >= a && L.pos(x) <= b, first = l => (l || []).find(isIn), asked = x => L.asked?.has(key(x.r, x.c));
   if (v.k === '' || t === '') return { why: ['blank'] };
@@ -105,11 +106,11 @@ function reason(q) { // q: one search that missed
     const z = v.k === 'b' ? null : loose(t); if (z !== null && (x = first(M.bare.get(z)))) { const p = canon(t), r = canon(asText(valueOf(x))); return { why: [/^0\d/.test(p) || /^0\d/.test(r) ? 'zeros' : 'written', ...(v.k !== x.k ? ['type'] : [])], x }; }
   }
   const same = find(L, v, 0, LAST, false).find(y => !isIn(y) && !asked(y)); if (same) return { why: ['outside'], x: same };
-  const there = q.g && t !== null && q.width > 1 ? beside(q, asked) : null;
-  if (there && (v.k === 's' ? t.length > 1 : v.k === 'n' && Math.abs(v.v) >= 1000)) return { why: ['column'], x: there };
+  if (q.g && t !== null && (v.k === 's' ? t.length > 1 : v.k === 'n' && Math.abs(v.v) >= 1000)) for (let i = 1; i <= Math.min(q.width - 1, 60); i++) {
+    const O = line(q.s, q.across, (q.across ? q.g.r1 : q.g.c1) + i), y = find(O, v, a, b, false).find(y => !asked(y)); if (y) return { why: ['column'], x: y };
+  }
   if (v.k === 's' && t.trim().length >= 5) { const c = canon(t), l = []; for (const [k, xs] of M.near) if (Math.abs(k.length - c.length) < 2 && apart(c, k)) { const y = first(xs); if (y && y.k === 's') l.push(y); } if (l.length === 1) return { why: ['near'], x: l[0] }; }
-  // a small number, one letter or TRUE can stand in another column by chance: it is named there, never counted as the cause
-  return there ? { why: ['absent'], x: there } : { why: ['absent'] };
+  return { why: ['absent'], there: elsewhere(q, asked) };
 }
 
 // ---- reading one call
@@ -177,14 +178,6 @@ function look(n, w) { // what one lookup gives; every one that Excel had to work
 const SHEET = /^((?:'(?:[^']|'')+'|[\p{L}_][\p{L}\w.]*)!)/u;
 const repair = makeRepair({ asText, general, valueOf, num, trim, find, wild, canon, looks, serial, base, equal, ODD, GHOST, N, S, key, colName, colNo, at, outside, sheetOf: s => (SHEET.exec(s) || [, ''])[1] });
 
-const searched = q => rangeName({ ...q.g, ...(q.across ? { r2: q.g.r1 } : { c2: q.g.c1 }) }); // the cells this very formula searches
-
-const edge = q => { // where the range of the formula ends, and how it would read one row (or column) longer: only where the formula names these very cells
-  const { g, across } = q, end = across ? g.c2 : g.r2; if (end >= (across ? 16383 : LAST)) return null;
-  const from = rangeName(g), to = rangeName(across ? { ...g, c2: end + 1 } : { ...g, r2: end + 1 }), said = new RegExp(`(?<![\\w.])${from}(?![\\w(])`, 'i').test(q.x.f.replace(/\$/g, ''));
-  return { end: across ? colName(end) : end + 1, cell: across ? at(g.r1, end + 1) : at(end + 1, g.c1), from, to: said ? to : '' };
-};
-
 // one fill, one group: every reference as a distance
 const relative = (f, x) => outside(f, p => p.replace(/(?<![\w.$])(\$?)([A-Z]{1,3})(\$?)(\d{1,7})(?![\w(!.])/g, (_, d, c, e, r) => `${d ? c : `<${colNo(c) - x.c}>`}${e ? r : `<${+r - 1 - x.r}>`}`));
 
@@ -244,7 +237,7 @@ export function checkLookups(bytes) {
       if (!q.r && !q.wrong) found++;
       const sig = [s.no, relative(x.f, x), q.fn, ...q.args.map(t => relative(t, x))].join('|');
       let G = groups.get(sig); if (!G) groups.set(sig, G = { sheet: s, fn: q.fn, by: new Map(), per: new Map(), cells: new Map(), same: [s.no, q.fn, q.mode, relative(q.args[0], x), relative(q.args[1], x)].join('|') });
-      const id = q.from && q.mode === 0 ? `${q.from.s.no}|${q.from.r}|${q.from.c}|${q.s.no}|${q.g.r1}|${q.g.c1}|${q.g.r2}|${q.g.c2}` : `${x.r}|${x.c}`; G.cells.set(key(x.r, x.c), x); if (!G.per.has(key(x.r, x.c))) G.per.set(key(x.r, x.c), q);
+      const id = q.from && q.mode === 0 ? `${q.from.s.no}|${q.from.r}|${q.from.c}` : `${x.r}|${x.c}`; G.cells.set(key(x.r, x.c), x); if (!G.per.has(key(x.r, x.c))) G.per.set(key(x.r, x.c), q);
       const had = G.by.get(id); if (!had) { G.by.set(id, q); q.cells = new Set([at(x.r, x.c)]); } else { had.cells.add(at(x.r, x.c)); if (!had.twice && q.twice) had.twice = q.twice; }
     }
   }
@@ -259,7 +252,7 @@ export function checkLookups(bytes) {
     if (G.all.some(loose) && G.all.every(q => loose(q) || q.band || (q.hit && !q.wrong) || (q.r && q.r.why[0] === 'below')) && (G.all[0].said || hits * 2 < G.all.length)) for (const q of G.all) if (loose(q)) { q.wrong = null; q.band = true; found++; } // steps on a sorted list: meant that way
     const show = v => v && { k: v.k, v: v.v, text: v.k === 'n' || v.k === 's' || v.k === 'b' ? asText(v) ?? String(v.v) : v.k === '' ? '' : String(v.v), fmt: v.fmt || '' };
     const place = y => y && { cell: at(y.r, y.c), row: y.r + 1, ...show({ ...valueOf(y), fmt: y.fmt }) };
-    const item = q => ({ formula: at(q.x.r, q.x.c), cells: [...q.cells], key: show(q.v), from: q.from && { cell: q.from.cell, sheet: q.from.sheet }, silent: !!q.silent, why: q.r?.why, x: place(q.r?.x), either: place(q.r?.either), across: !!q.across, listSheet: q.s.name, range: searched(q), edge: edge(q) });
+    const item = q => ({ formula: at(q.x.r, q.x.c), cells: [...q.cells], key: show(q.v), from: q.from && { cell: q.from.cell, sheet: q.from.sheet }, silent: !!q.silent, why: q.r?.why, x: place(q.r?.x), either: place(q.r?.either), there: place(q.r?.there), range: searched(q), across: !!q.across, listSheet: q.s.name });
     const missed = G.all.filter(q => q.r), wrong = G.all.filter(q => q.wrong), twice = G.all.filter(q => q.twice); if (!missed.length && !wrong.length && !twice.length) continue;
     const kinds = new Map(); for (const q of missed) { const k = q.r.why.join('+'); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(item(q)); }
     const q0 = G.all[0], slid = G.all.some(q => q.a !== q0.a), able = missed.filter(q => !SOFT.includes(q.r.why[0]));
