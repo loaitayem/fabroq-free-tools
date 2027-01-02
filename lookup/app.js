@@ -80,20 +80,21 @@ function reason(g, r) {
   else if (w === 'time') p.push(`${where} is ${value(i.key)}${i.key.v % 1 ? '' : ', with no time'}. The list has ${value(i.x)}. Excel compares the time too.`);
   else if (w === 'round') p.push(`${where} and ${list} differ only far behind the decimal point, and Excel wants them equal. That happens when one of them is calculated.`);
   else if (w === 'tilde') p.push(`In a lookup, ~ tells Excel to take the next character as it stands. ${where} has a real ~ in it, so Excel looks for something else.`);
-  else if (w === 'outside') p.push(`${where} (${quote(i.key)}) is in ${list}, and the formula searches ${g.slid ? 'a range that does not reach it' : `only ${g.list.range}`}.`);
+  else if (w === 'outside') p.push(`The value in ${where}, ${quote(i.key)}, is in ${i.x.cell}${i.listSheet === g.sheet ? '' : ` on the ${i.listSheet} sheet`}, but the formula searches only ${i.range}${i.listSheet === g.sheet ? '' : ' there'}.`);
   else if (w === 'column') p.push(`${where} (${quote(i.key)}) is in ${list}. ${g.fn === 'HLOOKUP' ? 'HLOOKUP searches only the top row' : `${g.fn} searches only the ${g.fn === 'VLOOKUP' ? 'first column' : 'cells'}`} of its range.`);
   else if (w === 'unsorted') p.push(`${where} (${quote(i.key)}) is in ${list}. Without ${g.fn === 'MATCH' ? 'a 0' : 'FALSE'} at its end, ${g.fn} expects a list in order. This one is not, and Excel missed the row.`);
   else if (w === 'below') p.push(`${some(r.items, x => `${quote(x.key)} (${at(x)})`)} ${n === 1 ? 'comes' : 'come'} before ${quote(i.x)} in ${list}, where the list starts. There is no step to take.`);
   else if (w === 'near') p.push(`${where} says ${quote(i.key)}. The closest on the list is ${quote(i.x)} in ${list}. It may be a typing slip, or a different thing: you decide.`);
   else if (w === 'absent') {
-    const by = r.items.filter(x => x.x), gone = r.items.filter(x => !x.x), first = g.fn === 'HLOOKUP' ? 'row' : 'column';
-    if (gone.length) p.push(`${some(gone, x => `${quote(x.key)} (${at(x)})`)}: nothing on the list is the same or close. Add ${gone.length === 1 ? 'it' : 'them'} to the list, or correct the cell.`);
-    const on = g.list.sheet !== g.sheet ? g.list.sheet + ' ' : '', place = first === 'row' ? `row ${/\d+/.exec(g.list.range)?.[0]}` : `column ${/[A-Z]+/.exec(g.list.range)?.[0]}`, line = first === 'row' ? 'column' : 'row', ends = (g.list.range.match(first === 'row' ? /[A-Z]+/g : /\d+/g) ?? []), inside = !g.slid && ends.length === 2 && ends[0] !== ends[1] ? ` between ${line}s ${ends[0]} and ${ends[1]}${on ? ' on ' + g.list.sheet : ''}` : '';
-    if (by.length) p.push(`${g.fn} searches only ${g.slid ? on + place : on + g.list.range}. ${some(by, x => `${quote(x.key)} (${at(x)}) is not there, but it is in ${x.listSheet && x.listSheet !== g.sheet ? x.listSheet + ' ' : ''}${x.x.cell}`)}. Is that the ${line} you were looking for? If not, insert a ${line}${inside} and type ${by.length === 1 ? quote(by[0].key) : 'the value'} in ${place}.`);
+    const by = r.items.filter(x => x.x), gone = r.items.filter((x, n, l) => !x.x && l.findIndex(y => !y.x && at(y) === at(x)) === n), [line, first] = side ? ['column', 'row'] : ['row', 'column'], no = (t, c) => (c ? /\$?([A-Z]+)/ : /(\d+)/).exec(t)[1];
+    const all = l => l.length < 2 || l.length > 6 ? some(l, x => x) : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`, on = x => x.listSheet === g.sheet ? '' : x.listSheet + ' ';
+    if (gone.length) p.push(`${all(gone.map(x => `${quote(x.key)} (${at(x)})`))} ${gone.length === 1 ? 'is' : 'are'} not on the list. Add ${gone.length === 1 ? 'it' : 'them'} to the list, or correct the ${gone.length === 1 ? 'cell' : 'cells'}.`);
+    if (by.length) p.push(...by.slice(0, 6).map(x => `${quote(x.key)} (${at(x)}) is not in ${on(x)}${x.range}, but it is in ${on(x)}${x.x.cell}. Is ${line} ${no(x.x.cell, side)} the one you were looking for? If not, add a ${line} to the list and type ${quote(x.key)} in ${first} ${no(x.range, !side)} of that ${line}.`), ...(e => e ? [`The formula in ${by[0].formula} does not search ${side ? 'to the right of column' : 'below row'} ${e.end}.${e.to ? ` If you type ${quote(by[0].key)} in ${e.cell}, for example, change ${e.from} to ${e.to} in the formula.` : ''}`] : [])(by[0].edge));
   }
   else if (w === 'blank') p.push(`${some(r.items, at, 12)} ${n === 1 ? 'is' : 'are'} empty.`);
   if (w === 'type' && also.length && s === null) p.push(`There is also ${also.join(' and ')}.`);
   for (const t of p) d.append(el('p', '', t));
+  const beside = w === 'absent' ? r.items.filter(x => x.x).slice(6) : []; if (beside.length) d.append(more(`${one(beside.length, 'more value', 'more values')} in another ${side ? 'row' : 'column'}`, beside, x => `${quote(x.key)} (${at(x)}) also appears in ${x.listSheet === g.sheet ? '' : x.listSheet + ' '}${x.x.cell}`));
   if (n > 1 && !['absent', 'blank', 'below'].includes(w)) {
     const hint = x => { const s = ['space', 'hidden', 'look'].includes(w) && spot(x.key, x.x); return s ? s.up ? `, ${s.up}` : s.down ? `, where the list has ${s.down}` : '' : ''; };
     const line = x => `${at(x)} ${quote(x.key)}${hint(x)}${['near', 'outside', 'column', 'written', 'unsorted', 'date'].includes(w) ? ` (list: ${quote(x.x)}, ${x.x.cell})` : ''}`;
