@@ -67,7 +67,7 @@ function reason(g, r) {
   const d = el('section', 'reason'), [w] = r.why, i = r.items[0], at = x => x.from ? x.from.cell : x.formula, where = i.from ? `${i.from.sheet === g.sheet ? '' : i.from.sheet + ' '}${i.from.cell}` : i.formula, list = i.x && `${i.listSheet === g.sheet ? '' : i.listSheet + ' '}${i.x.cell}`, n = r.items.length;
   const also = r.why.slice(1).map(x => ({ space: 'a space too many', hidden: 'a hidden character', look: 'a look-alike character', type: 'text against number' }[x])).filter(Boolean);
   const side = g.fn === 'HLOOKUP' || i.across, bool = x => x.k === 'b', kind = x => x.k === 's' ? 'text' : bool(x) ? 'a TRUE or FALSE value' : 'a number';
-  const stands = x => { const far = x.listSheet !== g.sheet, [a, b] = x.range.split(':'), cells = !b ? `cell ${a}` : /\d/.test(a) ? `cells ${a} through ${b}` : `column ${a}`, own = `${quote(x.key)} from cell ${at(x)}`; return far ? `The formula looked for ${own} on the ${x.from ? x.from.sheet : g.sheet} sheet, but couldn’t find it in ${cells} on the ${x.listSheet} sheet. It’s in cell ${x.there.cell} on that sheet instead.` : `${own} wasn’t found in ${cells}. It’s in cell ${x.there.cell} instead.`; }, line = side ? 'column' : 'row';
+  const stands = x => `The formula in ${x.formula} looks for ${quote(x.key)} in cells that don’t contain it. You’ll find ${quote(x.key)} in cell ${x.there.cell}${x.listSheet === g.sheet ? '' : ` on the ${x.listSheet} sheet`}.`;
   const title = w === 'column' && side ? 'It is in another row' : w === 'outside' && side ? 'It is on the list, beside the range' : w === 'type' && (bool(i.key) || bool(i.x)) ? 'One is text, the other is not' : TITLE[w];
   d.append(el('h3', '', title, el('span', 'count', `${num(n)} ${n === 1 ? 'row' : 'rows'}`)));
   if (i.x && !['absent', 'blank', 'outside', 'column', 'below', 'unsorted'].includes(w)) d.append(tiles(i.key, i.x, where, list));
@@ -89,7 +89,7 @@ function reason(g, r) {
   else if (w === 'absent') {
     const gone = r.items.filter(x => !x.there), by = r.items.filter(x => x.there); // the value may stand in another column by chance: say where, and ask
     if (gone.length) p.push(`${some(gone, x => `${quote(x.key)} (${at(x)})`)}: nothing on the list is the same or close. Add ${gone.length === 1 ? 'it' : 'them'} to the list, or correct the cell.`);
-    for (const x of by.slice(0, 6)) p.push(`${stands(x)} Is ${line} ${side ? /^[A-Z]+/.exec(x.there.cell)[0] : x.there.row} the one you were looking for? If not, add a ${line} to the list and type ${quote(x.key)} in ${side ? `row ${/\d+/.exec(x.range)[0]}` : `column ${/^[A-Z]+/.exec(x.range)[0]}`} of that ${line}.`);
+    for (const x of by.slice(0, 6)) p.push(`${stands(x)} Is that the ${side ? 'column' : 'row'} you were looking for?`);
   }
   else if (w === 'blank') p.push(`${some(r.items, at, 12)} ${n === 1 ? 'is' : 'are'} empty.`);
   if (w === 'type' && also.length && s === null) p.push(`There is also ${also.join(' and ')}.`);
