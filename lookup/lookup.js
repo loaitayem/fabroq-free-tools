@@ -181,7 +181,7 @@ const searched = q => rangeName({ ...q.g, ...(q.across ? { r2: q.g.r1 } : { c2: 
 
 const edge = q => { // where the range of the formula ends, and how it would read one row (or column) longer: only where the formula names these very cells
   const { g, across } = q, end = across ? g.c2 : g.r2; if (end >= (across ? 16383 : LAST)) return null;
-  const from = rangeName(g), to = rangeName(across ? { ...g, c2: end + 1 } : { ...g, r2: end + 1 }), said = new RegExp(`(?<![\\w.])${from}(?![\\w(])`).test(q.x.f.replace(/\$/g, ''));
+  const from = rangeName(g), to = rangeName(across ? { ...g, c2: end + 1 } : { ...g, r2: end + 1 }), said = new RegExp(`(?<![\\w.])${from}(?![\\w(])`, 'i').test(q.x.f.replace(/\$/g, ''));
   return { end: across ? colName(end) : end + 1, cell: across ? at(g.r1, end + 1) : at(end + 1, g.c1), from, to: said ? to : '' };
 };
 
