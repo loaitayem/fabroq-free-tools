@@ -202,7 +202,7 @@ function show(r, name, isSample) {
   if (!r.ok) { add(el('p', 'sum', `${name} could not be read.`), el('p', 'say', r.why)); return; }
   const each = r.groups.flatMap(g => [g, ...g.also]), cells = l => l.reduce((n, x) => n + x.cells.length, 0), miss = each.reduce((n, g) => n + g.reasons.reduce((m, q) => m + cells(q.items), 0), 0), bad = each.reduce((n, g) => n + cells(g.wrong.filter(w => !w.lucky)), 0);
   if (isSample) add(el('p', 'sum', 'An example: the order sheet of a bicycle workshop.'), el('p', 'say', 'The workshop is invented. Excel calculated the sheet, and these are its real answers.'));
-  else if (miss || bad) add(el('p', 'sum', `${name}: ${[miss && `${one(miss, 'lookup finds', 'lookups find')} nothing`, bad && `${one(bad, 'gives', 'give')} a wrong answer`].filter(Boolean).join(', ').toLowerCase()}.`), el('p', 'say', `${num(r.total)} ${r.total === 1 ? 'lookup was' : 'lookups were'} read.`));
+  else if (miss || bad) add(el('p', 'sum', `${name}: ${[miss && `${one(miss, 'lookup finds', 'lookups find')} nothing`, bad && `${one(bad, 'gives', 'give')} a wrong answer`].filter(Boolean).join(', ').toLowerCase()}.`), ...(r.total > 1 ? [el('p', 'say', `${num(r.total)} lookups were read.`)] : []));
   else if (r.groups.length) add(el('p', 'sum', `${name}: every lookup read here found something.`), el('p', 'say', 'There is still something to look at.'));
   else if (r.found) add(el('p', 'sum', `${name}: ${r.found === 1 ? 'the one lookup' : `all ${num(r.found)} lookups`} read here ${r.found === 1 ? 'finds its row' : 'find their row'}.`), el('p', 'say', 'Nothing is missing.'));
   else add(el('p', 'sum', `${name} has no lookup that this page can follow.`), el('p', 'say', 'It reads VLOOKUP, HLOOKUP, XLOOKUP, MATCH and XMATCH.'));
