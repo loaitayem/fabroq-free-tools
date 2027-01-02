@@ -73,6 +73,20 @@ function apart(a, b) { // one slip of the finger: a letter changed, dropped, add
   const p = a.slice(i, x), q = b.slice(i, y), turned = p.length === 2 && q.length === 2 && p[0] === q[1] && p[1] === q[0]; if (/\d/.test(p + q)) return turned && a.length > 5;
   return (p.length <= 1 && q.length <= 1) || turned;
 }
+function elsewhere(q, asked) { // the same value in the other columns (or rows) of the range: the nearest one, its first cell. Only to be shown, never a cause
+  const { s, across, g, a, b } = q, k = g && q.width > 1 ? exactKey(q.v) : null, all = s.values ??= { c: new Map(), r: new Map() }, by = across ? all.r : all.c; if (k === null) return null;
+  if (!by.size) { // every value of the sheet once, by column (or row), each in its order
+    for (const x of [...s.cells.values()].filter(x => x.v !== null).sort((x, y) => x.r - y.r || x.c - y.c)) { const e = exactKey(valueOf(x)), i = across ? x.r : x.c; if (e === null) continue; let m = by.get(e); if (!m) by.set(e, m = new Map()); const l = m.get(i); if (l) l.push(x); else m.set(i, [x]); }
+  }
+  const from = across ? g.r1 : g.c1, to = across ? g.r2 : g.c2; let best = null;
+  for (const [i, l] of by.get(k) || []) if (i > from && i <= to && (!best || i < best.i)) {
+    let lo = 0, hi = l.length; while (lo < hi) { const m = (lo + hi) >> 1; if (q.L.pos(l[m]) < a) lo = m + 1; else hi = m; }
+    while (lo < l.length && q.L.pos(l[lo]) <= b && asked(l[lo])) lo++;
+    if (lo < l.length && q.L.pos(l[lo]) <= b) best = { i, x: l[lo] };
+  }
+  return best && best.x;
+}
+const searched = q => rangeName({ ...q.g, ...(q.across ? { r2: q.g.r1, all: false } : { c2: q.g.c1 }) }); // the cells this very formula searches
 function reason(q) { // q: one search that missed
   const { v, L, a, b } = q, t = asText(v), isIn = x => L.pos(x) >= a && L.pos(x) <= b, first = l => (l || []).find(isIn), asked = x => L.asked?.has(key(x.r, x.c));
   if (v.k === '' || t === '') return { why: ['blank'] };
@@ -96,7 +110,7 @@ function reason(q) { // q: one search that missed
     const O = line(q.s, q.across, (q.across ? q.g.r1 : q.g.c1) + i), y = find(O, v, a, b, false).find(y => !asked(y)); if (y) return { why: ['column'], x: y };
   }
   if (v.k === 's' && t.trim().length >= 5) { const c = canon(t), l = []; for (const [k, xs] of M.near) if (Math.abs(k.length - c.length) < 2 && apart(c, k)) { const y = first(xs); if (y && y.k === 's') l.push(y); } if (l.length === 1) return { why: ['near'], x: l[0] }; }
-  return { why: ['absent'] };
+  return { why: ['absent'], there: elsewhere(q, asked) };
 }
 
 // ---- reading one call
@@ -238,7 +252,7 @@ export function checkLookups(bytes) {
     if (G.all.some(loose) && G.all.every(q => loose(q) || q.band || (q.hit && !q.wrong) || (q.r && q.r.why[0] === 'below')) && (G.all[0].said || hits * 2 < G.all.length)) for (const q of G.all) if (loose(q)) { q.wrong = null; q.band = true; found++; } // steps on a sorted list: meant that way
     const show = v => v && { k: v.k, v: v.v, text: v.k === 'n' || v.k === 's' || v.k === 'b' ? asText(v) ?? String(v.v) : v.k === '' ? '' : String(v.v), fmt: v.fmt || '' };
     const place = y => y && { cell: at(y.r, y.c), row: y.r + 1, ...show({ ...valueOf(y), fmt: y.fmt }) };
-    const item = q => ({ formula: at(q.x.r, q.x.c), cells: [...q.cells], key: show(q.v), from: q.from && { cell: q.from.cell, sheet: q.from.sheet }, silent: !!q.silent, why: q.r?.why, x: place(q.r?.x), either: place(q.r?.either), across: !!q.across, listSheet: q.s.name });
+    const item = q => ({ formula: at(q.x.r, q.x.c), cells: [...q.cells], key: show(q.v), from: q.from && { cell: q.from.cell, sheet: q.from.sheet }, silent: !!q.silent, why: q.r?.why, x: place(q.r?.x), either: place(q.r?.either), there: place(q.r?.there), range: searched(q), across: !!q.across, listSheet: q.s.name });
     const missed = G.all.filter(q => q.r), wrong = G.all.filter(q => q.wrong), twice = G.all.filter(q => q.twice); if (!missed.length && !wrong.length && !twice.length) continue;
     const kinds = new Map(); for (const q of missed) { const k = q.r.why.join('+'); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(item(q)); }
     const q0 = G.all[0], slid = G.all.some(q => q.a !== q0.a), able = missed.filter(q => !SOFT.includes(q.r.why[0]));
@@ -267,7 +281,7 @@ export function checkLookups(bytes) {
     if (!fix && wrong.some(q => q.wrong.kind !== 'wild') && (q0.fn === 'VLOOKUP' || q0.fn === 'HLOOKUP' || q0.fn === 'MATCH')) { const a = [...q0.args], n = q0.fn === 'MATCH' ? 2 : 3; a[n] = n === 2 ? '0' : 'FALSE'; let f = q0.x.f; for (const [p, e] of G.calls) f = f.slice(0, p) + `${q0.fn}(${a.join(',')})` + f.slice(e); exact = settle({ core: `${q0.fn}(${a.join(',')})`, formula: '=' + f.replace(/_xlfn\.|_xlws\./gi, ''), cell: at(q0.x.r, q0.x.c) }); }
     const g = {
       sheet: G.sheet.name, fn: G.fn, head: G.cols === 1 ? above(G.sheet, q0.x) : '', first: at(r1, c1), last: at(r2, c2), solid, cells: xs.length, columns: G.cols, formula: '=' + q0.x.f.replace(/_xlfn\.|_xlws\./gi, ''), searched: G.all.length, found: G.all.length - missed.length - wrong.length,
-      list: { sheet: q0.s.name, range: rangeName({ ...q0.g, ...(q0.across ? { r2: q0.g.r1 } : { c2: q0.g.c1 }) }) }, slid, whole: G.all.every(q => q.whole), hidden: missed.filter(q => q.silent).length, backward: !!q0.last, across: !!q0.across,
+      list: { sheet: q0.s.name, range: searched(q0) }, slid, whole: G.all.every(q => q.whole), hidden: missed.filter(q => q.silent).length, backward: !!q0.last, across: !!q0.across,
       reasons: [...kinds].map(([k, items]) => ({ why: k.split('+'), items })).sort((a, b) => order(a) - order(b) || b.items.length - a.items.length), able: able.length,
       wrong: wrong.map(q => ({ ...item(q), kind: q.wrong.kind, lucky: !!q.wrong.lucky, now: show(q.wrong.now), should: show(q.wrong.should), because: q.wrong.why, x: place(q.wrong.x), right: place(q.wrong.right) })),
       twice: twice.map(q => ({ ...item(q), times: q.twice.hits.length, takes: show(q.twice.p), other: show(q.twice.o), cells: q.twice.hits.slice(0, 5).map(y => at(y.r, y.c)) })), fix, exact, also: [],

@@ -67,6 +67,7 @@ function reason(g, r) {
   const d = el('section', 'reason'), [w] = r.why, i = r.items[0], at = x => x.from ? x.from.cell : x.formula, where = i.from ? `${i.from.sheet === g.sheet ? '' : i.from.sheet + ' '}${i.from.cell}` : i.formula, list = i.x && `${i.listSheet === g.sheet ? '' : i.listSheet + ' '}${i.x.cell}`, n = r.items.length;
   const also = r.why.slice(1).map(x => ({ space: 'a space too many', hidden: 'a hidden character', look: 'a look-alike character', type: 'text against number' }[x])).filter(Boolean);
   const side = g.fn === 'HLOOKUP' || i.across, bool = x => x.k === 'b', kind = x => x.k === 's' ? 'text' : bool(x) ? 'a TRUE or FALSE value' : 'a number';
+  const stands = x => `The formula in ${x.formula} looks for ${quote(x.key)} in cells that don’t contain it. You’ll find ${quote(x.key)} in cell ${x.there.cell}${x.listSheet === g.sheet ? '' : ` on the ${x.listSheet.replace(/ {2,}|^ | $/g, t => '\u00a0'.repeat(t.length))} sheet`}.`; // two spaces in the name of a sheet stay two
   const title = w === 'column' && side ? 'It is in another row' : w === 'outside' && side ? 'It is on the list, beside the range' : w === 'type' && (bool(i.key) || bool(i.x)) ? 'One is text, the other is not' : TITLE[w];
   d.append(el('h3', '', title, el('span', 'count', `${num(n)} ${n === 1 ? 'row' : 'rows'}`)));
   if (i.x && !['absent', 'blank', 'outside', 'column', 'below', 'unsorted'].includes(w)) d.append(tiles(i.key, i.x, where, list));
@@ -80,12 +81,16 @@ function reason(g, r) {
   else if (w === 'time') p.push(`${where} is ${value(i.key)}${i.key.v % 1 ? '' : ', with no time'}. The list has ${value(i.x)}. Excel compares the time too.`);
   else if (w === 'round') p.push(`${where} and ${list} differ only far behind the decimal point, and Excel wants them equal. That happens when one of them is calculated.`);
   else if (w === 'tilde') p.push(`In a lookup, ~ tells Excel to take the next character as it stands. ${where} has a real ~ in it, so Excel looks for something else.`);
-  else if (w === 'outside') p.push(`${where} (${quote(i.key)}) is in ${list}, and the formula searches ${g.slid ? 'a range that does not reach it' : `only ${g.list.range}`}.`);
+  else if (w === 'outside') p.push(`${where} (${quote(i.key)}) is in ${list}, and the formula searches ${g.slid ? 'a range that does not reach it' : `only ${i.range}`}.`);
   else if (w === 'column') p.push(`${where} (${quote(i.key)}) is in ${list}. ${g.fn === 'HLOOKUP' ? 'HLOOKUP searches only the top row' : `${g.fn} searches only the ${g.fn === 'VLOOKUP' ? 'first column' : 'cells'}`} of its range.`);
   else if (w === 'unsorted') p.push(`${where} (${quote(i.key)}) is in ${list}. Without ${g.fn === 'MATCH' ? 'a 0' : 'FALSE'} at its end, ${g.fn} expects a list in order. This one is not, and Excel missed the row.`);
   else if (w === 'below') p.push(`${some(r.items, x => `${quote(x.key)} (${at(x)})`)} ${n === 1 ? 'comes' : 'come'} before ${quote(i.x)} in ${list}, where the list starts. There is no step to take.`);
   else if (w === 'near') p.push(`${where} says ${quote(i.key)}. The closest on the list is ${quote(i.x)} in ${list}. It may be a typing slip, or a different thing: you decide.`);
-  else if (w === 'absent') p.push(`${some(r.items, x => `${quote(x.key)} (${at(x)})`)}: nothing on the list is the same or close. Add ${n === 1 ? 'it' : 'them'} to the list, or correct the cell.`);
+  else if (w === 'absent') {
+    const gone = r.items.filter(x => !x.there), by = r.items.filter(x => x.there); // the value may stand in another column by chance: say where, and ask
+    if (gone.length) p.push(`${some(gone, x => `${quote(x.key)} (${at(x)})`)}: nothing on the list is the same or close. Add ${gone.length === 1 ? 'it' : 'them'} to the list, or correct the cell.`);
+    for (const x of by.slice(0, 6)) p.push(`${stands(x)} Is that the ${side ? 'column' : 'row'} you were looking for?`);
+  }
   else if (w === 'blank') p.push(`${some(r.items, at, 12)} ${n === 1 ? 'is' : 'are'} empty.`);
   if (w === 'type' && also.length && s === null) p.push(`There is also ${also.join(' and ')}.`);
   for (const t of p) d.append(el('p', '', t));
@@ -93,7 +98,7 @@ function reason(g, r) {
     const hint = x => { const s = ['space', 'hidden', 'look'].includes(w) && spot(x.key, x.x); return s ? s.up ? `, ${s.up}` : s.down ? `, where the list has ${s.down}` : '' : ''; };
     const line = x => `${at(x)} ${quote(x.key)}${hint(x)}${['near', 'outside', 'column', 'written', 'unsorted', 'date'].includes(w) ? ` (list: ${quote(x.x)}, ${x.x.cell})` : ''}`;
     if (n <= 5) d.append(el('p', 'also', `Also ${r.items.slice(1).map(line).join('; ')}.`)); else d.append(more(`${one(n - 1, 'more cell', 'more cells')} with the same reason`, r.items.slice(1), line));
-  } else if (w === 'absent' && n > 6) d.append(more('All of them', r.items, x => `${at(x)} ${quote(x.key)}`));
+  } else if (w === 'absent' && n > 6) d.append(more('All of them', r.items, x => x.there ? stands(x) : `${at(x)} ${quote(x.key)}`));
   return d;
 }
 function more(title, l, f) { const ul = el('ul'); for (const x of l.slice(0, 500)) ul.append(el('li', '', f(x))); if (l.length > 500) ul.append(el('li', '', `and ${num(l.length - 500)} more`)); return el('details', '', el('summary', '', title), ul); }
@@ -197,7 +202,7 @@ function show(r, name, isSample) {
   if (!r.ok) { add(el('p', 'sum', `${name} could not be read.`), el('p', 'say', r.why)); return; }
   const each = r.groups.flatMap(g => [g, ...g.also]), cells = l => l.reduce((n, x) => n + x.cells.length, 0), miss = each.reduce((n, g) => n + g.reasons.reduce((m, q) => m + cells(q.items), 0), 0), bad = each.reduce((n, g) => n + cells(g.wrong.filter(w => !w.lucky)), 0);
   if (isSample) add(el('p', 'sum', 'An example: the order sheet of a bicycle workshop.'), el('p', 'say', 'The workshop is invented. Excel calculated the sheet, and these are its real answers.'));
-  else if (miss || bad) add(el('p', 'sum', `${name}: ${[miss && `${one(miss, 'lookup finds', 'lookups find')} nothing`, bad && `${one(bad, 'gives', 'give')} a wrong answer`].filter(Boolean).join(', ').toLowerCase()}.`), el('p', 'say', `${num(r.total)} lookups were read.`));
+  else if (miss || bad) add(el('p', 'sum', `${name}: ${[miss && `${one(miss, 'lookup finds', 'lookups find')} nothing`, bad && `${one(bad, 'gives', 'give')} a wrong answer`].filter(Boolean).join(', ').toLowerCase()}.`), ...(r.total > 1 ? [el('p', 'say', `${num(r.total)} lookups were read.`)] : []));
   else if (r.groups.length) add(el('p', 'sum', `${name}: every lookup read here found something.`), el('p', 'say', 'There is still something to look at.'));
   else if (r.found) add(el('p', 'sum', `${name}: ${r.found === 1 ? 'the one lookup' : `all ${num(r.found)} lookups`} read here ${r.found === 1 ? 'finds its row' : 'find their row'}.`), el('p', 'say', 'Nothing is missing.'));
   else add(el('p', 'sum', `${name} has no lookup that this page can follow.`), el('p', 'say', 'It reads VLOOKUP, HLOOKUP, XLOOKUP, MATCH and XMATCH.'));
