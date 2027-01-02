@@ -67,7 +67,7 @@ function reason(g, r) {
   const d = el('section', 'reason'), [w] = r.why, i = r.items[0], at = x => x.from ? x.from.cell : x.formula, where = i.from ? `${i.from.sheet === g.sheet ? '' : i.from.sheet + ' '}${i.from.cell}` : i.formula, list = i.x && `${i.listSheet === g.sheet ? '' : i.listSheet + ' '}${i.x.cell}`, n = r.items.length;
   const also = r.why.slice(1).map(x => ({ space: 'a space too many', hidden: 'a hidden character', look: 'a look-alike character', type: 'text against number' }[x])).filter(Boolean);
   const side = g.fn === 'HLOOKUP' || i.across, bool = x => x.k === 'b', kind = x => x.k === 's' ? 'text' : bool(x) ? 'a TRUE or FALSE value' : 'a number';
-  const stands = x => `The formula in ${x.formula} looks for ${quote(x.key)} in cells that don’t contain it. You’ll find ${quote(x.key)} in cell ${x.there.cell}${x.listSheet === g.sheet ? '' : ` on the ${x.listSheet} sheet`}.`;
+  const stands = x => `The formula in ${x.formula} looks for ${quote(x.key)} in cells that don’t contain it. You’ll find ${quote(x.key)} in cell ${x.there.cell}${x.listSheet === g.sheet ? '' : ` on the ${x.listSheet.replace(/ {2,}|^ | $/g, t => '\u00a0'.repeat(t.length))} sheet`}.`; // two spaces in the name of a sheet stay two
   const title = w === 'column' && side ? 'It is in another row' : w === 'outside' && side ? 'It is on the list, beside the range' : w === 'type' && (bool(i.key) || bool(i.x)) ? 'One is text, the other is not' : TITLE[w];
   d.append(el('h3', '', title, el('span', 'count', `${num(n)} ${n === 1 ? 'row' : 'rows'}`)));
   if (i.x && !['absent', 'blank', 'outside', 'column', 'below', 'unsorted'].includes(w)) d.append(tiles(i.key, i.x, where, list));
