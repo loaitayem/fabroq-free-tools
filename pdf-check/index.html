@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="copyright" content="© 2026 FABROQ LLC">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
@@ -55,25 +56,46 @@
 <script type="module">
 import { checkPdf } from './pdf_check.js';
 const out = document.getElementById('out'), f = document.getElementById('f'), drop = document.querySelector('.drop');
+function el(tag, attrs, ...children){
+  const node = document.createElement(tag);
+  if(attrs) for(const [k, v] of Object.entries(attrs)){
+    if(k === 'class') node.className = v;
+    else node.setAttribute(k, v);
+  }
+  for(const c of children){
+    if(c === null || c === undefined || c === false) continue;
+    node.append(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return node;
+}
+function noteP(text, top = '.4rem'){
+  return el('p', { style: `margin:${top} 0 0;color:#444` }, text);
+}
+function showCard(kind, verdict, ...body){
+  out.replaceChildren(el('div', { class: `card ${kind}` }, el('div', { class: 'verdict' }, verdict), ...body));
+}
 async function run(file){
   if(!file) return;
-  out.innerHTML = '<p>Reading…</p>';
+  out.replaceChildren(el('p', null, 'Reading…'));
   const bytes = new Uint8Array(await file.arrayBuffer());
-  let r; try { r = await checkPdf(bytes); } catch(e){ out.innerHTML = '<div class="card bad">Could not read that file.</div>'; return; }
-  const name = file.name.replace(/[<>&]/g,'');
+  let r; try { r = await checkPdf(bytes); } catch(e){ out.replaceChildren(el('div', { class: 'card bad' }, 'Could not read that file.')); return; }
+  const name = String(file.name || 'this file');
   if(r.only_links){
-    out.innerHTML = `<div class="card none"><div class="verdict">Only web links found in ${name}</div><p style="margin:.4rem 0 0;color:#444">Nothing else was found by these checks. Most invoices have links. Links normally open only when you click them: look where they lead first.</p></div>`;
+    showCard('none', `Only web links found in ${name}`, noteP('Nothing else was found by these checks. Most invoices have links. Links normally open only when you click them: look where they lead first.'));
   } else if(r.verdict === 'not_fully_read'){
-    out.innerHTML = `<div class="card enc"><div class="verdict">Could not fully read ${name}</div><p style="margin:.4rem 0 0;color:#444">Nothing was found in the rest, but ${r.unread_parts} packed part(s) stayed closed to this check. Treat with caution.</p></div>`;
+    showCard('enc', `Could not fully read ${name}`, noteP(`Nothing was found in the rest, but ${r.unread_parts} packed part(s) stayed closed to this check. Treat with caution.`));
   } else if(r.verdict === 'risks_found'){
-    const items = Object.entries(r.risks).map(([k,v])=>`<li>${label(k)} <span style="color:#999">(${v})</span></li>`).join('');
-    out.innerHTML = `<div class="card found"><div class="verdict">⚠︎ Risks found in ${name}</div><ul>${items}</ul><p style="margin:.6rem 0 0;color:#444">Some of these can act when the file opens. Do not open it unless you trust where it came from.</p>${r.unread_parts ? `<p style="margin:.4rem 0 0;color:#444">${r.unread_parts} packed part(s) stayed closed to this check, so there may be more.</p>` : ''}${r.encrypted ? '<p style="margin:.4rem 0 0;color:#444">The file is encrypted, so there may be more.</p>' : ''}</div>`;
+    const ul = el('ul', null, ...Object.entries(r.risks).map(([k, v]) => el('li', null, `${label(k)} `, el('span', { style: 'color:#999' }, `(${v})`))));
+    showCard('found', `⚠︎ Risks found in ${name}`, ul,
+      noteP('Some of these can act when the file opens. Do not open it unless you trust where it came from.', '.6rem'),
+      r.unread_parts ? noteP(`${r.unread_parts} packed part(s) stayed closed to this check, so there may be more.`) : null,
+      r.encrypted ? noteP('The file is encrypted, so there may be more.') : null);
   } else if(r.verdict === 'encrypted_unverified'){
-    out.innerHTML = `<div class="card enc"><div class="verdict">🔒 Encrypted — could not fully check ${name}</div><p style="margin:.4rem 0 0;color:#444">An encrypted PDF hides its contents from this check. Treat with caution.</p></div>`;
+    showCard('enc', `🔒 Encrypted — could not fully check ${name}`, noteP('An encrypted PDF hides its contents from this check. Treat with caution.'));
   } else if(r.verdict === 'clean'){
-    out.innerHTML = `<div class="card none"><div class="verdict">✓ Nothing found by these checks in ${name}</div><p style="margin:.4rem 0 0;color:#444">No scripts, auto-run actions, launch actions, embedded files or links were found. This is not a promise the file is safe.</p></div>`;
+    showCard('none', `✓ Nothing found by these checks in ${name}`, noteP('No scripts, auto-run actions, launch actions, embedded files or links were found. This is not a promise the file is safe.'));
   } else {
-    out.innerHTML = `<div class="card bad"><div class="verdict">That is not a readable PDF.</div></div>`;
+    showCard('bad', 'That is not a readable PDF.');
   }
 }
 const LBL = {javascript:'Embedded JavaScript that can run on open',auto_actions:'An action set to run automatically on open',launch:'A launch action that can start another program',embedded_files:'A file embedded inside the PDF',submit_form:'A form that can submit data to a server',uri_links:'A link that reaches a web address',rich_media:'Embedded media that can run',go_to_remote:'A jump into another (possibly remote) document',import_data:'An action that loads data from another file',xfa_form:'An older type of form (XFA) that can carry scripts'};
